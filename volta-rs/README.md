@@ -17,18 +17,20 @@ Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` o
 | Key | |
 | --- | --- |
 | W A S D, arrows | ride, walk, drive, steer |
-| Shift, Space, C | sprint, hop (handbrake in a car), skid |
+| Shift, Space, C | sprint, jump (handbrake in a car), skid on the bike or drop to the ground on foot |
+| Click, X | on foot: shove; on the bike the bell, in a car the horn |
+| 1 to 7 | on foot: wave, dance, clap, fold the arms, hands on the hips, telephone, sardana |
 | E | whatever the line at the foot of the screen offers: board, get off, hire or return a bike, take a car or a boat, talk, start an errand; otherwise the bell |
 | Z | off the bike and on again |
 | F | follow the person nearest to you, or leave them; Space skips to the end of what they are doing |
 | Tab | the pigeon |
 | J | journal: missions, errands, interviews, what is on in town, the film |
-| Q, or drag the mouse | look round |
-| V | own eyes, or from behind |
+| Mouse, Q | look round: click once and the mouse turns the camera, Esc frees it |
+| Wheel, V | nearer or further, own eyes |
 | T, `,` and `.`, G | later in the day, an hour back or on, the next day |
-| K, O, X | rain, sound, another piece on the car radio |
+| K, O, X | rain, sound, another piece on the car radio (at the wheel) |
 | L | traced light: off, low, high |
-| M | map: click on a street to go there |
+| M | map: click marks a place and the way there, right click takes you there, the wheel zooms, 1 to 8 hide and show signs |
 | N, B | next and previous start |
 | R | back to the street |
 | H, F1, F3, F11 | hide the text, help, numbers, full screen |
@@ -48,6 +50,14 @@ Here: the whole city with its hills, 152 landmarks, streets, trees, furniture an
 Simpler than in the browser: the film is a cut of its own, shot in the engine; interviews take place in one kind of room, with murmurs for voices; there are fewer dares; the pigeon flies through landmarks; liveries and small labels painted on a canvas by the models are one plain colour.
 
 Not ported: other players.
+
+## Bodies and blows
+
+On foot the camera turns freely round the player, who walks the way the keys point as seen from it. People near by are bent from a skeleton (26 joints, the browser game's own clips), so they can look at you, talk with their hands and fall. Whoever is hit goes limp: 16 points with rods between them, which roll over bonnets, against walls and down steps, and then get up again. Cars push each other and knock over bins, chairs, signs and people; ordinary traffic lets people step aside. The player can be run over too, and is thrown off the bike by a hard knock against a wall. Health comes back by itself.
+
+## The map
+
+`chart.rs` and `chart.wgsl` draw one map twice: small, turned with the camera and tilted, in the corner, and flat over the whole picture. The ground is a sheet of 4 m squares, houses and streets are the game's own. The way to the marked place, or to the errand at hand, follows the streets, and one-way streets when driving.
 
 ## Light
 
@@ -82,4 +92,6 @@ cargo test --release                                # the calendar and the timet
 - `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` all that is heard.
 - `me.rs`, `go.rs` and `quest.rs` are parts of `game.rs`: on foot and aboard; cars, boats and the pigeon; missions, interviews, the film and the saved progress.
 - `rays.rs` and `rays.wgsl` trace the light: a small picture of what is seen, one to three rays a dot, 48 frames gathered together (9 near the rider), four rounds of smoothing. The rays meet simplified shapes: far versions of things, one blob a tree crown, houses without balconies. `--inspect` shows what they see.
-- `assets/cover.bin` keeps the colours of the far ground; delete it when `public/data/cells` changes.
+- `body.rs` holds skeletons, falls and loose things, `act.rs` what the player and the street do to each other, `ui.rs` everything written over the picture.
+- Openings in the fronts are set back into the wall by the shader alone (`sink` in `shader.wgsl`), with their own thickness and shadow; brick, stone, stains and cracks come from `assets/walls.rgba`. Awnings, glazed galleries, balconies and pipes are real shapes from `cell.rs`.
+- `assets/cover.bin` and `assets/chart.bin` keep the colours of the far ground and the ground of the map; delete them when `public/data/cells` changes.

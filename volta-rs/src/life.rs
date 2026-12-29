@@ -3,11 +3,11 @@ use crate::models::{hex, rgba};
 use crate::world::{hash, light_state, Net, Streets};
 use std::collections::HashMap;
 
-pub struct Kind { pub id: &'static str, share: f32, pub len: f32, half: f32, slow: f32, white: bool }
+pub struct Kind { pub id: &'static str, share: f32, pub len: f32, pub half: f32, slow: f32, white: bool }
 pub const KINDS: [Kind; 11] = [k("taxi_bcn", 20., 4.65, 0.92, 99., true), k("moto_scooter", 16., 1.9, 0.42, 9., false), k("cyclist", 9., 1.8, 0.4, 5., false), k("van_white_bcn", 6., 4.4, 0.95, 99., true), k("car_hatch", 9., 4.15, 0.9, 99., false), k("car_saloon", 5., 4.7, 0.93, 99., false), k("car_suv", 7., 4.5, 0.94, 99., false), k("car_small", 8., 3.85, 0.88, 99., false), k("car_electric", 4., 4.7, 0.94, 99., false), k("tmb_bus", 0., 12., 1.27, 8., true), k("white_van", 5., 5.55, 1.02, 99., true)];
 const fn k(id: &'static str, share: f32, len: f32, half: f32, slow: f32, white: bool) -> Kind { Kind { id, share, len, half, slow, white } }
 
-pub struct Car { pub kind: usize, e: u32, way: f32, s: f32, lane: f32, pub v: f32, pub x: f32, pub z: f32, pub yaw: f32, pub tint: u32, next: Option<(u32, f32)>, pub roll: f32, wait: f32, temper: f32 }
+pub struct Car { pub kind: usize, e: u32, way: f32, s: f32, lane: f32, pub v: f32, pub x: f32, pub z: f32, pub yaw: f32, pub tint: u32, next: Option<(u32, f32)>, pub roll: f32, wait: f32, temper: f32, pub push: [f32; 3], pub shoved: f32, pub stun: f32 }
 /// Something on the road that is not of this traffic: where, its heading, half its length.
 pub type Other = (f32, f32, f32, f32);
 pub struct Life { pub cars: Vec<Car>, seed: i32, pub wish: usize }
@@ -30,10 +30,16 @@ impl Life {
                 let (a, b) = (dir(&n, c.e, if c.way > 0.0 { l } else { 0.0 }, c.way), dir(&n, f, if way > 0.0 { 0.0 } else { n.len[f as usize] }, way)); let turn = a[0] * b[0] + a[1] * b[1]; if turn < 0.9 { want = want.min(3.2 + turn.max(0.0) * 6.0 + left * 0.35); } } }
             if let Some(sig) = n.sig.get(&c.e) { for (s, g) in sig { let d = (s - c.s) * c.way - kind.len / 2.0 - 3.2; if d > -1.5 && light_state(*g, t) != 2 && d > c.v * c.v / 11.0 - 1.0 { gap = gap.min(d); } } }
             { let (hx, hz) = (c.yaw.sin(), -c.yaw.cos()); for (ox, oz, _, half) in others { let (dx, dz) = (ox - c.x, oz - c.z); let (a, b) = (dx * hx + dz * hz, dx * hz - dz * hx); if a > 0.0 && a < 24.0 + half && b.abs() < kind.half + 0.75 + if *half > 2.0 { 0.6 } else { 0.0 } { gap = gap.min(a - half - kind.len / 2.0 - 1.4); } } }
+            if c.stun > 0.0 { c.stun -= dt; want = 0.0; } if c.shoved > 0.05 { let mut q = [c.x + c.push[0] * dt, c.z + c.push[1] * dt]; st.resolve(&mut q, kind.half); (c.x, c.z) = (q[0], q[1]); c.yaw += c.push[2] * dt; let k = (-dt * 2.4).exp(); c.push = c.push.map(|v| v * k); c.shoved = c.push[0].hypot(c.push[1]); }
             let goal = want.min((gap.max(0.0) * 1.1).min((2.0 * 2.6 * gap.max(0.0)).sqrt())); c.v += (goal - c.v).clamp(-7.0 * dt, 2.2 * dt); c.v = c.v.max(0.0); c.wait = if c.v < 0.1 { c.wait + dt } else { 0.0 }; c.s += c.v * c.way * dt; c.roll += c.v * dt;
             if c.s < 0.0 || c.s > l { let over = if c.s < 0.0 { -c.s } else { c.s - l }; let Some((f, way)) = c.next.take() else { c.wait = 99.0; continue }; c.e = f; c.way = way; let l = n.len[f as usize]; c.s = if way > 0.0 { over.min(l) } else { (l - over).max(0.0) }; c.lane = lane(&n, f, way, kind, hash(f as i32, c.kind as i32)); }
-            let p = spot(&n, c.e, c.s, c.way, c.lane); let k = 1.0 - (-dt * (c.v * 0.55 + 0.4)).exp(); let (ox, oz) = (c.x, c.z); let ahead = [p[0] + p[2] * 1.5 - c.x, p[1] + p[3] * 1.5 - c.z]; c.x += (p[0] - c.x) * k; c.z += (p[1] - c.z) * k; let _ = (ox, oz); if c.v > 0.05 { c.yaw += crate::bike::angle_to(c.yaw, ahead[0].atan2(-ahead[1])) * (1.0 - (-dt * c.v * 0.7).exp()); }
+            let p = spot(&n, c.e, c.s, c.way, c.lane); let k = if c.stun > 0.0 { 0.0 } else { 1.0 - (-dt * (c.v * 0.55 + if c.v < 0.1 { 0.0 } else { 0.4 })).exp() }; let (ox, oz) = (c.x, c.z); let ahead = [p[0] + p[2] * 1.5 - c.x, p[1] + p[3] * 1.5 - c.z]; c.x += (p[0] - c.x) * k; c.z += (p[1] - c.z) * k; let _ = (ox, oz); if c.v > 0.05 { c.yaw += crate::bike::angle_to(c.yaw, ahead[0].atan2(-ahead[1])) * (1.0 - (-dt * c.v * 0.7).exp()); }
         }
+    }
+    /// The player's car, a box, runs into others: they are thrown aside and stand there for a while. Gives how hard it was, and where to.
+    pub fn ram(&mut self, x: f32, z: f32, yaw: f32, long: f32, wide: f32, v: [f32; 2]) -> Option<(f32, [f32; 2])> {
+        let mut out = None; for c in &mut self.cars { let k = &KINDS[c.kind]; if (c.x - x).hypot(c.z - z) > (long + k.len) / 2.0 + 1.0 { continue; } let Some((n, deep)) = apart([x, z, yaw, long / 2.0, wide], [c.x, c.z, c.yaw, k.len / 2.0, k.half]) else { continue }; let (hx, hz) = (c.yaw.sin(), -c.yaw.cos()); let rel = (v[0] - hx * c.v - c.push[0]) * n[0] + (v[1] - hz * c.v - c.push[1]) * n[1]; let light = if k.len < 2.5 { 1.0 } else { 0.55 }; c.x += n[0] * deep * 0.6; c.z += n[1] * deep * 0.6;
+            if rel > 0.6 { let f = rel * light; c.push[0] += n[0] * f; c.push[1] += n[1] * f; let arm = [x - c.x, z - c.z]; c.push[2] += ((arm[0] * n[1] - arm[1] * n[0]) * f * 0.35).clamp(-3.0, 3.0); c.shoved = 1.0; c.stun = 2.0 + rel * 0.25; c.v *= 0.2; } if out.is_none_or(|o: (f32, [f32; 2])| rel > o.0) { out = Some((rel.max(0.0), [-n[0] * deep * 0.5, -n[1] * deep * 0.5])); } } out
     }
     /// What the rider touches: pushes them out, and says how hard.
     pub fn touch(&self, p: &mut [f32; 2]) -> bool {
@@ -42,9 +48,11 @@ impl Life {
     fn bring_car(&mut self, n: &Net, x: f32, z: f32, from: f32) {
         let (a, d) = (self.r() * 6.283, from + self.r() * (390.0 - from)); let max = if self.r() < 0.75 { 5 } else { 6 }; let Some(q) = n.nearest(x + a.cos() * d, z + a.sin() * d, 40.0, max) else { return }; let e = q.e as usize; if n.w[e] < 4.0 || n.len[e] < 8.0 { return; }
         let mut pick = self.r() * KINDS.iter().map(|k| k.share).sum::<f32>(); let kind = KINDS.iter().position(|k| { pick -= k.share; pick <= 0.0 }).unwrap_or(0); if KINDS[kind].len > 6.0 && n.w[e] < 8.0 { return; } let way = if n.one[e] || self.r() < 0.5 { 1.0 } else { -1.0 }; let ln = lane(n, q.e, way, &KINDS[kind], self.r()); let p = spot(n, q.e, q.s, way, ln); if (p[0] - x).hypot(p[1] - z) < 14.0 || self.cars.iter().any(|c| (c.x - p[0]).hypot(c.z - p[1]) < 9.0 + KINDS[kind].len / 2.0) { return; }
-        let col = if KINDS[kind].white { 0xf1f1ee } else { crate::cell::BODY[(self.r() * 20.0) as usize % 20] }; let temper = 0.8 + self.r() * 0.3; self.cars.push(Car { kind, e: q.e, way, s: q.s, lane: ln, v: 4.0, x: p[0], z: p[1], yaw: p[2].atan2(-p[3]), tint: rgba(hex(col), 0.0), next: None, roll: 0.0, wait: 0.0, temper });
+        let col = if KINDS[kind].white { 0xf1f1ee } else { crate::cell::BODY[(self.r() * 20.0) as usize % 20] }; let temper = 0.8 + self.r() * 0.3; self.cars.push(Car { kind, e: q.e, way, s: q.s, lane: ln, v: 4.0, x: p[0], z: p[1], yaw: p[2].atan2(-p[3]), tint: rgba(hex(col), 0.0), next: None, roll: 0.0, wait: 0.0, temper, push: [0.0; 3], shoved: 0.0, stun: 0.0 });
     }
 }
+/// The shortest way out of each other for two boxes [x, z, yaw, half length, half width]: from the first to the second, and how far.
+fn apart(a: [f32; 5], b: [f32; 5]) -> Option<([f32; 2], f32)> { let ax = |q: &[f32; 5]| { let (s, c) = (q[2].sin(), -q[2].cos()); [[s, c], [-c, s]] }; let (p, q) = (ax(&a), ax(&b)); let d = [b[0] - a[0], b[1] - a[1]]; let mut best: Option<([f32; 2], f32)> = None; for n in [p[0], p[1], q[0], q[1]] { let r = |x: &[[f32; 2]; 2], h: &[f32; 5]| (x[0][0] * n[0] + x[0][1] * n[1]).abs() * h[3] + (x[1][0] * n[0] + x[1][1] * n[1]).abs() * h[4]; let s = d[0] * n[0] + d[1] * n[1]; let o = r(&p, &a) + r(&q, &b) - s.abs(); if o <= 0.0 { return None; } if best.is_none_or(|b| o < b.1) { let k = if s < 0.0 { -1.0 } else { 1.0 }; best = Some(([n[0] * k, n[1] * k], o)); } } best }
 fn dir(n: &Net, e: u32, s: f32, way: f32) -> [f32; 2] { let o = n.at(e, s); [o.dx * way, o.dz * way] }
 fn spot(n: &Net, e: u32, s: f32, way: f32, lane: f32) -> [f32; 4] { let o = n.at(e, s); let (dx, dz) = (o.dx * way, o.dz * way); [o.x - dz * lane, o.z + dx * lane, dx, dz] }
 /// Metres to the right of the middle, as the driver sees it.

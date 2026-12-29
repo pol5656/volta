@@ -1,7 +1,9 @@
 // Volta on wgpu: the same city and the same ride as the browser game, without the browser.
 // Cells are built on other threads and sent to the graphics card once; a frame only decides what is near enough to draw.
 mod bike;
+mod body;
 mod cell;
+mod chart;
 mod clock;
 mod folk;
 mod game;
@@ -20,7 +22,7 @@ mod world;
 use game::Game;
 use std::sync::Arc;
 use std::time::Instant;
-use winit::{application::ApplicationHandler, event::*, event_loop::ActiveEventLoop, keyboard::{KeyCode, PhysicalKey}, window::{Fullscreen, Window, WindowAttributes}};
+use winit::{application::ApplicationHandler, event::*, event_loop::ActiveEventLoop, keyboard::{KeyCode, PhysicalKey}, window::{CursorGrabMode, Fullscreen, Window, WindowAttributes}};
 
 const HELP: &str = "volta-rs [options]
   --data DIR        the game's data (default: public/data of this repository)
@@ -40,7 +42,7 @@ const HELP: &str = "volta-rs [options]
   --sim SECONDS     ride without drawing and report where the bike went";
 
 struct Screen { window: Arc<Window>, surface: wgpu::Surface<'static>, config: wgpu::SurfaceConfiguration }
-struct App { game: Game, screen: Option<Screen>, instance: wgpu::Instance, vsync: bool, pace: Option<std::time::Duration>, size: [u32; 2], prev: Instant, drag: bool, mouse: [f64; 2], error: Option<String>, demo: Option<f32>, times: Vec<f32> }
+struct App { game: Game, screen: Option<Screen>, instance: wgpu::Instance, vsync: bool, pace: Option<std::time::Duration>, size: [u32; 2], prev: Instant, drag: bool, /* the mouse belongs to the camera */ grab: bool, again: bool, mouse: [f64; 2], error: Option<String>, demo: Option<f32>, times: Vec<f32> }
 
 impl App {
     fn open(&mut self, el: &ActiveEventLoop) -> Result<(), String> {
@@ -54,7 +56,10 @@ impl App {
         surface.configure(&gpu.device, &config); println!("{} ({:?})", adapter.get_info().name, adapter.get_info().backend);
         self.screen = Some(Screen { window, surface, config }); self.prev = Instant::now(); Ok(())
     }
+    /// Takes the mouse for looking round, or gives it back.
+    fn hold(&mut self, on: bool) { let Some(s) = &self.screen else { return }; if on == self.grab { return; } if on { let ok = s.window.set_cursor_grab(CursorGrabMode::Locked).or_else(|_| s.window.set_cursor_grab(CursorGrabMode::Confined)).is_ok(); if !ok { return; } } else { let _ = s.window.set_cursor_grab(CursorGrabMode::None); } s.window.set_cursor_visible(!on); self.grab = on; self.game.grabbed = on; }
     fn frame(&mut self) {
+        let free = self.game.wants_mouse(); if self.grab && !free { self.hold(false); self.again = true; } else if self.again && free { self.again = false; self.hold(true); }
         let Some(s) = &mut self.screen else { return }; if let Some(p) = self.pace { let left = p.saturating_sub(self.prev.elapsed()); if !left.is_zero() { std::thread::sleep(left); } } let now = Instant::now(); let dt = (now - self.prev).as_secs_f32(); self.prev = now; if self.demo.is_some() { self.game.steer_itself(); self.times.push(dt * 1000.0); } self.game.tick(dt);
         let t1 = now.elapsed(); let gpu = self.game.gpu.as_ref().unwrap();
         let got = s.surface.get_current_texture(); let t2 = now.elapsed();
@@ -75,20 +80,22 @@ impl ApplicationHandler for App {
         match e {
             WindowEvent::CloseRequested => el.exit(),
             WindowEvent::Resized(n) => if let (Some(s), Some(gpu)) = (&mut self.screen, &mut g.gpu) { if n.width > 0 && n.height > 0 { (s.config.width, s.config.height) = (n.width, n.height); s.surface.configure(&gpu.device, &s.config); gpu.resize([n.width, n.height]); } },
-            WindowEvent::Focused(false) => { g.save(); g.keys.clear(); self.drag = false; }
+            WindowEvent::Focused(false) => { g.save(); g.keys.clear(); self.drag = false; self.again = false; self.hold(false); }
             WindowEvent::KeyboardInput { event, is_synthetic: false, .. } => if let PhysicalKey::Code(c) = event.physical_key {
                 if event.state == ElementState::Released { g.keys.remove(&c); return; }
                 g.keys.insert(c); if event.repeat { return; }
-                match c { KeyCode::Escape if !g.close() => el.exit(), KeyCode::F11 => if let Some(s) = &self.screen { s.window.set_fullscreen(if s.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }); }, _ => g.press(c) }
+                match c { KeyCode::Escape => if !g.close() { if self.grab { self.hold(false); } else { el.exit(); } }, KeyCode::F11 => if let Some(s) = &self.screen { s.window.set_fullscreen(if s.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }); }, _ => g.press(c) }
             },
-            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => { self.drag = state == ElementState::Pressed; if self.drag { g.click(); } else { g.travel(self.mouse[0] as f32, self.mouse[1] as f32); } }
+            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => { let down = state == ElementState::Pressed; if self.grab { if down { g.strike(); } } else { self.drag = down; if down && g.menu.is_some() { g.point(true); self.drag = false; } else if down { g.click(); if g.wants_mouse() { self.drag = false; self.hold(true); } } else { g.travel(self.mouse[0] as f32, self.mouse[1] as f32, false); } } }
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Right, .. } => if !self.grab { g.click(); g.travel(self.mouse[0] as f32, self.mouse[1] as f32, true); },
             WindowEvent::MouseWheel { delta, .. } => g.wheel(match delta { MouseScrollDelta::LineDelta(_, y) => y, MouseScrollDelta::PixelDelta(p) => p.y as f32 / 60.0 }),
-            WindowEvent::CursorMoved { position: p, .. } => { if self.drag { g.drag((p.x - self.mouse[0]) as f32, (p.y - self.mouse[1]) as f32); } g.held = self.drag; self.mouse = [p.x, p.y]; }
+            WindowEvent::CursorMoved { position: p, .. } => { if self.drag { g.drag((p.x - self.mouse[0]) as f32, (p.y - self.mouse[1]) as f32); } self.mouse = [p.x, p.y]; g.mouse = [p.x as f32, p.y as f32]; if g.menu.is_some() { g.point(false); } }
             WindowEvent::RedrawRequested => { self.frame(); if self.demo.is_some_and(|s| self.times.iter().sum::<f32>() > s * 1000.0) { el.exit(); } }
             _ => {}
         }
-        self.game.held = self.drag;
+        self.game.act.press = self.drag;
     }
+    fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, e: DeviceEvent) { if let DeviceEvent::MouseMotion { delta: (x, y) } = e { if self.grab { self.game.drag(x as f32 * 0.62, y as f32 * 0.62); } } }
 }
 
 fn run() -> Result<(), String> {
@@ -115,7 +122,7 @@ fn run() -> Result<(), String> {
         if let Some(f) = val("--shot") { game.shot(&f, secs("--after")?.unwrap_or(0.0), val("--fly").and_then(|s| { let n: Vec<f32> = s.split(',').filter_map(|v| v.parse().ok()).collect(); (n.len() == 5).then(|| [n[0], n[1], n[2], n[3], n[4]]) }))?; }
         return Ok(());
     }
-    let mut app = App { game, screen: None, instance, vsync: !has("--novsync"), pace: None, size, prev: Instant::now(), drag: false, mouse: [0.0; 2], error: None, demo: secs("--demo")?, times: Vec::new() };
+    let mut app = App { game, screen: None, instance, vsync: !has("--novsync"), pace: None, size, prev: Instant::now(), drag: false, grab: false, again: false, mouse: [0.0; 2], error: None, demo: secs("--demo")?, times: Vec::new() };
     let el = winit::event_loop::EventLoop::new().map_err(|e| e.to_string())?; el.set_control_flow(winit::event_loop::ControlFlow::Poll); el.run_app(&mut app).map_err(|e| e.to_string())?;
     if app.times.len() > 30 { let mut t = app.times.split_off(20); let n = t.len(); let s: f32 = t.iter().sum(); t.sort_by(f32::total_cmp); println!("{n} frames, {:.0} a second. Middle {:.2} ms, 99 of 100 under {:.2} ms, worst {:.1} ms.", n as f32 / s * 1000.0, t[n / 2], t[n * 99 / 100], t[n - 1]); }
     let e = app.error.take(); app.game.save(); std::mem::forget(app); e.map_or(Ok(()), Err) // Mesa's Wayland swapchain crashes when it is taken down after its window

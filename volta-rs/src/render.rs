@@ -17,7 +17,7 @@ struct Globals { vp: [[f32; 4]; 4], inv: [[f32; 4]; 4], shadow: [[[f32; 4]; 4]; 
 #[repr(C)] #[derive(Copy, Clone, Pod, Zeroable)]
 pub struct BoxI { pub at: [f32; 3], pub yaw: f32, pub size: [f32; 3], pub kind: f32 }
 #[repr(C)] #[derive(Copy, Clone, Pod, Zeroable)]
-pub struct HudV { pub p: [f32; 2], pub uv: [f32; 2], pub col: [f32; 4] }
+pub struct HudV { pub p: [f32; 2], pub uv: [f32; 2], pub col: [f32; 4], /** Half width, half height, corner radius, and what: 0 a letter, 1 filled, 2 and more an outline that wide, less than 0 a shadow that soft. */ pub q: [f32; 4] }
 
 /// A corner of a letter that stands in the world.
 #[repr(C)] #[derive(Copy, Clone, Pod, Zeroable, Debug)]
@@ -43,6 +43,7 @@ struct CellGpu { ground: Mesh, walls: Mesh, coarse: u32, at: wgpu::Buffer, lo: V
 pub struct MarkGpu { mesh: Mesh, at: wgpu::Buffer, place: Inst, body: Option<Body>, pub lo: Vec3, pub hi: Vec3 }
 
 pub struct Gpu {
+    pub chart: Option<crate::chart::Chart>,
     pub device: wgpu::Device, pub queue: wgpu::Queue, pub size: [u32; 2], format: wgpu::TextureFormat,
     globals: wgpu::Buffer, bind: wgpu::BindGroup, bind_shadow: wgpu::BindGroup, bind_pass: [wgpu::BindGroup; 2], bind_hud: wgpu::BindGroup,
     solid: wgpu::RenderPipeline, model: wgpu::RenderPipeline, wall: wgpu::RenderPipeline, boxes: wgpu::RenderPipeline, hero: Option<Mesh>, hero_at: wgpu::Buffer, hero_cap: [usize; 2], sky: wgpu::RenderPipeline, hud: wgpu::RenderPipeline, sh_model: wgpu::RenderPipeline, sh_wall: wgpu::RenderPipeline,
@@ -63,7 +64,7 @@ pub struct View { p: [glam::Vec4; 5] }
 impl View { pub fn new(vp: &Mat4) -> View { View { p: planes(vp).map(|q| q / q.truncate().length().max(1e-6)) } } pub fn ball(&self, c: Vec3, r: f32) -> bool { self.p.iter().all(|q| q.truncate().dot(c) + q.w > -r) } }
 
 impl Gpu {
-    pub async fn new(instance: &wgpu::Instance, surface: Option<&wgpu::Surface<'static>>, format: Option<wgpu::TextureFormat>, size: [u32; 2], rays: bool, solid_shapes: &[usize], lib: &Library, leaf: &[u8], font: (&[u8], u32)) -> Result<(Gpu, wgpu::Adapter), String> {
+    pub async fn new(instance: &wgpu::Instance, surface: Option<&wgpu::Surface<'static>>, format: Option<wgpu::TextureFormat>, size: [u32; 2], rays: bool, solid_shapes: &[usize], lib: &Library, leaf: &[u8], walls: &[u8], font: (&[u8], u32)) -> Result<(Gpu, wgpu::Adapter), String> {
         let mut adapter = instance.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, compatible_surface: surface, force_fallback_adapter: false }).await.ok_or("no graphics card that wgpu can use")?;
         // the same card can be offered twice, and only one of the two may know how to cast rays
         let rays = rays && adapter.get_info().device_type != wgpu::DeviceType::Cpu; // Mesa's processor driver crashes as soon as a ray meets something
@@ -80,7 +81,7 @@ impl Gpu {
         let layer = |i| sh.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: i, array_layer_count: Some(1), ..Default::default() });
         let compare = device.create_sampler(&wgpu::SamplerDescriptor { compare: Some(wgpu::CompareFunction::LessEqual), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
         let smooth = device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, mipmap_filter: wgpu::FilterMode::Linear, ..Default::default() });
-        let leaf = leaf_sheet(&device, &queue, leaf);
+        let leaf = leaf_sheet(&device, &queue, leaf); let wall = wall_sheet(&device, &queue, walls); let tiled = device.create_sampler(&wgpu::SamplerDescriptor { address_mode_u: wgpu::AddressMode::Repeat, address_mode_v: wgpu::AddressMode::Repeat, mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, mipmap_filter: wgpu::FilterMode::Linear, anisotropy_clamp: 4, ..Default::default() });
         let fview = font_sheet(&device, &queue, font.0, font.1);
         let both = wgpu::ShaderStages::VERTEX_FRAGMENT | wgpu::ShaderStages::COMPUTE; let pic = wgpu::ShaderStages::FRAGMENT | wgpu::ShaderStages::COMPUTE;
         let tex = |b, s, d| wgpu::BindGroupLayoutEntry { binding: b, visibility: pic, ty: wgpu::BindingType::Texture { sample_type: s, view_dimension: d, multisampled: false }, count: None };
@@ -88,20 +89,20 @@ impl Gpu {
         let uni = |b, v| wgpu::BindGroupLayoutEntry { binding: b, visibility: v, ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }, count: None };
         let float = wgpu::TextureSampleType::Float { filterable: true };
         let layout = |e: &[wgpu::BindGroupLayoutEntry]| device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: e });
-        let main_l = layout(&[uni(0, both), tex(1, wgpu::TextureSampleType::Depth, wgpu::TextureViewDimension::D2Array), sam(2, wgpu::SamplerBindingType::Comparison), tex(3, float, wgpu::TextureViewDimension::D2), sam(4, wgpu::SamplerBindingType::Filtering)]);
+        let main_l = layout(&[uni(0, both), tex(1, wgpu::TextureSampleType::Depth, wgpu::TextureViewDimension::D2Array), sam(2, wgpu::SamplerBindingType::Comparison), tex(3, float, wgpu::TextureViewDimension::D2), sam(4, wgpu::SamplerBindingType::Filtering), tex(5, float, wgpu::TextureViewDimension::D2Array), sam(6, wgpu::SamplerBindingType::Filtering)]);
         let lay = Layouts::new(&device, &module, &main_l, rays);
         let pass_l = layout(&[uni(0, wgpu::ShaderStages::VERTEX)]);
         let hud_l = layout(&[tex(0, float, wgpu::TextureViewDimension::D2), sam(1, wgpu::SamplerBindingType::Filtering)]);
-        let group = |t: &wgpu::Texture| device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &main_l, entries: &[wgpu::BindGroupEntry { binding: 0, resource: globals.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&array(t)) }, wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&compare) }, wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&leaf) }, wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(&smooth) }] });
+        let group = |t: &wgpu::Texture| device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &main_l, entries: &[wgpu::BindGroupEntry { binding: 0, resource: globals.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&array(t)) }, wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&compare) }, wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&leaf) }, wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(&smooth) }, wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(&wall) }, wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::Sampler(&tiled) }] });
         let bind_pass = [0u32, 1].map(|i| { let b = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::cast_slice(&[i, 0, 0, 0]), usage: wgpu::BufferUsages::UNIFORM }); device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &pass_l, entries: &[wgpu::BindGroupEntry { binding: 0, resource: b.as_entire_binding() }] }) });
         let bind_hud = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &hud_l, entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&fview) }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&smooth) }] });
         use wgpu::VertexFormat as F;
         let va = wgpu::vertex_attr_array![0 => Float32x3, 1 => Snorm8x4, 3 => Unorm8x4, 4 => Unorm16x2]; let mut va = va.to_vec(); va[1].offset = 12; va[2].offset = 16; va[3].offset = 20; va.push(wgpu::VertexAttribute { format: F::Uint8x4, offset: 12, shader_location: 2 });
         let ia = wgpu::vertex_attr_array![8 => Float32x3, 9 => Float32, 10 => Float32x2, 11 => Unorm8x4, 12 => Float32];
         let wa = wgpu::vertex_attr_array![0 => Float32x3, 1 => Snorm8x4, 2 => Float32x2, 3 => Float32x2, 4 => Unorm8x4, 5 => Uint32];
-        let ba = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float32x3, 3 => Float32]; let ha = wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4]; let ta = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x2, 2 => Unorm8x4];
+        let ba = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float32x3, 3 => Float32]; let ha = wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x4]; let ta = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x2, 2 => Unorm8x4];
         let vl = |stride: usize, inst: bool, a| wgpu::VertexBufferLayout { array_stride: stride as u64, step_mode: if inst { wgpu::VertexStepMode::Instance } else { wgpu::VertexStepMode::Vertex }, attributes: a };
-        let (v, i, w, b, h) = (vl(24, false, &va), vl(32, true, &ia), vl(40, false, &wa), vl(32, true, &ba), vl(32, false, &ha));
+        let (v, i, w, b, h) = (vl(24, false, &va), vl(32, true, &ia), vl(40, false, &wa), vl(32, true, &ba), vl(48, false, &ha));
         let pipe = |vs: &str, fs: Option<&str>, buf: &[wgpu::VertexBufferLayout], kind: u8| {
             let l: Vec<&wgpu::BindGroupLayout> = match kind { 1 => vec![&main_l, &pass_l], 3 => vec![&hud_l], 4 => vec![&main_l], 5 => vec![&main_l, &hud_l], _ => vec![&main_l, &lay.gi] };
             let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &l, push_constant_ranges: &[] });
@@ -123,7 +124,7 @@ impl Gpu {
         let lib_mesh = mesh(&device, &lib.v, &lib.i); let mut scene = rays.then(|| Scene::new(&device));
         if let Some(s) = &mut scene { let made: Vec<(crate::models::Range, u32, Vec<u32>)> = solid_shapes.iter().map(|&m| { let r = lib.mesh[m]; let i = &lib.i[r.io as usize..(r.io + r.n) as usize]; let n = i.iter().max().map_or(0, |n| n + 1); let mut f = Vec::new(); rays::facts(&lib.v[r.vo as usize..(r.vo + n) as usize], i, &mut f); (r, n, f) }).collect();
             for (ids, part) in solid_shapes.chunks(64).zip(made.chunks(64)) { let l: Vec<(Shape, &[u32], bool)> = part.iter().map(|(r, n, f)| (Shape { vb: &lib_mesh.vb, ib: &lib_mesh.ib, stride: 24, r: *r, corners: *n }, &f[..], false)).collect(); for (m, b) in ids.iter().zip(s.build(&device, &queue, &l)) { if let Some(b) = b { s.lib.insert(*m, b); } } } }
-        Ok((Gpu { globals, bind, bind_shadow, bind_pass, bind_hud, solid, model, wall, boxes, hero: None, hero_at: dynamic(32, wgpu::BufferUsages::VERTEX), hero_cap: [0; 2], sky, hud, sh_model, sh_wall, colour, depth, shadow: [layer(0), layer(1)], lib: lib_mesh, ranges: lib.mesh.clone(), inst: dynamic(inst_cap, wgpu::BufferUsages::VERTEX), inst_cap, hudb: dynamic(1 << 22, wgpu::BufferUsages::VERTEX), zero, cells: HashMap::new(), marks: HashMap::new(), town: None, land: None, idle: Gather::new(&device, &lay, scene.as_ref(), [1, 1], 1), scene, lay, gather: None, level: 0, seen_model, seen_wall, last: None, frame: 0, hero_pos: Vec3::ZERO, inspect: false, stats: [0; 2], scratch: Vec::new(), words: HashMap::new(), text, air: [0.0, 0.0, 1.0, 0.0], device, queue, size, format }, adapter))
+        Ok((Gpu { globals, bind, bind_shadow, bind_pass, bind_hud, solid, model, wall, boxes, hero: None, hero_at: dynamic(32, wgpu::BufferUsages::VERTEX), hero_cap: [0; 2], sky, hud, sh_model, sh_wall, colour, depth, shadow: [layer(0), layer(1)], lib: lib_mesh, ranges: lib.mesh.clone(), inst: dynamic(inst_cap, wgpu::BufferUsages::VERTEX), inst_cap, hudb: dynamic(1 << 22, wgpu::BufferUsages::VERTEX), zero, cells: HashMap::new(), marks: HashMap::new(), town: None, land: None, chart: None, idle: Gather::new(&device, &lay, scene.as_ref(), [1, 1], 1), scene, lay, gather: None, level: 0, seen_model, seen_wall, last: None, frame: 0, hero_pos: Vec3::ZERO, inspect: false, stats: [0; 2], scratch: Vec::new(), words: HashMap::new(), text, air: [0.0, 0.0, 1.0, 0.0], device, queue, size, format }, adapter))
     }
     pub fn format(&self) -> wgpu::TextureFormat { self.format }
     pub fn resize(&mut self, size: [u32; 2]) { self.size = size; self.gather = None; self.last = None; (self.colour, self.depth) = targets(&self.device, self.format, size); }
@@ -177,7 +178,7 @@ impl Gpu {
         self.scratch.clear(); let mut runs: [Vec<(usize, u32, u32)>; 3] = Default::default();
         for (k, run) in runs.iter_mut().enumerate() { for (m, q) in crowd.seen[k].iter().enumerate() { if q.is_empty() { continue; } let a = self.scratch.len() as u32; self.scratch.extend_from_slice(q); run.push((m, a, a + q.len() as u32)); } }
         let need = (self.scratch.len() * 32) as u64; if need > self.inst_cap { self.inst_cap = need.next_power_of_two(); self.inst = self.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: self.inst_cap, usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }); }
-        self.queue.write_buffer(&self.inst, 0, bytemuck::cast_slice(&self.scratch)); let hud = &hud[..hud.len().min((1 << 22) / 32 / 3 * 3)]; self.queue.write_buffer(&self.hudb, 0, bytemuck::cast_slice(hud));
+        self.queue.write_buffer(&self.inst, 0, bytemuck::cast_slice(&self.scratch)); let hud = &hud[..hud.len().min((1 << 22) / 48 / 3 * 3)]; self.queue.write_buffer(&self.hudb, 0, bytemuck::cast_slice(hud));
         let mut enc = self.device.create_command_encoder(&Default::default()); let mut stats = [0u32; 2];
         if let Some(s) = self.scene.as_mut().filter(|_| self.level > 0 && !deep) { // what the rays can meet: the city near by, and the things the game names
             s.clear(); for q in self.cells.values() { for b in q.bodies.iter().flatten() { s.put(b, &q.place, c.pos, 1); } } for m in self.marks.values() { if let Some(b) = &m.body { s.put(b, &m.place, c.pos, 1); } } for (m, i, mask) in met { s.put_lib(*m, i, c.pos, *mask); } s.finish(&self.queue, &mut enc);
@@ -216,7 +217,8 @@ impl Gpu {
             if !deep { p.set_pipeline(&self.sky); p.draw(0..3, 0..1); }
             p.set_pipeline(&self.text); p.set_bind_group(1, &self.bind_hud, &[]); for q in self.words.values() { if !seen(&s, q.lo - c.pos, q.hi - c.pos) || c.pos.clamp(q.lo, q.hi).distance(c.pos) > 110.0 { continue; } p.set_vertex_buffer(0, q.b.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.draw(0..q.n, 0..1); stats[0] += 1; }
         }
-        if !hud.is_empty() { let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("hud"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: to, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })], depth_stencil_attachment: None, timestamp_writes: None, occlusion_query_set: None }); p.set_pipeline(&self.hud); p.set_bind_group(0, &self.bind_hud, &[]); p.set_vertex_buffer(0, self.hudb.slice(..)); p.draw(0..hud.len() as u32, 0..1); }
+        if let Some(c) = &self.chart { c.ready(&self.queue, self.size); }
+        if !hud.is_empty() { let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("hud"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: to, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })], depth_stencil_attachment: None, timestamp_writes: None, occlusion_query_set: None }); if let Some(c) = &self.chart { c.draw(&mut p, self.town.as_ref().map(|t| (&t.0, &t.1[..])), self.size); } p.set_pipeline(&self.hud); p.set_bind_group(0, &self.bind_hud, &[]); p.set_vertex_buffer(0, self.hudb.slice(..)); p.draw(0..hud.len() as u32, 0..1); }
         self.queue.submit([enc.finish()]); self.stats = stats; self.frame += 1;
     }
 
@@ -238,6 +240,11 @@ fn origin(at: [f32; 3]) -> Inst { Inst { pos: at, yaw: 0.0, sx: 1.0, sy: 1.0, ti
 fn mesh<T: Pod>(d: &wgpu::Device, v: &[T], i: &[u32]) -> Mesh { let extra = if d.features().contains(rays::FEATURES) { wgpu::BufferUsages::BLAS_INPUT } else { wgpu::BufferUsages::empty() }; let b = |c: &[u8], u| if c.is_empty() { d.create_buffer(&wgpu::BufferDescriptor { label: None, size: 4, usage: u, mapped_at_creation: false }) } else { d.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: c, usage: u }) }; Mesh { vb: b(bytemuck::cast_slice(v), wgpu::BufferUsages::VERTEX | extra), ib: b(bytemuck::cast_slice(i), wgpu::BufferUsages::INDEX | extra), n: i.len() as u32, corners: v.len() as u32 } }
 fn whole(m: &Mesh, stride: u64, n: u32) -> Shape<'_> { Shape { vb: &m.vb, ib: &m.ib, stride, r: Range { n, ..Default::default() }, corners: m.corners } }
 fn targets(d: &wgpu::Device, format: wgpu::TextureFormat, size: [u32; 2]) -> (wgpu::TextureView, wgpu::TextureView) { let t = |f| d.create_texture(&wgpu::TextureDescriptor { label: None, size: wgpu::Extent3d { width: size[0].max(1), height: size[1].max(1), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 4, dimension: wgpu::TextureDimension::D2, format: f, usage: wgpu::TextureUsages::RENDER_ATTACHMENT, view_formats: &[] }).create_view(&Default::default()); (t(format), t(DEPTH)) }
+/// Brick, stone and wear, each with its smaller copies.
+fn wall_sheet(d: &wgpu::Device, q: &wgpu::Queue, full: &[u8]) -> wgpu::TextureView {
+    let (w0, h0) = (1024usize, 512usize); let mut all = Vec::new(); for l in full.chunks_exact(w0 * h0 * 4).take(3) { let (mut w, mut h) = (w0, h0); let mut last = l.to_vec(); all.extend(&last); while h > 1 { let (nw, nh) = (w / 2, h / 2); let mut b = vec![0u8; nw * nh * 4]; for y in 0..nh { for x in 0..nw { for k in 0..4 { let g = |i: usize, j: usize| last[((y * 2 + j) * w + x * 2 + i) * 4 + k] as u32; b[(y * nw + x) * 4 + k] = ((g(0, 0) + g(1, 0) + g(0, 1) + g(1, 1) + 2) / 4) as u8; } } } all.extend(&b); last = b; (w, h) = (nw, nh); } }
+    d.create_texture_with_data(q, &wgpu::TextureDescriptor { label: Some("walls"), size: wgpu::Extent3d { width: 1024, height: 512, depth_or_array_layers: 3 }, mip_level_count: 10, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }, wgpu::util::TextureDataOrder::LayerMajor, &all).create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() })
+}
 /// The leaf sheet with its smaller copies. Averaging alone would let far crowns melt away, so every copy keeps as much leaf as the full picture.
 fn leaf_sheet(d: &wgpu::Device, q: &wgpu::Queue, full: &[u8]) -> wgpu::TextureView {
     let (mut w, mut h) = (1024usize, 1792usize); let share = |a: &[u8], t: f32| a.chunks_exact(4).filter(|p| p[3] as f32 >= t).count() as f32 / (a.len() / 4) as f32; let want = share(full, 92.0); let mut all = full.to_vec(); let mut last = full.to_vec(); let mut mips = 1;

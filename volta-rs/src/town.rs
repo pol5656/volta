@@ -31,10 +31,16 @@ fn cover(dir: &str, assets: &str, cells: &[Key]) -> HashMap<Key, Vec<[u8; 3]>> {
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(12); let parts: Vec<_> = std::thread::scope(|s| { let h: Vec<_> = (0..threads).map(|t| s.spawn(move || cells.iter().skip(t).step_by(threads).filter_map(|&k| Some((k, one(dir, k)?))).collect::<Vec<_>>())).collect(); h.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect() });
     let mut out = Vec::new(); for (k, c) in &parts { out.extend(k.0.to_le_bytes()); out.extend(k.1.to_le_bytes()); out.extend(c.iter().flatten()); } let _ = std::fs::write(path, out); parts.into_iter().collect()
 }
-fn one(dir: &str, k: Key) -> Option<Vec<[u8; 3]>> {
-    let p = Pack::read(&format!("{dir}/cells/{}_{}.json", k.0, k.1)).ok()?; let (v, ix): (Vec<u16>, Vec<u32>) = (p.get("v"), p.get("i")); const M: usize = 128; let mut g = vec![5u8; M * M]; // 4 m to a dot
+/// What lies in each square of 4 m of a cell: 0 road, 1 pavement, 2 grass, 3 gravel, 4 sand, 5 something else.
+pub fn kinds(dir: &str, k: Key) -> Option<Vec<u8>> {
+    let p = Pack::read(&format!("{dir}/cells/{}_{}.json", k.0, k.1)).ok()?; let (v, ix): (Vec<u16>, Vec<u32>) = (p.get("v"), p.get("i")); let mut g = vec![5u8; M * M]; // 4 m to a dot
     for t in p.head["tiles"].as_array()? { let t: Vec<i64> = t.as_array()?.iter().map(|x| x.as_i64().unwrap_or(0)).collect(); let (ox, oz) = ((t[0] as i32 - k.0 * 2) as f32 * 256.0, (t[1] as i32 - k.1 * 2) as f32 * 256.0);
         for (o, kind) in [(6, 1u8), (10, 2), (14, 3), (22, 4), (2, 0)] { let (vo, io, n) = (t[o] as usize, t[o + 2] as usize, t[o + 3] as usize); for q in ix[io..io + n].chunks_exact(3) { let a = [0, 1, 2].map(|j| { let i = (vo + q[j] as usize) * 2; [((v[i] as f32 - 2000.0) / 100.0 + ox) / 4.0, ((v[i + 1] as f32 - 2000.0) / 100.0 + oz) / 4.0] }); let r = |k: usize| { let s = a.map(|p| p[k]); (s.iter().copied().fold(f32::MAX, f32::min).floor().clamp(0.0, 127.0) as usize, s.iter().copied().fold(f32::MIN, f32::max).ceil().clamp(0.0, 127.0) as usize) }; let ((x0, x1), (z0, z1)) = (r(0), r(1)); for z in z0..=z1 { for x in x0..=x1 { if inside(&a, x as f32 + 0.5, z as f32 + 0.5) { g[z * M + x] = kind; } } } } } }
+    Some(g)
+}
+const M: usize = 128;
+fn one(dir: &str, k: Key) -> Option<Vec<[u8; 3]>> {
+    let g = kinds(dir, k)?;
     let col = [[0.075f32, 0.075, 0.078], [0.25, 0.235, 0.21], [0.075, 0.105, 0.035], [0.30, 0.25, 0.17], [0.46, 0.38, 0.26], [0.17, 0.14, 0.11]];
     Some((0..N * N).map(|i| { let (x, z) = (i % N * 4, i / N * 4); let mut s = [0.0f32; 3]; for b in 0..4 { for a in 0..4 { let c = col[g[(z + b) * M + x + a] as usize]; for q in 0..3 { s[q] += c[q] / 16.0; } } } s.map(|v| (v.sqrt() * 255.0) as u8) }).collect())
 }

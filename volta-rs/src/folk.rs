@@ -30,7 +30,9 @@ impl Town {
 #[derive(Clone)] pub struct Walk { pub to: [f32; 2], door: bool, path: Vec<(u32, f32)>, k: usize, end: f32, s: f32, state: u8 }
 #[derive(Clone)] pub enum Leg { Walk(Walk), Down(usize, f64), Wait(Run, usize, usize), Ride(Run, usize, usize), Up(usize, f64) }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum On { Street, Inside, Stairs(usize), Platform(Run, usize), Aboard(Run) }
-pub struct Person { pub id: u32, seed: i32, pub who: usize, pub name: String, pub age: u8, pub job: String, pub x: f32, pub z: f32, pub yaw: f32, pub phase: f32, pub speed: f32, pub v: f32, pub u: f32, side: f32, off: f32, pause: f32, idle: f32, pub places: Vec<Place>, pub plan: Vec<Stay>, pub i: usize, day: i64, pub legs: VecDeque<Leg>, pub on: On, pub event: u8 }
+pub struct Person { pub id: u32, seed: i32, pub who: usize, pub name: String, pub age: u8, pub job: String, pub x: f32, pub z: f32, pub yaw: f32, pub phase: f32, pub speed: f32, pub v: f32, pub u: f32, side: f32, off: f32, pause: f32, idle: f32, pub places: Vec<Place>, pub plan: Vec<Stay>, pub i: usize, day: i64, pub legs: VecDeque<Leg>, pub on: On, pub event: u8, pub held: bool, pub scare: f32, pub push: [f32; 2], pub face: Option<[f32; 2]> }
+impl Person { /// Stops for a moment, if nothing frightens them.
+    pub fn wait(&mut self, t: f32) { if self.scare <= 0.0 { self.pause = self.pause.max(t); } } }
 pub struct Event { pub id: u8, pub at: [f32; 2], pub name: String, pub what: String, pub n: usize, pub r: f32, cast: &'static [&'static str] }
 
 const GIRLS: [&str; 40] = ["Laia", "Marta", "Núria", "Montse", "Júlia", "Mireia", "Anna", "Carme", "Aina", "Clàudia", "Gemma", "Neus", "Berta", "Ona", "Txell", "Lucía", "Carmen", "Pilar", "Sofía", "Elena", "Rocío", "Irene", "Alba", "Noa", "Fatima", "Yasmin", "Valentina", "Camila", "Giulia", "Chiara", "Olena", "Mei", "Amina", "Rosa", "Teresa", "Dolors", "Cristina", "Paula", "Judit", "Emma"];
@@ -103,7 +105,7 @@ impl Folk {
         let school = is("student") || is("teen") || is("skater"); let job; if guest { job = format!("on holiday from {}", pick(&FROM, r(7))); } else if is("old") { job = "retired".into(); }
         else if school { let k = if is("teen") { 4 + (r(7) * 3.0) as usize % 3 } else { (r(7) * 5.0) as usize % 5 }; let (s, a, o) = SCHOOLS[k.min(6)]; places.push(Place { name: s.into(), at: project(a, o), out: false, face: None }); job = if is("teen") { "at school".into() } else { "student".into() }; }
         else { let kinds: &[u8] = match () { _ if is("waiter") => &[BAR, RESTAURANT], _ if is("suit") || is("boss") || is("office") => &[OFFICE, OFFICE, 7], _ => &[] }; let near = r(8) < 0.35; let w = self.town.pick(at_, if near { 60.0 } else { 700.0 }, if near { 700.0 } else { 3400.0 }, kinds, r(9)).or_else(|| self.town.pick(at_, 0.0, 6000.0, kinds, r(9))); let k = w.map_or(13, |i| self.town.shops[i].kind); job = match () { _ if is("builder") => "bricklayer".into(), _ if is("sweeper") => "street sweeper".into(), _ if is("waiter") => "waiter".into(), _ => pick(JOBS[k as usize % 14], r(10)).to_string() }; let q = w.map_or(Place { name: "work".into(), at: hat, out: false, face: None }, |i| Place { name: if is("builder") { format!("a building site by {}", self.town.shops[i].name) } else { self.town.shops[i].name.clone() }, at: self.town.shops[i].at, out: false, face: None }); places.push(q); }
-        let speed = self.cast[who].1 * (0.9 + 0.2 * r(11)); let id = self.next; self.next += 1; let _ = now; self.all.push(Person { id, seed, who, name, age, job, x: at_[0], z: at_[1], yaw: r(12) * 6.283, phase: r(13), speed, v: 0.0, u: r(14), side: if r(15) < 0.5 { 1.0 } else { -1.0 }, off: 0.9 + 2.4 * r(16), pause: 0.0, idle: 0.0, places, plan: Vec::new(), i: 0, day, legs: VecDeque::new(), on: On::Street, event: 0 }); let k = self.all.len() - 1; self.replan(k, day); k
+        let speed = self.cast[who].1 * (0.9 + 0.2 * r(11)); let id = self.next; self.next += 1; let _ = now; self.all.push(Person { id, seed, who, name, age, job, x: at_[0], z: at_[1], yaw: r(12) * 6.283, phase: r(13), speed, v: 0.0, u: r(14), side: if r(15) < 0.5 { 1.0 } else { -1.0 }, off: 0.9 + 2.4 * r(16), pause: 0.0, idle: 0.0, places, plan: Vec::new(), i: 0, day, legs: VecDeque::new(), on: On::Street, event: 0, held: false, scare: 0.0, push: [0.0; 2], face: None }); let k = self.all.len() - 1; self.replan(k, day); k
     }
     /// Somebody below: waiting for a run at its stop `i`, or already aboard. They live or work near the stop where they get off.
     pub fn traveller(&mut self, net: &Net, tr: &Transit, w: &Week, now: f64, day: i64, r: Run, i: usize, aboard: bool) {
@@ -138,7 +140,7 @@ impl Folk {
 
     pub fn update(&mut self, a: &Around, dt: f32, day: i64) {
         self.tick = self.tick.wrapping_add(1); let net = a.st.net.clone(); if self.tick % 60 == 1 { self.events = events(&a.week, a.wet); }
-        let mut n = 0; let follow = self.follow; for k in 0..self.all.len() { let p = &mut self.all[k]; let d = (p.x - a.at[0]).hypot(p.z - a.at[1]); let near = d < 190.0 || Some(p.id) == follow; if d < 130.0 && p.on == On::Street { n += 1; } p.idle += dt; if !near && (p.id + self.tick) % 20 != 0 { continue; } let t = std::mem::take(&mut p.idle); if p.legs.is_empty() { self.stay(k, a, t, day); } else { self.step(k, a, t, near && a.loaded, &net); } } self.near = n;
+        let mut n = 0; let follow = self.follow; for k in 0..self.all.len() { let p = &mut self.all[k]; let d = (p.x - a.at[0]).hypot(p.z - a.at[1]); let near = d < 190.0 || Some(p.id) == follow; if d < 130.0 && p.on == On::Street { n += 1; } if p.held { p.v = 0.0; continue; } if near { feel(p, dt, a.st); } p.idle += dt; if !near && (p.id + self.tick) % 20 != 0 { continue; } let t = std::mem::take(&mut p.idle); if p.legs.is_empty() { self.stay(k, a, t, day); } else { self.step(k, a, t, near && a.loaded, &net); } } self.near = n;
         if !a.loaded { return; }
         // the busier the street, the more people: a lane in the hills is not the Rambla
         self.tried -= dt; if self.tried < 0.0 { self.tried = 1.0; let c = self.town.around(a.at[0], a.at[1], 130.0).count() as f32; self.wish = (190.0 * a.week.people * (0.25 + c / 60.0).min(1.15)) as usize; }
@@ -162,7 +164,7 @@ impl Folk {
     /// Somebody is where they wanted to be, until the next thing calls.
     fn stay(&mut self, k: usize, a: &Around, dt: f32, day: i64) {
         let p = &mut self.all[k]; p.v = 0.0; if let Some(n) = p.plan.get(p.i + 1) { if a.now >= n.from { let i = p.i + 1; p.event = 0; if p.on == On::Inside { p.on = On::Street; } self.go(k, i, a.tr, a.now); return; } } else if p.day != day { self.replan(k, day); return; }
-        let q = &p.places[p.plan[p.i].place]; if q.out { p.on = On::Street; if let Some(f) = q.face { let y = (f[0] - p.x).atan2(-(f[1] - p.z)); p.yaw += angle_to(p.yaw, y) * (1.0 - (-dt * 3.0).exp()); } } else { p.on = On::Inside; }
+        let q = &p.places[p.plan[p.i].place]; if q.out { p.on = On::Street; if let Some(f) = q.face.filter(|_| p.face.is_none()) { let y = (f[0] - p.x).atan2(-(f[1] - p.z)); p.yaw += angle_to(p.yaw, y) * (1.0 - (-dt * 3.0).exp()); } } else { p.on = On::Inside; }
     }
     fn step(&mut self, k: usize, a: &Around, dt: f32, near_: bool, net: &Net) {
         let p = &mut self.all[k]; let Some(mut leg) = p.legs.pop_front() else { return }; let mut done = false;
@@ -183,12 +185,17 @@ impl Folk {
         let next: Vec<String> = p.plan[p.i + 1..].iter().filter(|s| s.from > now).take(3).map(|s| { let q = &p.places[s.place]; if q.name.starts_with("home") { format!("{} {}", hm(s.from), s.what) } else { format!("{} {}, {}", hm(s.from), s.what, q.name) } }).collect(); if !next.is_empty() { l.push(format!("Later: {}", next.join(" · "))); } l
     }
 }
+/// Fright, a push to the side, and turning to whoever called.
+fn feel(p: &mut Person, dt: f32, st: &Streets) {
+    if p.scare > 0.0 { p.scare -= dt; p.pause = 0.0; p.face = None; } let v = p.push[0].hypot(p.push[1]); if v > 0.05 { let mut q = [p.x + p.push[0] * dt, p.z + p.push[1] * dt]; st.resolve(&mut q, 0.25); if st.surface(q[0], q[1]) >= 0 { (p.x, p.z) = (q[0], q[1]); } let k = (-dt * 2.6).exp(); p.push = p.push.map(|v| v * k); }
+    if let Some(f) = p.face { let y = (f[0] - p.x).atan2(-(f[1] - p.z)); p.yaw += angle_to(p.yaw, y) * (1.0 - (-dt * 6.0).exp()); if p.legs.is_empty() { p.pause -= dt; } if p.pause <= 0.0 { p.face = None; } }
+}
 fn near(n: &Net, p: [f32; 2]) -> Option<Near> { n.nearest_in(p[0], p[1], 60.0, 2, 9).or_else(|| n.nearest_in(p[0], p[1], 260.0, 2, 9)) }
 /// The spot on the pavement in front of a door.
 fn door(n: &Net, e: &Near, to: [f32; 2]) -> (f32, f32) { let Spot { x, z, dx, dz } = e.at; let o = (to[0] - x) * -dz + (to[1] - z) * dx; let k = (n.w[e.e as usize] / 2.0 + 1.3).min(o.abs().max(0.4)) * if o < 0.0 { -1.0 } else { 1.0 }; (x - dz * k, z + dx * k) }
 /// One step along the streets; true when the goal is reached.
 fn walk(p: &mut Person, w: &mut Walk, dt: f32, a: &Around, n: &Net, near: bool) -> bool {
-    let v = p.speed; p.v = v; p.phase = (p.phase + v * dt / if v > 2.0 { 2.3 } else { 1.45 }).fract(); let (tx, tz); let mut along = None;
+    let v = if p.scare > 0.0 { (p.speed * 2.3).clamp(3.3, 4.8) } else { p.speed }; p.v = v; p.phase = (p.phase + v * dt / if v > 2.1 { 0.62 + 0.62 * v } else { 1.45 }).fract(); let (tx, tz); let mut along = None;
     if w.state == 1 { let (e, way) = w.path[w.k]; let l = n.len[e as usize]; let last = w.k + 1 == w.path.len(); w.s += v * way * dt; if last { let o = n.at(e, w.end); let c = (w.to[0] - o.x) * -o.dz + (w.to[1] - o.z) * o.dx; if c.abs() > 1.0 { p.side = c.signum() * way; } } if last && (w.s - w.end) * way >= 0.0 { w.state = 2; } else if !last && (w.s < 0.0 || w.s > l) { let over = if w.s < 0.0 { -w.s } else { w.s - l }; w.k += 1; let (f, way) = w.path[w.k]; w.s = if way > 0.0 { over.min(n.len[f as usize]) } else { (n.len[f as usize] - over).max(0.0) }; } }
     if w.state == 1 { let (e, way) = w.path[w.k]; let o = n.at(e, w.s); let half = n.w[e as usize] / 2.0; let k = if n.rank[e as usize] >= 8 { (p.off * 0.35).min(half * 0.8) } else { half + p.off } * p.side * way; (tx, tz) = (o.x - o.dz * k, o.z + o.dx * k); along = Some((o.dx * way).atan2(-o.dz * way)); } else { (tx, tz) = (w.to[0], w.to[1]); }
     let (dx, dz) = (tx - p.x, tz - p.z); let d = dx.hypot(dz); if w.state == 2 && d < 0.45 { return true; } if !near { (p.x, p.z) = if w.state == 1 { (tx, tz) } else { let m = (v * dt).min(d); (p.x + dx / d.max(0.01) * m, p.z + dz / d.max(0.01) * m) }; if let Some(y) = along { p.yaw = y; } return false; }
