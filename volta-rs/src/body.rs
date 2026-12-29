@@ -66,7 +66,7 @@ impl Rigs {
 impl Block { /// How high the car is at a spot along it: bonnet, windscreen, roof, boot.
     fn top(&self, a: f32) -> f32 { let k = a / self.long; if self.tall > 2.0 { return self.tall; } let hood = self.tall * 0.62; if k > 0.45 { hood - (k - 0.45) * 0.3 } else if k > 0.05 { hood + (0.45 - k) / 0.4 * (self.tall - hood) } else if k > -0.55 { self.tall } else { self.tall - (-0.55 - k) / 0.45 * (self.tall - hood) * 0.9 } } }
 pub struct Site<'a> { pub land: &'a Land, pub st: &'a Streets, pub cars: &'a [Block] }
-impl Site<'_> { pub fn floor(&self, x: f32, z: f32) -> f32 { self.land.height(x, z) + self.st.step(x, z) } }
+impl Site<'_> { pub fn floor(&self, x: f32, z: f32) -> f32 { self.land.floor(x, z) + self.st.step(x, z) } }
 const H: f32 = 1.0 / 120.0;
 #[derive(Clone)] pub struct Points { pub p: Vec<Vec3>, q: Vec<Vec3>, r: Vec<f32>, rods: Vec<(usize, usize, f32, f32)>, apart: Vec<(usize, usize, f32)>, left: f32, grip: f32, pub hard: f32 }
 impl Points {

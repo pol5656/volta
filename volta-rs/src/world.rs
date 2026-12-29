@@ -33,7 +33,7 @@ impl<T: Copy> Grid<T> {
 }
 
 // ---------- the land
-pub struct Land { pub x0: f32, pub z0: f32, pub step: f32, pub nx: usize, pub nz: usize, h: Vec<f32> }
+pub struct Land { pub x0: f32, pub z0: f32, pub step: f32, pub nx: usize, pub nz: usize, h: Vec<f32>, /** the roads under it */ pub low: std::sync::Arc<crate::below::Below> }
 impl Land {
     pub fn load(path: &str) -> Result<Land, String> {
         let f: serde_json::Value = serde_json::from_slice(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?).map_err(|e| e.to_string())?;
@@ -44,7 +44,7 @@ impl Land {
         let (nx, nz) = (n("nx") as usize, n("nz") as usize);
         if q.len() != nx * nz { return Err("land: not the file this game knows".into()); }
         for k in 1..q.len() { q[k] = q[k].wrapping_add(if k % nx > 0 { q[k - 1] } else { q[k - nx] }); }
-        Ok(Land { x0: n("x0") as f32, z0: n("z0") as f32, step: n("step") as f32, nx, nz, h: q.iter().map(|&v| v as f32 / 64.0 - 20.0).collect() })
+        Ok(Land { x0: n("x0") as f32, z0: n("z0") as f32, step: n("step") as f32, nx, nz, h: q.iter().map(|&v| v as f32 / 64.0 - 20.0).collect(), low: Default::default() })
     }
     pub fn node(&self, i: i32, j: i32) -> f32 { self.h[j.clamp(0, self.nz as i32 - 1) as usize * self.nx + i.clamp(0, self.nx as i32 - 1) as usize] }
     /// Each square is two flat triangles, cut from north-west to south-east, as in heightOf().
@@ -56,6 +56,11 @@ impl Land {
         let (a, e) = (self.h[k], self.h[k + self.nx + 1]);
         if p > q { let m = self.h[k + 1]; a + (m - a) * p + (e - m) * q } else { let m = self.h[k + self.nx]; a + (m - a) * q + (e - m) * p }
     }
+    /// The ground under the player, who may be on a road below the street.
+    pub fn floor(&self, x: f32, z: f32) -> f32 { self.low.floor(x, z, self.height(x, z), self.low.level()) }
+    /// The ground under those who belong to the street.
+    pub fn open(&self, x: f32, z: f32) -> f32 { self.low.open(x, z, self.height(x, z)) }
+    pub fn slope(&self, x: f32, z: f32, dx: f32, dz: f32, r: f32) -> f32 { (self.floor(x + dx * r, z + dz * r) - self.floor(x - dx * r, z - dz * r)) / (2.0 * r) }
     pub fn rise(&self, x: f32, z: f32, dx: f32, dz: f32, r: f32) -> f32 { (self.height(x + dx * r, z + dz * r) - self.height(x - dx * r, z - dz * r)) / (2.0 * r) }
     pub fn normal(&self, x: f32, z: f32) -> [f32; 3] {
         let (a, b) = (self.rise(x, z, 1.0, 0.0, 6.0), self.rise(x, z, 0.0, 1.0, 6.0));
@@ -83,6 +88,8 @@ pub struct Net {
     pub sig: HashMap<u32, Vec<(f32, u8)>>,
     /// Which sides of an edge have parked cars: bit 1 left, bit 2 right.
     pub parked: Vec<u8>,
+    /// How many edges lie in the street; those after them are tunnels.
+    pub above: usize,
 }
 
 pub fn green_group(yaw: f32) -> u8 { ((yaw + std::f32::consts::FRAC_PI_4).sin().abs() > 0.7071) as u8 }
@@ -103,7 +110,7 @@ impl Net {
             n, tile: p.head["tile"].as_f64().unwrap_or(256.0) as f32,
             a: col(0).map(|v| v as u32).collect(), b: col(1).map(|v| v as u32).collect(), name: col(2).map(|v| v as u32).collect(), rank: col(3).map(|v| v as u8).collect(), one: col(4).map(|v| v != 0).collect(),
             w: col(5).map(|v| v as f32 / 10.0).collect(), speed: col(7).map(|v| if v > 0 { v as f32 / 3.6 } else { 8.3 }).collect(),
-            pts: (0..n).map(|i| lines.of(i)).collect(), len: Vec::with_capacity(n), adj: vec![Vec::new(); nodes], segs: Vec::new(), grid: Grid::new(24.0), sig: HashMap::new(), parked: vec![0; n],
+            pts: (0..n).map(|i| lines.of(i)).collect(), len: Vec::with_capacity(n), adj: vec![Vec::new(); nodes], segs: Vec::new(), grid: Grid::new(24.0), sig: HashMap::new(), parked: vec![0; n], above: n,
         };
         for i in 0..n {
             let mut at = 0.0;
@@ -190,11 +197,12 @@ pub fn seg_dist(x: f32, z: f32, a: [f32; 2], b: [f32; 2]) -> (f32, f32, f32) {
 }
 
 /// The streets with what stands in the window of cells: walls, posts and what lies underfoot.
-pub struct Streets { pub net: std::sync::Arc<Net>, pub walls: Grid<[f32; 4]>, pub posts: Grid<[f32; 3]>, pub rasters: HashMap<Key, Vec<i8>> }
+pub struct Streets { pub net: std::sync::Arc<Net>, pub walls: Grid<[f32; 4]>, pub posts: Grid<[f32; 3]>, pub rasters: HashMap<Key, Vec<i8>>, pub low: std::sync::Arc<crate::below::Below> }
 impl Streets {
-    pub fn new(net: std::sync::Arc<Net>) -> Self { Streets { net, walls: Grid::new(12.0), posts: Grid::new(12.0), rasters: HashMap::new() } }
+    pub fn new(net: std::sync::Arc<Net>) -> Self { Streets { net, walls: Grid::new(12.0), posts: Grid::new(12.0), rasters: HashMap::new(), low: Default::default() } }
     /// 0 road, 1 pavement, 2 grass, 3 gravel, 4 sand, -1 nothing.
     pub fn surface(&self, x: f32, z: f32) -> i8 {
+        if self.low.under() { return 0; }
         let t = self.net.tile;
         let (tx, tz) = ((x / t).floor(), (z / t).floor());
         let Some(r) = self.rasters.get(&(tx as i32, tz as i32)) else { return -1 };
@@ -203,7 +211,8 @@ impl Streets {
     /// How high the ground lies above the land: the road is the land itself.
     pub fn step(&self, x: f32, z: f32) -> f32 { if self.surface(x, z) == 0 { 0.0 } else { KERB } }
     pub fn resolve(&self, p: &mut [f32; 2], r: f32) -> Option<Hit> {
-        let mut hit = None;
+        if self.low.under() { return self.low.hold(p, r); }
+        let mut hit = self.low.fence(p, r);
         for _ in 0..2 {
             let (x, z) = (p[0], p[1]);
             self.walls.near(x, z, r, |w| {

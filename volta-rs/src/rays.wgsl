@@ -46,7 +46,7 @@ fn meet(o: vec3<f32>, d: vec3<f32>, far: f32, mask: u32, fine: f32, seed: vec4<f
   let r = o + d * h.t; let b = bodies[h.instance_custom_index]; let at = b.x & 0x7fffffffu; var s: S; let px = h.t * fine;
   if (b.x >> 31u == 1u) { // the front of a house: the same windows and shops as when it is seen
     let f = at + h.primitive_index * 8u; let p = r + g.cam.xyz - vec3(bitcast<f32>(b.y), 0., bitcast<f32>(b.z)); let col = unpack4x8unorm(facts[f + 5u]); var n = unpack4x8snorm(facts[f + 7u]).xyz; if (dot(n, d) > 0.) { n = -n; }
-    s = front_(vec2(bitcast<f32>(facts[f + 1u]) + dot(p.xz, unpack2x16snorm(facts[f + 2u])), p.y - bitcast<f32>(facts[f])), vec2(bitcast<f32>(facts[f + 3u]), bitcast<f32>(facts[f + 4u])), col.rgb * col.rgb, facts[f + 6u], u32(col.a * 255. + .5), r, normalize(n), px);
+    let fl = u32(col.a * 255. + .5); if ((fl & 15u) >= 9u) { s = below_far(p.y - bitcast<f32>(facts[f]), fl, normalize(n)); } else { s = front_(vec2(bitcast<f32>(facts[f + 1u]) + dot(p.xz, unpack2x16snorm(facts[f + 2u])), p.y - bitcast<f32>(facts[f])), vec2(bitcast<f32>(facts[f + 3u]), bitcast<f32>(facts[f + 4u])), col.rgb * col.rgb, facts[f + 6u], u32(col.a * 255. + .5), r, normalize(n), px); }
   } else {
     let f = at + h.primitive_index * 2u; let col = unpack4x8unorm(facts[f]); let nm = facts[f + 1u]; let mat = nm >> 24u; var n = normalize(turn(unpack4x8snorm(nm).xyz, bitcast<f32>(b.y)) + vec3(0., 1e-4, 0.)); if (dot(n, d) > 0.) { n = -n; }
     var c = col.rgb * col.rgb; let t = unpack4x8unorm(b.z).rgb; if (mat == 9u) { c *= t * t; } else if (mat == 10u || mat == 12u) { c *= t * t * 2.; } s = material(mat, c, col.a, r, n, vec2(px)); s.n = normalize(s.n);
@@ -70,7 +70,7 @@ struct Lit { c: vec3<f32>, to: vec3<f32> };
 fn lamps(r: vec3<f32>, n: vec3<f32>, back: f32, u: vec2<f32>) -> Lit {
   var sum = 0.; var o: Lit; o.to = vec3(0.); var x = u.x; let k = i32(g.n.x);
   for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); if (dd > 900.) { continue; } let l = q / sqrt(dd); let w = 1. - dd / 900.; let e = w * w * max(dot(n, l) * (1. - back) + back * .5, 0.) * smoothstep(-.1, .5, l.y) / (dd + 14.); if (e <= 0.) { continue; } sum += e; let p = e / sum; if (x < p) { o.to = q; x = x / p; } else { x = (x - p) / (1. - p); } }
-  o.c = vec3(1., .62, .3) * g.m.y * 44. * sum; return o;
+  o.c = select(vec3(1., .62, .3), vec3(.8, .74, .64), g.air.w > .5) * g.m.y * 44. * sum; return o;
 }
 
 @compute @workgroup_size(8, 8) fn trace(@builtin(global_invocation_id) id: vec3<u32>) {

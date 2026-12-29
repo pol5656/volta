@@ -42,7 +42,7 @@ pub fn inside(ring: &[[f32; 2]], x: f32, z: f32) -> bool {
 }
 fn area(ring: &[[f32; 2]]) -> f32 { let n = ring.len(); (0..n).map(|i| { let (a, b) = (ring[i], ring[(i + 1) % n]); a[0] * b[1] - b[0] * a[1] }).sum::<f32>() / 2.0 }
 
-struct Maker<'a> { land: &'a Land, ox: f32, oz: f32, v: Vec<V>, i: Vec<u32>, weld: HashMap<(i32, i32, i32, u32), u32> }
+struct Maker<'a> { holes: Vec<[[f32; 2]; 4]>, land: &'a Land, ox: f32, oz: f32, v: Vec<V>, i: Vec<u32>, weld: HashMap<(i32, i32, i32, u32), u32> }
 impl Maker<'_> {
     fn corner(&mut self, p: [f32; 2], up: f32, mat: u32, col: u32) -> u32 {
         let k = ((p[0] * 200.0).round() as i32, (p[1] * 200.0).round() as i32, (up * 1000.0) as i32, mat ^ col << 5);
@@ -58,7 +58,12 @@ impl Maker<'_> {
         for k in 1..id.len() - 1 { if id[0] != id[k] && id[k] != id[k + 1] && id[0] != id[k + 1] { self.i.extend([id[0], id[k], id[k + 1]]); } }
     }
     /// Lays a flat triangle over the hills, cut where the land bends, so that it touches the ground everywhere.
+    /// Where a road lies open below, the ground is cut away.
     fn drape(&mut self, t: [[f32; 2]; 3], up: f32, mat: u32, col: u32) {
+        let near: Vec<[[f32; 2]; 4]> = self.holes.iter().filter(|q| !apart(&t, *q)).copied().collect(); if near.is_empty() { return self.lay(t, up, mat, col); }
+        for p in pierce(t.to_vec(), &near) { for k in 1..p.len() - 1 { self.lay([p[0], p[k], p[k + 1]], up, mat, col); } }
+    }
+    fn lay(&mut self, t: [[f32; 2]; 3], up: f32, mat: u32, col: u32) {
         let (l, s) = (self.land, self.land.step);
         let f = |k: usize| { let (a, b, c) = (t[0][k], t[1][k], t[2][k]); (a.min(b).min(c), a.max(b).max(c)) };
         let ((x0, x1), (z0, z1)) = (f(0), f(1));
@@ -91,6 +96,11 @@ impl Maker<'_> {
         }
     }
 }
+/// What is left of a shape when the quads are cut out of it.
+pub fn pierce(t: Vec<[f32; 2]>, holes: &[[[f32; 2]; 4]]) -> Vec<Vec<[f32; 2]>> {
+    let mut rest = vec![t]; for q in holes { let turn = area(q).signum(); let mut out = Vec::new(); for p in rest { if apart(&p, q) { out.push(p); continue; } let mut p = p; for k in 0..4 { let (a, b) = (q[k], q[(k + 1) % 4]); let side = |c: [f32; 2]| ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * turn; let o = clip(&p, |c| -side(c)); if o.len() > 2 && area(&o).abs() > 1e-3 { out.push(o); } p = clip(&p, side); if p.len() < 3 { break; } } } rest = out; if rest.is_empty() { break; } } rest
+}
+pub fn apart(p: &[[f32; 2]], q: &[[f32; 2]]) -> bool { [0, 1].iter().any(|&k| { let f = |l: &[[f32; 2]]| l.iter().fold((f32::MAX, f32::MIN), |m, c| (m.0.min(c[k]), m.1.max(c[k]))); let (a, b) = (f(p), f(q)); a.0 >= b.1 || b.0 >= a.1 }) }
 fn clip(q: &[[f32; 2]], f: impl Fn([f32; 2]) -> f32) -> Vec<[f32; 2]> {
     let mut out = Vec::with_capacity(q.len() + 2);
     for i in 0..q.len() { let (a, b) = (q[i], q[(i + 1) % q.len()]); let (u, v) = (f(a), f(b)); if u >= 0.0 { out.push(a); } if (u > 0.0 && v < 0.0) || (u < 0.0 && v > 0.0) { let t = u / (u - v); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }
@@ -121,12 +131,13 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let p = Pack::read(&format!("{}/cells/{name}.json", c.dir)).ok()?;
     let street: Value = std::fs::read(format!("{}/cells/{name}.street.json", c.dir)).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or(Value::Null);
     let (ox, oz) = (key.0 as f32 * CELL, key.1 as f32 * CELL);
-    let mut m = Maker { land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
+    let mut m = Maker { holes: c.land.low.holes(ox - 40.0, oz - 40.0, ox + CELL + 40.0, oz + CELL + 40.0), land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
     let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), fronts: Vec::new() };
     ground(&p, &mut m, &mut out);
     paint(c, &p, &mut m, key, &out.rasters);
     houses(c, &p, &name, &mut m, &mut out);
     things(c, &p, &street, key, &mut out);
+    below(c, key, &m.holes, &mut out);
     for v in &m.v { out.y[0] = out.y[0].min(v.pos[1]); out.y[1] = out.y[1].max(v.pos[1]); }
     for v in &out.walls.0 { out.y[1] = out.y[1].max(v.pos[1]); }
     crate::rays::facts(&m.v, &m.i, &mut out.facts[0]); crate::rays::wall_facts(&out.walls.0, &out.walls.1[..out.walls.1.len() - out.fine as usize], &mut out.facts[1]);
@@ -168,7 +179,8 @@ fn ground(p: &Pack, m: &mut Maker, out: &mut Built) {
         for i in 0..n { let r = root(&mut up, i); low[r] = low[r].min(m.land.height(v[i * 2], v[i * 2 + 1])); }
         let o = m.v.len() as u32;
         for i in 0..n { let r = root(&mut up, i); m.v.push(V { pos: [v[i * 2] - m.ox, if sea { WATER } else { low[r] - 0.45 }, v[i * 2 + 1] - m.oz], nm: nm([0.0, 1.0, 0.0], POOL), col: rgba([0.02, 0.06, 0.07], 1.0), uv: 0 }); }
-        for q in ix.chunks_exact(3) { m.i.extend(q.iter().map(|i| i + o));
+        let sunk = if sea { m.land.low.sunk(WATER + 0.3) } else { Vec::new() };
+        for q in ix.chunks_exact(3) { let c = [0, 1, 2].map(|k| [v[q[k] as usize * 2], v[q[k] as usize * 2 + 1]]); let near: Vec<_> = sunk.iter().filter(|h| !apart(&c, *h)).copied().collect(); if near.is_empty() { m.i.extend(q.iter().map(|i| i + o)); } else { for p in pierce(c.to_vec(), &near) { let b = m.v.len() as u32; let like = m.v[(q[0] + o) as usize]; for a in &p { m.v.push(V { pos: [a[0] - m.ox, WATER, a[1] - m.oz], ..like }); } for k in 1..p.len() as u32 - 1 { m.i.extend([b, b + k, b + k + 1]); } } }
             let t = [0, 1, 2].map(|k| [(v[q[k] as usize * 2] - m.ox) / 8.0, (v[q[k] as usize * 2 + 1] - m.oz) / 8.0]);
             let f = |k: usize, up: bool| { let a = t.iter().map(|c| c[k]); if up { a.fold(f32::MIN, f32::max) } else { a.fold(f32::MAX, f32::min) } };
             for j in f(1, false).floor().max(0.0) as usize..=(f(1, true).floor().clamp(0.0, 63.0) as usize) { for i in f(0, false).floor().max(0.0) as usize..=(f(0, true).floor().clamp(0.0, 63.0) as usize) { if inside(&t, i as f32 + 0.5, j as f32 + 0.5) { wet[j * 64 + i] = true; } } } }
@@ -179,7 +191,7 @@ fn ground(p: &Pack, m: &mut Maker, out: &mut Built) {
     let col = rgba([0.12, 0.105, 0.075], 1.0);
     for j in 0..64 { for i in 0..64 { if wet[j * 64 + i] { continue; } let (x, z) = (m.ox + i as f32 * 8.0, m.oz + j as f32 * 8.0);
         if [(0.0, 0.0), (8.0, 0.0), (0.0, 8.0), (8.0, 8.0)].iter().all(|(a, b)| m.land.height(x + a, z + b).abs() < 0.02) && surface(&out.rasters, x + 4.0, z + 4.0) < 0 { continue; } // the sea
-        let q = [[x, z], [x + 8.0, z], [x + 8.0, z + 8.0], [x, z + 8.0]]; m.fan(&[q[0], q[1], q[2]], -0.3, SOIL, col); m.fan(&[q[0], q[2], q[3]], -0.3, SOIL, col); } }
+        let q = [[x, z], [x + 8.0, z], [x + 8.0, z + 8.0], [x, z + 8.0]]; for p in pierce(q.to_vec(), &m.holes.iter().filter(|h| !apart(&q, *h)).copied().collect::<Vec<_>>()) { m.fan(&p, -0.3, SOIL, col); } } }
 }
 fn surface(r: &[(Key, Vec<i8>)], x: f32, z: f32) -> i8 { let (tx, tz) = ((x / 256.0).floor(), (z / 256.0).floor()); r.iter().find(|q| q.0 == (tx as i32, tz as i32)).map_or(-1, |q| q.1[(((z - tz * 256.0) * 2.0) as usize).min(511) * 512 + (((x - tx * 256.0) * 2.0) as usize).min(511)]) }
 
@@ -299,6 +311,24 @@ fn block(m: &mut Maker, x: f32, z: f32, d: [f32; 2], w: f32, l: f32, y0: f32, y1
     for k in 0..4 { let (a, b) = (q[k], q[(k + 1) % 4]); let g = (b[0] - a[0]).hypot(b[1] - a[1]); f([(a, y0), (b, y0), (b, y1), (a, y1)], [(b[1] - a[1]) / g, 0.0, -(b[0] - a[0]) / g]); }
 }
 
+/// The roads below: their floor and walls, the roof and lamps of the tunnels, a face at every mouth and a parapet round what lies open. Nothing stands in the air over them.
+fn below(c: &Ctx, key: Key, holes: &[[[f32; 2]; 4]], out: &mut Built) {
+    use crate::below::HIGH; let (low, land) = (&c.land.low, &c.land); let (ox, oz) = (key.0 as f32 * CELL, key.1 as f32 * CELL); let gone = |x: f32, z: f32| holes.iter().any(|q| inside(q, x, z)); if !holes.is_empty() { out.puts.retain(|p| !gone(p.inst.pos[0], p.inst.pos[2])); out.posts.retain(|p| !gone(p[0], p[1])); out.lamps.retain(|p| !gone(p[0], p[2])); }
+    let l = &mut out.walls; let mut put = |q: [([f32; 2], f32, [f32; 2]); 4], n: [f32; 3], mat: u32, lit: bool, size: [f32; 2], par: u32| { let o = l.0.len() as u32; let col = rgba([0.68, 0.67, 0.64], (mat | if lit { STREET } else { 0 }) as f32 / 255.0 + 0.001); for (p, y, uv) in q { l.0.push(W { pos: [p[0] - ox, y, p[1] - oz], nm: nm(n, 0), uv, size, col, par }); } l.1.extend([o, o + 1, o + 2, o, o + 2, o + 3]); };
+    for &(i, k) in low.here(key) { let ri = i; let r = &low.roads[i as usize]; let k = k as usize; let (a, b) = (k, k + 1); let (roof, lit) = (r.roof[k], r.lit[k]); let (l0, r0, l1, r1) = (r.rim(a, 1.0), r.rim(a, -1.0), r.rim(b, 1.0), r.rim(b, -1.0)); let (y0, y1) = (r.y[a], r.y[b]); let (s0, s1) = (r.s[a], r.s[b]); let h = r.w * 0.5; let (dx, dz) = ((r.pts[b][0] - r.pts[a][0]) / (s1 - s0).max(1e-3), (r.pts[b][1] - r.pts[a][1]) / (s1 - s0).max(1e-3));
+        let lanes = ((r.w - 1.6) / 3.3).round().max(1.0) as u32; let lift = 0.004 * (i % 5) as f32; let past = |p: [f32; 2], way: f32, end: bool| if end { [p[0] + dx * way * 0.2, p[1] + dz * way * 0.2] } else { p }; let (first, last) = (k == 0, b + 1 == r.pts.len()); put([(past(l0, -1.0, first), y0 + lift, [s0, h]), (past(l1, 1.0, last), y1 + lift, [s1, h]), (past(r1, 1.0, last), y1 + lift, [s1, -h]), (past(r0, -1.0, first), y0 + lift, [s0, -h])], [0.0, 1.0, 0.0], 12, lit, [r.w, 9.0], lanes | (r.one as u32) << 8);
+        // a road that opens into another has no wall there
+        let free = |p: [f32; 2], y: f32| { let mut f = true; low.each(p[0], p[1], 0.0, |o| if o.road != i && o.inner && o.margin > 0.3 && (o.y - y).abs() < 2.8 && o.deep > 0.25 { f = false; }); f }; let cut = |p: [f32; 2]| { let mut f = false; low.each(p[0], p[1], 0.0, |o| if o.road != i && !o.roof && o.margin > 0.3 { f = true; }); f };
+        for (side, p, q) in [(1.0f32, l0, l1), (-1.0, r0, r1)] { let mid = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0]; let n = [-dz * -side, 0.0, dx * -side]; let out2 = [-n[0], -n[2]]; if !free([mid[0] + out2[0] * 0.15, mid[1] + out2[1] * 0.15], (y0 + y1) / 2.0) { continue; } let top = |p: [f32; 2], y: f32, deep: f32| if roof { y + HIGH } else { land.height(p[0], p[1]) + if deep > 0.7 { 0.85 } else { 0.0 } }; let (t0, t1) = (top(p, y0, r.deep[a]), top(q, y1, r.deep[b])); if t0 - y0 < 0.02 && t1 - y1 < 0.02 { continue; }
+            put([(p, y0 - 0.1, [s0, 0.0]), (q, y1 - 0.1, [s1, 0.0]), (q, t1, [s1, t1 - y1]), (p, t0, [s0, t0 - y0])], n, 9, lit, [1.0, HIGH], 0);
+            if !roof && r.deep[a].min(r.deep[b]) > 0.7 && !cut([mid[0] + out2[0] * 0.5, mid[1] + out2[1] * 0.5]) { let o = |p: [f32; 2]| [p[0] + out2[0] * 0.24, p[1] + out2[1] * 0.24]; let (po, qo) = (o(p), o(q)); put([(p, t0, [s0, 0.0]), (q, t1, [s1, 0.0]), (qo, t1, [s1, 0.24]), (po, t0, [s0, 0.24])], [0.0, 1.0, 0.0], 11, false, [1.0; 2], 0); put([(po, t0 - 1.1, [s0, 0.0]), (qo, t1 - 1.1, [s1, 0.0]), (qo, t1, [s1, 1.1]), (po, t0, [s0, 1.1])], [-n[0], 0.0, -n[2]], 11, false, [1.0; 2], 0); } }
+        // where a wide road goes on into a narrow one, the rest of its end is closed
+        for (at, way, end) in [(a, -1.0f32, k == 0), (b, 1.0, k + 2 == r.pts.len())] { if !end || r.deep[at] < 0.7 { continue; } let (p, q) = (r.rim(at, 1.0), r.rim(at, -1.0)); let y = r.y[at]; let n = (r.w / 0.4).ceil() as usize; let on = |t: f32| [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; let shut = |i: usize| { let c = on((i as f32 + 0.5) / n as f32); let mut f = true; low.each(c[0] + dx * way * 0.35, c[1] + dz * way * 0.35, 0.0, |o| if o.road != ri && o.inner && o.margin > 0.0 && (o.y - y).abs() < 2.8 { f = false; }); f }; let mut i = 0; while i < n { let mut e = i; while e < n && shut(e) { e += 1; } if e > i { let (c, d) = (on(i as f32 / n as f32), on(e as f32 / n as f32)); let top = |p: [f32; 2]| if roof { y + HIGH } else { land.height(p[0], p[1]) + 0.85 }; let l = r.w * (e - i) as f32 / n as f32; put([(c, y - 0.1, [0.0, 0.0]), (d, y - 0.1, [l, 0.0]), (d, top(d), [l, top(d) - y]), (c, top(c), [0.0, top(c) - y])], [-dx * way, 0.0, -dz * way], 9, lit, [1.0, HIGH], 0); } i = e + 1; } }
+        if roof { put([(l0, y0 + HIGH, [s0, h]), (l1, y1 + HIGH, [s1, h]), (r1, y1 + HIGH, [s1, -h]), (r0, y0 + HIGH, [s0, -h])], [0.0, -1.0, 0.0], 10, lit, [r.w, 9.0], 0);
+            for (at, way, open) in [(a, -1.0f32, k > 0 && !r.roof[k - 1] || k == 0 && r.deep[a] < HIGH + 1.4 && !r.tunnel), (b, 1.0, k + 1 < r.roof.len() && !r.roof[k + 1])] { let end = k == 0 && way < 0.0 || k + 2 == r.pts.len() && way > 0.0; let next_open = end && { let p = r.pts[at]; let mut f = false; low.each(p[0] + dx * way * 1.5, p[1] + dz * way * 1.5, 0.0, |o| if o.road != i && !o.roof && (o.y - r.y[at]).abs() < 1.5 { f = true; }); f }; if !(open && !end || next_open) { continue; }
+                let (p, q) = (r.rim(at, 1.0), r.rim(at, -1.0)); let y = r.y[at] + HIGH; let (tp, tq) = (land.height(p[0], p[1]) + 0.85, land.height(q[0], q[1]) + 0.85); let n = [dx * way, 0.0, dz * way]; put([(p, y, [0.0, 0.0]), (q, y, [r.w, 0.0]), (q, tq.max(y), [r.w, tq - y]), (p, tp.max(y), [0.0, tp - y])], n, 11, false, [1.0; 2], 1); let o = |p: [f32; 2]| [p[0] - dx * way * 0.24, p[1] - dz * way * 0.24]; let (po, qo) = (o(p), o(q)); put([(p, tp, [0.0, 0.0]), (q, tq, [r.w, 0.0]), (qo, tq, [r.w, 0.24]), (po, tp, [0.0, 0.24])], [0.0, 1.0, 0.0], 11, false, [1.0; 2], 0); put([(po, tp - 1.0, [0.0, 0.0]), (qo, tq - 1.0, [r.w, 0.0]), (qo, tq, [r.w, 1.0]), (po, tp, [0.0, 1.0])], [-n[0], 0.0, -n[2]], 11, false, [1.0; 2], 0); } }
+        for y in [y0, y1] { out.y[0] = out.y[0].min(y); } }
+}
 fn things(c: &Ctx, p: &Pack, street: &Value, key: Key, out: &mut Built) {
     let pts: Vec<f32> = p.get("pts"); let n = &c.net;
     let put = |out: &mut Built, name: &str, x: f32, up: f32, z: f32, yaw: f32, sx: f32, sy: f32, tint: u32| { if let Some(k) = c.names.of(name) { out.puts.push(Put { model: k, inst: Inst { pos: [x, c.land.height(x, z) + up, z], yaw, sx, sy, tint, phase: hash((x * 10.0) as i32, (z * 10.0) as i32) } }); } };

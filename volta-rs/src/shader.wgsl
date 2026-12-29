@@ -65,8 +65,8 @@ fn light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
   amb *= s.ao; let sun = g.sunc.rgb * sh; var c = s.c * (1. - s.metal) * (amb + sun * (max(nl, 0.) + s.thin * (.35 * max(-nl, 0.) + .12)));
   let f0 = mix(vec3(.04), s.c, s.metal); let fr = f0 + (max(vec3(s.gloss), f0) - f0) * pow(1. - max(dot(s.n, v), 0.), 5.);
   if (s.gloss > .05) { let q = reflect(-v, s.n); var e: vec3<f32>; if (g.rt.x > 1.5 && s.gloss > .6 && d < 260.) { e = mirror(r, face, normalize(vec3(q.x, select(q.y, max(q.y, .01), face.y > .9), q.z)), at); } else { e = sky(vec3(q.x, abs(q.y) + .02, q.z), false) * mix(.45, 1., smoothstep(-.15, .3, q.y)) * shut; } c += e * fr * s.gloss * s.ao; let h = normalize(v + g.sun.xyz); let pw = exp2(4. + s.gloss * 7.); c += sun * fr * pow(max(dot(s.n, h), 0.), pw) * (pw * .04) * max(nl, 0.); }
-  if (g.m.y > .02 && known < .99) { let k = i32(g.n.x); for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); if (dd > 900.) { continue; } let l = q / sqrt(dd); let w = 1. - dd / 900.; c += (1. - known) * s.c * vec3(1., .62, .3) * g.m.y * 34. * w * w * max(dot(s.n, l) * .8 + .2, 0.) * smoothstep(-.1, .5, l.y) / (dd + 22.); } }
-  if (traced) { c *= opened.x; } c += s.glow; let fog = 1. - exp(-d * g.m.z * exp(-max(g.cam.y + r.y, 0.) * .0022)); let dir = r / max(d, .001);
+  if (g.m.y > .02 && known < .99) { let k = i32(g.n.x); for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); if (dd > 900.) { continue; } let l = q / sqrt(dd); let w = 1. - dd / 900.; c += (1. - known) * s.c * select(vec3(1., .62, .3), vec3(.8, .74, .64), g.air.w > .5) * g.m.y * 34. * w * w * max(dot(s.n, l) * .8 + .2, 0.) * smoothstep(-.1, .5, l.y) / (dd + 22.); } }
+  if (traced) { c *= select(opened.x, min(opened.x, 1.), g.air.w > .5); } c += s.glow; let fog = 1. - exp(-d * g.m.z * exp(-max(g.cam.y + r.y, 0.) * .0022)); let dir = r / max(d, .001);
   c = mix(c, sky(vec3(dir.x, max(dir.y, .02), dir.z), false), fog); return vec4(aces(c * g.m.w), 1.);
 }
 
@@ -107,7 +107,7 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
   return s;
 }
 fn wide(p: vec3<f32>) -> vec2<f32> { let a = dpdx(p); let b = dpdy(p); return vec2(max(length(a.xz), length(b.xz)), length(a) + length(b)); }
-@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { let w = wide(i.r); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
+@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && g.air.w > .5) { discard; } let w = wide(i.r); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
 @fragment fn fs_model(i: VO, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   let w = wide(i.r); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
   if (i.mat == 10u) {
@@ -190,9 +190,23 @@ fn front_(uv: vec2<f32>, size: vec2<f32>, col: vec3<f32>, par: u32, fl: u32, r: 
   let look = room(vec2(x, y), vec3(bw * .5 - .08, 0., fh - .25), 3.6, r, n, rn); let drawn = step(.45, fract(rn * 7.)) * smoothstep(hw * .35, hw * .4, abs(x)); let near = clamp(1.4 - px / .05, 0., 1.); let deep = smoothstep(.0, .22, top) * .5 + .5; let w = mix(mix(mix(inside, look * .2, near * (1. - drawn)) * deep, vec3(.36, .33, .28) * step(h1, .5) + wood * step(.5, h1), frame), wood * sl, sh); let gl = hole * (1. - sh) * (1. - frame); s.c = mix(s.c, w, hole); s.gloss = gl * .8; if (sh * hole > .5) { s.n = normalize(wn + vec3(0., cos(y * 95.) * .55 * clamp(1.3 - px / .02, 0., 1.), 0.)); }
   s.glow = gl * mix(vec3(1.), look * 2.6, near * (1. - drawn)) * mix(vec3(1., .66, .32), vec3(1., .86, .66), fract(rn * 13.)) * step(.56, h21(id * 1.7 + floor(g.m.x / 900.))) * night * .5 * (.5 + .5 * deep); s.ao *= 1. - .3 * hole * (1. - deep); return s;
 }
+/// Roads below the street. mat 9: walls, 10: the roof with its lamps, 11: parapets and mouths, 12: the road itself. fl & 16: lamps burn there, day and night.
+fn below(uv: vec2<f32>, size: vec2<f32>, fl: u32, par: u32, r: vec3<f32>, n: vec3<f32>, px: f32) -> S {
+  let mat = fl & 15u; let lit = f32((fl >> 4u) & 1u); let even = 1. / max(g.m.w, .1); let wear = sheet(uv, vec2(9., 6.), 2); let near = clamp(1.4 - px / .05, 0., 1.); let wave = .5 + .5 * cos(uv.x * .698); var s: S;
+  if (mat == 12u) { let w = i_wide(r); let base = vec3(.075, .076, .08) * (.85 + .3 * wear.g); s = material(select(13u, 63u, lit > .5), base * 1.4, 1., r, n, w); let lanes = f32(par & 255u); let half = size.x * .5; let lane = (size.x - 1.6) / lanes; let q = (uv.y + half - .8) / lane; let soft = max(px * .7, .01); let edge = smoothstep(.08 + soft, .08 - soft, abs(abs(uv.y) - half + .75)); let k = round(q); let inner = step(.5, k) * step(k, lanes - .5); let two = f32((par >> 8u & 1u) == 0u) * step(abs(k - lanes * .5), .1); let dash = max(step(fract(uv.x / 9.), .4), two); let mark = max(edge, inner * dash * smoothstep(.07 + soft, .07 - soft, abs(q - k) * lane)) * (.75 + .25 * wear.a); s.c = mix(s.c, vec3(.62), mark); s.gloss = max(s.gloss, .25 * lit); s.dim = lit; s.glow = s.c * vec3(1., .92, .80) * lit * even * (.34 + .30 * wave); return s; }
+  s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = 1.; s.thin = 0.; s.dim = lit;
+  if (mat == 10u) { var c = vec3(.20, .195, .185) * (.75 + .5 * wear.g); let beam = smoothstep(.22, .16, abs(fract(uv.x / 4.5) - .5) * 4.5); c *= 1. - .35 * beam; let row = abs(abs(uv.y) - size.x * .22); let lamp = smoothstep(.02, -.02, max(abs(fract(uv.x / 9. + .5) - .5) * 9. - .75, row - .13)) * lit; s.c = c; s.glow = c * vec3(1., .92, .80) * lit * even * (.10 + .10 * wave) + vec3(1., .93, .82) * 2.6 * even * lamp; s.ao = .8; return s; }
+  var c = vec3(.40, .39, .365) * (.78 + .44 * wear.g); c *= 1. - .45 * wear.r * smoothstep(0., 2.5, uv.y); let joint = smoothstep(.03, .0, abs(fract(uv.x / 3. + .5) - .5) * 3.) * near; c *= 1. - .5 * joint; c *= .94 + .12 * wear.a;
+  if (mat == 9u) { let t = uv / vec2(.6, .3); let tile = max(step(fract(t.x), .02), step(fract(t.y), .035)) * near; let on = lit * smoothstep(3.02, 2.98, uv.y); c = mix(c, vec3(.60, .60, .56) * (1. - .4 * tile) * (.82 + .25 * wear.g) * (1. - .5 * smoothstep(1., .1, uv.y)), on); c = mix(c, vec3(.55, .27, .05), lit * smoothstep(.10, .08, abs(uv.y - 3.12))); s.gloss = .35 * on; let block = smoothstep(.62, .58, uv.y); c = mix(c, vec3(.34, .335, .32), block); s.ao = .7 + .3 * smoothstep(0., .8, uv.y); }
+  s.c = c; s.glow = c * vec3(1., .92, .80) * lit * even * (.26 + .24 * wave) * (.65 + .35 * smoothstep(4.7, 2., uv.y)); return s;
+}
+/// The same, as a ray sees it.
+fn below_far(up: f32, fl: u32, n: vec3<f32>) -> S { let mat = fl & 15u; let lit = f32((fl >> 4u) & 1u); let even = 1. / max(g.m.w, .1); var s: S; s.n = n; s.gloss = 0.; s.metal = 0.; s.ao = 1.; s.thin = 0.; s.dim = lit; s.c = select(select(vec3(.36, .355, .335), vec3(.2, .195, .185), mat == 10u), vec3(.11), mat == 12u); if (mat == 9u && lit > .5 && up < 3.) { s.c = vec3(.54, .54, .5); } s.glow = s.c * vec3(1., .92, .80) * lit * even * select(.38, 1.2, mat == 10u); return s; }
+fn i_wide(r: vec3<f32>) -> vec2<f32> { return wide(r); }
 @fragment fn fs_wall(i: WO, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> {
   let px = length(vec2(length(dpdx(i.uv)), length(dpdy(i.uv)))) * .7; var n = normalize(i.n); var s: S;
   if ((i.fl & 64u) > 0u) { let k = clamp(1.4 - px / .05, 0., 1.); let bar = max(step(abs(fract(i.uv.x / .11) - .5) * .11, .009), max(step(i.uv.y, .05), step(.93, i.uv.y))); if (k > .15) { if (max(bar, step(abs(i.uv.y - .5 - .12 * cos(i.uv.x * 28.6)), .012)) < .5) { discard; } } else if (h21(floor(i.p.xy)) > .34) { discard; } if (dot(n, i.r) > 0.) { n = -n; } s.c = i.col; s.n = n; s.gloss = .15; s.ao = .9; return light(s, i.r, n, i.p); }
+  if ((i.fl & 15u) >= 9u) { if (dot(n, i.r) > 0.) { n = -n; } du = dpdx(i.uv); dv = dpdy(i.uv); s = below(i.uv, i.size, i.fl, i.par, i.r, n, px); return light(s, i.r, n, i.p); }
   if (dot(n, i.r) > 0.) { n = -n; s.c = i.col * .8; s.n = n; s.ao = .8; return light(s, i.r, n, i.p); }
   var across = vec3(1., 0., 0.); if (abs(n.y) < .9) { across = normalize(cross(vec3(0., 1., 0.), n)); } along = across * select(-1., 1., dot(dpdx(i.r), across) * dpdx(i.uv.x) + dot(dpdy(i.r), across) * dpdy(i.uv.x) >= 0.); let v = normalize(i.r); let vn = max(-dot(v, n), .12); eye_ = vec2(dot(v, along), v.y) / vn; let sn = max(dot(g.sun.xyz, n), .08); sun_ = vec2(dot(g.sun.xyz, along), g.sun.y) / sn; du = dpdx(i.uv); dv = dpdy(i.uv); s = front_(i.uv, i.size, i.col, i.par, i.fl, i.r, n, px); return light(s, i.r, n, i.p);
 }

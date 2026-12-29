@@ -85,7 +85,7 @@ impl Bike {
         self.stand = damp(self.stand, if i.sprint && i.go { 1.0 } else { 0.0 }, 5.0, dt);
         let top = lerp(CRUISE, SPRINT, self.stand) * (if grass { 0.7 } else { 1.0 });
         let (ux, uz) = self.fwd();
-        let hill = land.rise(self.x, self.z, ux, uz, 0.56);
+        let hill = land.slope(self.x, self.z, ux, uz, 0.56);
         self.slope = damp(self.slope, hill.atan(), 14.0, dt);
         self.effort = damp(self.effort, if i.go { 1.0 } else { 0.0 }, 4.0, dt);
         if self.air <= 0.0 {
@@ -174,8 +174,8 @@ impl Bike {
         self.lean_s = spring(self.lean_s, target, 8.5, 0.78, dt);
         self.lean = self.lean_s[0];
         let (fx, fz) = self.fwd();
-        let h0 = land.height(self.x, self.z);
-        let level = |x: f32, z: f32| wheel_height(s, x, z) + land.height(x, z) - h0;
+        let h0 = land.floor(self.x, self.z);
+        let level = |x: f32, z: f32| wheel_height(s, x, z) + land.floor(x, z) - h0;
         let hf = level(self.x + fx * 0.56, self.z + fz * 0.56);
         let hr = level(self.x - fx * 0.55, self.z - fz * 0.55);
         self.tilt = damp(self.tilt, if self.air > 0.0 { self.slope } else { ((hf - hr) / 1.11).atan() }, 26.0, dt);
@@ -252,6 +252,7 @@ pub fn camera(b: &mut Bike, s: &Streets, dt: f32, look: f32) -> ([f32; 3], f32, 
 
 /// room() of feel.js: how far back the camera can go before a wall is in the way.
 pub fn room(s: &Streets, x: f32, z: f32, dx: f32, dz: f32, far: f32) -> f32 {
+    if s.low.under() { let mut d = 0.5; while d < far { let mut p = [x + dx * d, z + dz * d]; if s.low.hold(&mut p, 0.35).is_some() { return (d - 0.3).max(0.3); } d += 0.3; } return far; }
     let mut d = 0.35;
     while d <= far {
         let (px, pz, mut shut) = (x + dx * d, z + dz * d, false);

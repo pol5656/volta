@@ -17,7 +17,7 @@ impl Game {
     pub fn aim(&self) -> Option<([f32; 2], String)> { self.plan.pin.clone().or_else(|| self.goal.as_ref().map(|g| (g.1, g.0.clone()))) }
     pub fn plan_way(&mut self, dt: f32) {
         let to = self.aim(); let at = self.at; if let Some((p, _)) = &self.plan.pin { if (p[0] - at[0]).hypot(p[1] - at[1]) < 14.0 && self.deep.is_none() { self.plan.pin = None; self.hear("found", 0.6); self.say("You are there", "", 2.5); return; } } self.plan.wait -= dt; let Some((g, _)) = to else { self.plan.way = None; return }; if self.follow().is_some() { return; }
-        if let Some(w) = &mut self.plan.way { w.follow(at); } let stale = self.plan.way.as_ref().is_none_or(|w| w.goal != g || w.off > 32.0) && !(self.plan.way.is_none() && self.plan.tried == Some(g) && self.plan.wait > 0.0); if stale && (self.plan.wait <= 0.0 || self.plan.tried != Some(g)) { self.plan.wait = 2.0; self.plan.tried = Some(g); self.plan.way = chart::way(&self.streets.net, at, g, self.mode == Mode::Drive); }
+        if let Some(w) = &mut self.plan.way { w.follow(at); } let stale = self.plan.way.as_ref().is_none_or(|w| w.goal != g || w.off > 32.0) && !(self.plan.way.is_none() && self.plan.tried == Some(g) && self.plan.wait > 0.0); if stale && (self.plan.wait <= 0.0 || self.plan.tried != Some(g)) { self.plan.wait = 2.0; self.plan.tried = Some(g); self.plan.way = { let low = &self.streets.low; chart::way(&self.streets.net, at, g, self.mode == Mode::Drive, low.edge(at[0], at[1], 3.0).filter(|_| low.under()), |e| low.tunnel(e)) }; }
     }
     /// The frame of the map for this picture. The small one turns with the camera and looks further ahead at speed.
     pub fn look_at_map(&mut self, size: [u32; 2], dt: f32) {

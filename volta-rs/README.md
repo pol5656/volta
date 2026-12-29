@@ -59,6 +59,14 @@ On foot the camera turns freely round the player, who walks the way the keys poi
 
 `chart.rs` and `chart.wgsl` draw one map twice: small, turned with the camera and tilted, in the corner, and flat over the whole picture. The ground is a sheet of 4 m squares, houses and streets are the game's own. The way to the marked place, or to the errand at hand, follows the streets, and one-way streets when driving.
 
+## Ring roads and tunnels
+
+`public/data/streets.json` has no tunnels, so a ring road breaks off at every cover. This port adds them: 37 km in 260 pieces (Ronda de Dalt, Ronda Litoral, Ronda del Mig, Plaça d'Espanya, Glòries, Rovira, Travessera de Dalt and others), and it lays the ring roads that streets pass over in open cuttings. Traffic uses them, and so can you: riding, driving or walking. The map shows them as pale bands and the way for cars leads through them.
+
+`bake/below.py` writes `data/below.json` from OpenStreetMap (© OpenStreetMap contributors, ODbL) with a height every 4 m; its first lines tell how to run it again, which is needed when `streets.json` or `land.json` changes. `below.rs` joins the roads to the streets and says how high the ground is for whoever is down there; `cell.rs` cuts the ground open and builds walls, roofs and mouths.
+
+Known limits: there are no bridges, so where one road crosses another the fast one always goes below. The heights come from the land and what crosses, not from a survey. Some slip roads are steeper than the real ones. A few tunnels at the edge of the map are missing.
+
 ## Light
 
 The sun and its shadows are drawn as before (shadow maps). All other light is traced: what the sky gives through the gap between the houses, what sunlit walls and pavements throw back, shop windows and lit windows at night, and the shadows of street lamps. On `high`, water, glass and car paint also mirror the city. The eye opens in narrow streets and closes in the sun.
@@ -79,7 +87,7 @@ target/release/volta-rs --bench 20 --start 1        # time of a frame, without a
 target/release/volta-rs --demo 10 --novsync         # the same in the window
 target/release/volta-rs --shot a.png --start 2 --time golden --after 10
 target/release/volta-rs --shot b.png --time 9:00 --day monday --do 'foot; metro Diagonal; key 1; until board; key E; wait 9; say'
-cargo test --release                                # the calendar and the timetables
+cargo test --release                                # the calendar, the timetables, and a way through every tunnel
 ```
 
 `--do` plays a list of steps before the picture and prints what happened; `Game::perform` in `quest.rs` has them all.

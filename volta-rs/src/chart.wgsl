@@ -22,14 +22,14 @@ struct B { @location(0) at: vec3<f32>, @location(1) yaw: f32, @location(2) size:
 @fragment fn fs_house(i: O) -> @location(0) vec4<f32> { let e = min(i.s.x - abs(i.l.x), i.s.y - abs(i.l.y)) * c.mid.z; let show = smoothstep(.10, .24, c.mid.z); let base = mix(rgb(0x92979bu), rgb(0xb4b8bau), clamp(i.s.z / 45., 0., 1.)); let g = mix(base * .72, base, smoothstep(.0, 1.4, e)); return vec4(g * mix(1., .55, c.more.w), frame(i.p.xy) * show); }
 
 struct R { @location(0) a: vec2<f32>, @location(1) b: vec2<f32>, @location(2) wide: f32, @location(3) kind: f32 };
-fn least(k: f32) -> f32 { if (k > 90.) { return 5.; } if (k < 1.) { return 2.6; } if (k < 4.) { return 1.9; } if (k < 6.) { return 1.1; } return .6; }
+fn least(k: f32) -> f32 { if (k > 90.) { return 5.; } if (k > 50.) { return 1.9; } if (k < 1.) { return 2.6; } if (k < 4.) { return 1.9; } if (k < 6.) { return 1.1; } return .6; }
 fn road(k: u32, r: R, rim: f32) -> O {
   let e = array<vec2<f32>, 6>(vec2(0., -1.), vec2(1., -1.), vec2(1., 1.), vec2(0., -1.), vec2(1., 1.), vec2(0., 1.))[k]; let d = r.b - r.a; let l = max(length(d), .001); let u = d / l; let z = c.mid.z; let h = max(r.wide * .5, least(r.kind) * .5 * c.sheet.w / z) + rim * c.sheet.w / z; let g = h + 1.2 / z; let along = mix(-g, l + g, e.x); let w = r.a + u * along + vec2(-u.y, u.x) * e.y * g; var o: O; o.w = w; o.p = lay(w); o.l = vec2(along, e.y * g); o.s = vec4(l, h, r.kind, rim);
-  let see = select(select(select(1., smoothstep(.22, .4, z), r.kind > 6.), smoothstep(.075, .15, z), r.kind > 3. && r.kind <= 6.), smoothstep(.02, .04, z), r.kind > 1. && r.kind <= 3.); o.col = vec4(0., 0., 0., select(see, 1., r.kind > 90.)); if (o.col.a < .02) { o.p = vec4(9., 9., 9., 1.); } return o;
+  let see = select(select(select(1., smoothstep(.22, .4, z), r.kind > 6. && r.kind < 50.), smoothstep(.075, .15, z), r.kind > 3. && r.kind <= 6.), smoothstep(.02, .04, z), r.kind > 1. && r.kind <= 3.); o.col = vec4(0., 0., 0., select(see, 1., r.kind > 90.)); if (o.col.a < .02) { o.p = vec4(9., 9., 9., 1.); } return o;
 }
 @vertex fn vs_case(@builtin(vertex_index) k: u32, r: R) -> O { return road(k, r, 1.); }
 @vertex fn vs_road(@builtin(vertex_index) k: u32, r: R) -> O { return road(k, r, 0.); }
 @fragment fn fs_road(i: O) -> @location(0) vec4<f32> {
-  let q = vec2(i.l.x - clamp(i.l.x, 0., i.s.x), i.l.y); let a = clamp((i.s.y - length(q)) * c.mid.z + .5, 0., 1.); let k = i.s.z; var g = rgb(0xdfe0dcu); if (k < 1.) { g = rgb(0xe8b45au); } else if (k < 3.5) { g = rgb(0xf3e6b8u); } else if (k > 90.) { g = select(rgb(0x9a4dffu), rgb(0xffd23cu), k > 101.); if (k < 100.5) { g = rgb(0x2f8dffu); } } else if (k > 7.5) { g = rgb(0xb3ab98u); } else if (k > 6.5) { g = rgb(0xc9c6bcu); }
+  let q = vec2(i.l.x - clamp(i.l.x, 0., i.s.x), i.l.y); let a = clamp((i.s.y - length(q)) * c.mid.z + .5, 0., 1.); let k = i.s.z; if (k > 50. && k < 51.) { if (i.s.w > 0. || i.l.x < 0. || i.l.x > i.s.x) { discard; } let rim = smoothstep(1.6, .6, (i.s.y - abs(i.l.y)) * c.mid.z); return vec4(rgb(0xe8b45au) * mix(1., .62, c.more.w), a * mix(.34, .95, rim) * i.col.a * frame(i.p.xy)); } var g = rgb(0xdfe0dcu); if (k < 1.) { g = rgb(0xe8b45au); } else if (k < 3.5) { g = rgb(0xf3e6b8u); } else if (k > 90.) { g = select(rgb(0x9a4dffu), rgb(0xffd23cu), k > 101.); if (k < 100.5) { g = rgb(0x2f8dffu); } } else if (k > 7.5) { g = rgb(0xb3ab98u); } else if (k > 6.5) { g = rgb(0xc9c6bcu); }
   if (i.s.w > 0.) { g = select(rgb(0x50555au), g * .35, k > 90.); } return vec4(g * select(mix(1., .62, c.more.w), 1., k > 90.), a * i.col.a * frame(i.p.xy));
 }
