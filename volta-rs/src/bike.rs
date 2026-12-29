@@ -251,7 +251,7 @@ pub fn camera(b: &mut Bike, s: &Streets, dt: f32, look: f32) -> ([f32; 3], f32, 
 }
 
 /// room() of feel.js: how far back the camera can go before a wall is in the way.
-fn room(s: &Streets, x: f32, z: f32, dx: f32, dz: f32, far: f32) -> f32 {
+pub fn room(s: &Streets, x: f32, z: f32, dx: f32, dz: f32, far: f32) -> f32 {
     let mut d = 0.35;
     while d <= far {
         let (px, pz, mut shut) = (x + dx * d, z + dz * d, false);

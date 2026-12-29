@@ -1,6 +1,6 @@
 // Runs the browser game's own model code once, in Node, and writes what it draws as plain numbers for the Rust game.
 //   node volta-rs/bake/bake.mjs            everything, in parallel
-//   node volta-rs/bake/bake.mjs small      only one part: small, people, marks, city
+//   node volta-rs/bake/bake.mjs small      only one part: small, people, marks, city, trains, boats, bird, talks
 // A mesh file: u32 length, JSON head { meshes: [{ name, vo, vn, io, in, r, h, leaf }] }, padding to 4, vertices, indices (u32).
 // Vertex, 24 bytes: position f32x3, normal i8x3 + material u8, colour u8x4 (square root of linear light; a = sky or gloss), uv u16x2.
 import { root, decode } from './shim.mjs';
@@ -9,7 +9,7 @@ const OUT = root + 'volta-rs/assets/', job = process.argv[2], [shard, of] = (pro
 if (!job) {
   fs.mkdirSync(OUT + 'marks', { recursive: true }); const t = Date.now();
   const run = (...a) => new Promise((ok, no) => spawn(process.execPath, [import.meta.filename, ...a], { stdio: 'inherit' }).on('exit', c => c ? no(new Error(a.join(' ') + ' failed')) : ok()));
-  await Promise.all([...[0, 1, 2, 3, 4, 5].map(i => run('small', i + '/6')), run('people'), run('city'), ...[0, 1, 2, 3, 4, 5].map(i => run('marks', i + '/6'))]);
+  await Promise.all([...[0, 1, 2, 3, 4, 5].map(i => run('small', i + '/6')), run('people'), run('city'), run('trains'), run('bird'), run('talks'), ...[0, 1, 2, 3].map(i => run('boats', i + '/4')), ...[0, 1, 2, 3, 4, 5].map(i => run('marks', i + '/6'))]);
   console.log('baked in', ((Date.now() - t) / 1000).toFixed(1), 's'); process.exit(0);
 }
 fs.mkdirSync(OUT + 'marks', { recursive: true });
@@ -92,7 +92,7 @@ if (job === 'small') {
 }
 if (job === 'people') {
   const { loadArt } = await import(root + 'src/art/library.js'); await loadArt().catch(e => say('art:', e.message)); const { statue } = await import(root + 'src/people/statue.js'), { CAST } = await import(root + 'src/people/cast.js'), P = new Pool(), who = [], no = [];
-  for (const id of Object.keys(CAST)) { if (/runner|beach|guardia/.test(id)) continue; try { for (let pal = 0; pal < Math.min(2, CAST[id].pal.length); pal++) { const name = `${id}.${pal}`; for (const d of [1, 2]) for (let i = 0; i < 9; i++) { if (d === 2 && i % 2 && i < 8) continue; const v = CAST[id].speed, L = await statue(id, { detail: d, pal, pose: i < 8 ? { v, go: 1, ph: i / 8 } : { v: 0, go: 0 } }); P.open(`${name}/${i}/${d}`); add(P, { id, joints: { root: {} }, list: L.map(q => ({ joint: 'root', slot: 'extra', geo: q.geo, mat: q.mat })) }); P.close(); } who.push({ name, speed: CAST[id].speed }); } } catch (e) { no.push(id + ': ' + e.message.slice(0, 80)); } }
+  for (const id of Object.keys(CAST)) { if (/beach|guardia/.test(id)) continue; try { for (let pal = 0; pal < Math.min(2, CAST[id].pal.length); pal++) { const name = `${id}.${pal}`; for (const d of [1, 2]) for (let i = 0; i < 9; i++) { if (d === 2 && i % 2 && i < 8) continue; const v = CAST[id].speed, L = await statue(id, { detail: d, pal, pose: i < 8 ? { v, go: 1, ph: i / 8 } : { v: 0, go: 0 } }); P.open(`${name}/${i}/${d}`); add(P, { id, joints: { root: {} }, list: L.map(q => ({ joint: 'root', slot: 'extra', geo: q.geo, mat: q.mat })) }); P.close(); } who.push({ name, speed: CAST[id].speed }); } } catch (e) { no.push(id + ': ' + e.message.slice(0, 80)); } }
   P.save(OUT + 'people.bin', { who }); say(who.length, 'people', P.n, 'vertices', size(OUT + 'people.bin'), 'triangles each', P.head[0]?.in / 3, P.head.find(m => m.name.endsWith('/2'))?.in / 3); if (no.length) say('left out:', no.join('; '));
 }
 if (job === 'marks') {
@@ -106,5 +106,35 @@ if (job === 'city') {
   const marks = landmarks().map(m => { const [x, z] = project(...m.meta.at); return { id: m.meta.id, name: m.meta.name, about: m.meta.about, x, z, y: levelOf(m.meta), solid: m.meta.solid || [], covers: m.meta.covers || [] }; }), hidden = {}, { HIDDEN } = await import(root + 'src/hidden.js'), named = [...HIDDEN, 95813, 95921, ...landmarks().flatMap(m => m.meta.replaces || [])]; let n = 0;
   for (const f of fs.readdirSync(root + 'public/data/cells').filter(f => /^-?\d+_-?\d+\.json$/.test(f))) { const p = await loadPack('./data/cells/' + f), h = named, gid = p.get('gid'), count = p.get('h').length; const set = new Set(h), covered = new Set(); for (const i of cov(p)) covered.add(i); const L = []; for (let i = 0; i < count; i++) if (covered.has(i) || set.has(gid[i])) L.push(i); if (L.length) { hidden[f.slice(0, -5)] = L; n += L.length; } }
   fs.writeFileSync(OUT + 'city.json', JSON.stringify({ marks, hidden, starts: STARTS.map(([name, la, lo, b]) => { const [x, z] = project(la, lo); return { name, x, z, yaw: b * Math.PI / 180 }; }), sights: SIGHTS.map(([name, la, lo, r, about]) => { const [x, z] = project(la, lo); return { name, x, z, r, about }; }) })); say(marks.length, 'landmarks', n, 'houses they replace');
+}
+/** Trains: every series with its cars, doors shut (0), open to the left (1) or to the right (2), and a plain shape for afar. */
+if (job === 'trains') {
+  const { SERIES, ON, train } = await import(root + 'src/transit/stock/facts.js'), { shapes } = await import(root + 'src/transit/stock/index.js'), P = new Pool(), series = {}, no = [];
+  const lay = (g, open = 0, wide = 0) => { const A = g.attributes, ix = g.index, V = A.position; for (let q = 0; q < ix.count; q++) { const i = ix.getX(q), k = Math.round(A.aK.getY(i) * 255 / 40), lamp = Math.round(A.aK.getX(i) * 255 / 20), c = [A.aC.getX(i), A.aC.getY(i), A.aC.getZ(i)].map(v => v * v), ao = A.aC.getW(i), me = A.aS.getY(i), ro = A.aS.getX(i); let z = V.getZ(i), x = V.getX(i); const left = k === 1 || k === 2, moves = k && (open === 1 && left || open === 2 && !left); if (moves) { z += (k % 2 ? -1 : 1) * wide / 2 * .94; x += left ? -.045 : .045; } const mat = lamp === 1 || lamp === 2 || lamp === 7 || lamp === 3 ? 6 : me > .6 ? 3 : ro < .3 ? 2 : 0, d = lamp ? 1 : .35 + .65 * ao; P.v(x, V.getY(i), z, A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i), mat, c[0] * d, c[1] * d, c[2] * d, 1); } };
+  for (const id of new Set(Object.values(ON).flatMap(l => l.map(q => q[0])))) try { const F = SERIES[id], S = await shapes(id), info = train(F); series[id] = { cars: F.cars, at: info.at, length: info.length, w: F.w, floor: F.floor, kinds: {} };
+    for (const kind of new Set(F.cars)) { const K = S.kinds[kind]; for (const o of [0, 1, 2]) { P.open(`train:${id}/${kind}/${o}`); lay(K.body, o, F.door.wide); P.close(); } P.open(`train:${id}/${kind}/far`); lay(K.far); P.close(); series[id].kinds[kind] = { seats: K.seats.map(s => [s.x, s.y, s.z, s.yaw]), doors: K.doors, half: K.half }; } } catch (e) { no.push(id + ': ' + e.stack.slice(0, 200)); }
+  P.save(OUT + 'trains.bin', { series, on: ON }); say(Object.keys(series).length, 'series', P.head.length, 'shapes', P.n, 'vertices', size(OUT + 'trains.bin')); if (no.length) say('left out:', no.join('; '));
+}
+if (job === 'boats') {
+  const { catalogue } = await import(root + 'src/harbour/ships/index.js'), P = new Pool(), no = [], hulls = {}, all = [...Object.values(CAT).filter(m => m.meta?.kind === 'boat'), ...Object.values(catalogue)]; const { loadArt } = await import(root + 'src/art/library.js'); await loadArt().catch(() => {});
+  for (const [i, m] of all.entries()) { if (i % of !== shard) continue; const id = m.meta.id, ship = catalogue[id] === m; hulls[id] = m.meta.hull || m.meta.size || null; for (const d of [0, 1]) try { const c = await K.compile(ship ? { meta: m.meta, build: () => m.build(!!d) } : m, d); P.open(`${id}/${d}`); add(P, c); P.close(); } catch (e) { no.push(`${id}/${d}: ${e.message.slice(0, 90)}`); } }
+  P.save(OUT + `boats-${shard}.bin`, { hulls }); say(P.head.length, 'boats', P.n, 'vertices', size(OUT + `boats-${shard}.bin`)); if (no.length) say('left out:', no.join('; '));
+}
+/** The pigeon that is flown, feather by feather: eight beats of the wing, gliding, diving, braking, eight steps and a peck. Its origin is the middle of the body. */
+if (job === 'bird') {
+  const { loadArt } = await import(root + 'src/art/library.js'); await loadArt().catch(() => {}); const { Model } = await import(root + 'src/pigeon/model.js'), P = new Pool(), scene = new THREE.Scene(), v = new THREE.Vector3(), I = new THREE.Matrix4(), W = new THREE.Matrix4(), N = new THREE.Matrix3(), c = new THREE.Color();
+  const frame = (name, b, F) => {
+    const m = new Model(scene), B = { pos: new THREE.Vector3(), pitch: 0, yaw: 0, roll: 0, mode: 'air', ...b }, S = { beat: 0, flap: 0, v: 9, brake: 0, fold: 0, x: 0, fan: 0, paces: 0, walk: 0, peck: 0, ...F }; m.show(true); for (let i = 0; i < 90; i++) m.pose(1 / 30, B, S, 0); m.root.updateMatrixWorld(true); P.open(name);
+    m.root.traverse(o => { if (!o.isMesh || !o.visible || o === m.own) return; let g = o.geometry.clone(); if (o.isSkinnedMesh) { o.skeleton.update(); const A = g.attributes.position; for (let i = 0; i < A.count; i++) { o.getVertexPosition(i, v); A.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); }
+      const A = g.attributes, ix = g.index, n = ix ? ix.count : A.position.count, nor = A.normal || (g.computeVertexNormals(), g.attributes.normal); for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) { W.copy(o.matrixWorld); c.set(1, 1, 1); if (o.isInstancedMesh) { o.getMatrixAt(k, I); W.multiply(I); if (o.instanceColor) o.getColorAt(k, c); } if (o.material.color) c.multiply(o.material.color); N.getNormalMatrix(W);
+        for (let q = 0; q < n; q++) { const i = ix ? ix.getX(q) : q, C = A.color; v.fromBufferAttribute(A.position, i).applyMatrix4(W); const x = v.x, y = v.y, z = v.z; v.fromBufferAttribute(nor, i).applyMatrix3(N).normalize(); P.v(x, y, z, v.x, v.y, v.z, 0, c.r * (C ? C.getX(i) : 1), c.g * (C ? C.getY(i) : 1), c.b * (C ? C.getZ(i) : 1), 1); } } }); P.close(); scene.remove(m.root); };
+  for (let i = 0; i < 8; i++) frame(`bird:fly/${i}`, {}, { beat: i / 8, flap: 1, v: 7 }); frame('bird:glide', {}, { v: 13 }); frame('bird:dive', {}, { v: 24, fold: 1 }); frame('bird:brake', {}, { v: 5, brake: 1, fan: 1 }); for (let i = 0; i < 8; i++) frame(`bird:walk/${i}`, { mode: 'ground' }, { v: 0, walk: .4, paces: i / 8 * .23 }); frame('bird:peck', { mode: 'ground' }, { v: 0, peck: .27 });
+  P.save(OUT + 'bird.bin'); say(P.head.length, 'shapes', P.n, 'vertices', size(OUT + 'bird.bin'), JSON.stringify(P.head[0]), JSON.stringify(P.head[8]));
+}
+/** Every company's interview, put together by the game itself, for the first of its jobs. */
+if (job === 'talks') {
+  const { make, kitOf } = await import(root + 'src/play/interview/make.js'), { check } = await import(root + 'src/play/interview/rules.js'), { AS } = await import(root + 'src/play/interview/families.js'), firms = JSON.parse(fs.readFileSync(root + 'public/data/companies.json')), out = [], no = [];
+  for (const f of firms) try { const q = JSON.parse(fs.readFileSync(`${root}public/data/interviews/${f.id}.json`)), J = q.jobs[0] || { title: AS[q.open[0]], family: q.open[0] }, s = make(q, J, await kitOf(J.family)), e = check(s).errors; if (e.length) throw new Error(e[0]); out.push({ ...s, x: f.x, z: f.z, what: f.what, address: f.address }); } catch (e) { no.push(f.id + ': ' + e.message.slice(0, 80)); }
+  fs.writeFileSync(OUT + 'talks.json', JSON.stringify(out)); say(out.length, 'interviews', size(OUT + 'talks.json')); if (no.length) say('left out:', no.join('; '));
 }
 process.exit(0);

@@ -13,11 +13,16 @@ const SHADOW: u32 = 2048;
 pub const REACH: [f32; 2] = [38.0, 230.0];
 
 #[repr(C)] #[derive(Copy, Clone, Pod, Zeroable)]
-struct Globals { vp: [[f32; 4]; 4], inv: [[f32; 4]; 4], shadow: [[[f32; 4]; 4]; 2], cam: [f32; 4], sun: [f32; 4], sunc: [f32; 4], zen: [f32; 4], hor: [f32; 4], glow: [f32; 4], m: [f32; 4], n: [f32; 4], lamps: [[f32; 4]; 32], before: [[f32; 4]; 4], rx: [f32; 4], ry: [f32; 4], rz: [f32; 4], dcam: [f32; 4], dhero: [f32; 4], rt: [f32; 4], size: [f32; 4] }
+struct Globals { vp: [[f32; 4]; 4], inv: [[f32; 4]; 4], shadow: [[[f32; 4]; 4]; 2], cam: [f32; 4], sun: [f32; 4], sunc: [f32; 4], zen: [f32; 4], hor: [f32; 4], glow: [f32; 4], m: [f32; 4], n: [f32; 4], lamps: [[f32; 4]; 32], before: [[f32; 4]; 4], rx: [f32; 4], ry: [f32; 4], rz: [f32; 4], dcam: [f32; 4], dhero: [f32; 4], rt: [f32; 4], size: [f32; 4], air: [f32; 4] }
 #[repr(C)] #[derive(Copy, Clone, Pod, Zeroable)]
 pub struct BoxI { pub at: [f32; 3], pub yaw: f32, pub size: [f32; 3], pub kind: f32 }
 #[repr(C)] #[derive(Copy, Clone, Pod, Zeroable)]
 pub struct HudV { pub p: [f32; 2], pub uv: [f32; 2], pub col: [f32; 4] }
+
+/// A corner of a letter that stands in the world.
+#[repr(C)] #[derive(Copy, Clone, Pod, Zeroable, Debug)]
+pub struct T { pub pos: [f32; 3], pub uv: [f32; 2], pub col: u32 }
+struct Words { b: wgpu::Buffer, n: u32, at: wgpu::Buffer, lo: Vec3, hi: Vec3 }
 
 /// How the light falls at one time of day.
 #[derive(Clone, Copy)]
@@ -46,7 +51,9 @@ pub struct Gpu {
     cells: HashMap<Key, CellGpu>, pub marks: HashMap<usize, MarkGpu>, town: Option<(wgpu::Buffer, Vec<(Key, u32, u32)>)>, land: Option<(Mesh, Vec<(Option<Key>, u32, u32)>)>,
     /// the scene for the rays, if this card can cast them
     scene: Option<Scene>, lay: Layouts, gather: Option<Gather>, idle: Gather, level: u8, seen_model: wgpu::RenderPipeline, seen_wall: wgpu::RenderPipeline, last: Option<(Mat4, Vec3, Vec3)>, frame: u32, hero_pos: Vec3, pub inspect: bool,
-    pub stats: [u32; 2], scratch: Vec<Inst>,
+    pub stats: [u32; 2], scratch: Vec<Inst>, words: HashMap<usize, Words>, text: wgpu::RenderPipeline,
+    /// 1 below the street, how wet it is, the share of shops that are open, spare
+    pub air: [f32; 4],
 }
 
 fn planes(vp: &Mat4) -> [glam::Vec4; 5] { let r = |i| vp.row(i); [r(3) + r(0), r(3) - r(0), r(3) + r(1), r(3) - r(1), r(3)] }
@@ -74,7 +81,7 @@ impl Gpu {
         let compare = device.create_sampler(&wgpu::SamplerDescriptor { compare: Some(wgpu::CompareFunction::LessEqual), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
         let smooth = device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, mipmap_filter: wgpu::FilterMode::Linear, ..Default::default() });
         let leaf = leaf_sheet(&device, &queue, leaf);
-        let fview = device.create_texture_with_data(&queue, &wgpu::TextureDescriptor { label: Some("font"), size: wgpu::Extent3d { width: font.1, height: font.1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::R8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }, wgpu::util::TextureDataOrder::LayerMajor, font.0).create_view(&Default::default());
+        let fview = font_sheet(&device, &queue, font.0, font.1);
         let both = wgpu::ShaderStages::VERTEX_FRAGMENT | wgpu::ShaderStages::COMPUTE; let pic = wgpu::ShaderStages::FRAGMENT | wgpu::ShaderStages::COMPUTE;
         let tex = |b, s, d| wgpu::BindGroupLayoutEntry { binding: b, visibility: pic, ty: wgpu::BindingType::Texture { sample_type: s, view_dimension: d, multisampled: false }, count: None };
         let sam = |b, t| wgpu::BindGroupLayoutEntry { binding: b, visibility: pic, ty: wgpu::BindingType::Sampler(t), count: None };
@@ -92,20 +99,21 @@ impl Gpu {
         let va = wgpu::vertex_attr_array![0 => Float32x3, 1 => Snorm8x4, 3 => Unorm8x4, 4 => Unorm16x2]; let mut va = va.to_vec(); va[1].offset = 12; va[2].offset = 16; va[3].offset = 20; va.push(wgpu::VertexAttribute { format: F::Uint8x4, offset: 12, shader_location: 2 });
         let ia = wgpu::vertex_attr_array![8 => Float32x3, 9 => Float32, 10 => Float32x2, 11 => Unorm8x4, 12 => Float32];
         let wa = wgpu::vertex_attr_array![0 => Float32x3, 1 => Snorm8x4, 2 => Float32x2, 3 => Float32x2, 4 => Unorm8x4, 5 => Uint32];
-        let ba = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float32x3, 3 => Float32]; let ha = wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4];
+        let ba = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float32x3, 3 => Float32]; let ha = wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4]; let ta = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x2, 2 => Unorm8x4];
         let vl = |stride: usize, inst: bool, a| wgpu::VertexBufferLayout { array_stride: stride as u64, step_mode: if inst { wgpu::VertexStepMode::Instance } else { wgpu::VertexStepMode::Vertex }, attributes: a };
         let (v, i, w, b, h) = (vl(24, false, &va), vl(32, true, &ia), vl(40, false, &wa), vl(32, true, &ba), vl(32, false, &ha));
         let pipe = |vs: &str, fs: Option<&str>, buf: &[wgpu::VertexBufferLayout], kind: u8| {
-            let l: Vec<&wgpu::BindGroupLayout> = match kind { 1 => vec![&main_l, &pass_l], 3 => vec![&hud_l], 4 => vec![&main_l], _ => vec![&main_l, &lay.gi] };
+            let l: Vec<&wgpu::BindGroupLayout> = match kind { 1 => vec![&main_l, &pass_l], 3 => vec![&hud_l], 4 => vec![&main_l], 5 => vec![&main_l, &hud_l], _ => vec![&main_l, &lay.gi] };
             let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &l, push_constant_ranges: &[] });
-            let target = [Some(wgpu::ColorTargetState { format: if kind == 4 { wgpu::TextureFormat::Rgba32Uint } else { format }, blend: (kind == 3).then_some(wgpu::BlendState::ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })];
+            let target = [Some(wgpu::ColorTargetState { format: if kind == 4 { wgpu::TextureFormat::Rgba32Uint } else { format }, blend: (kind == 3 || kind == 5).then_some(wgpu::BlendState::ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })];
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor { label: Some(vs), layout: Some(&pl), vertex: wgpu::VertexState { module: &module, entry_point: Some(vs), buffers: buf, compilation_options: Default::default() },
                 fragment: fs.map(|f| wgpu::FragmentState { module: &module, entry_point: Some(f), targets: if kind == 1 { &[] } else { &target }, compilation_options: Default::default() }), primitive: Default::default(),
-                depth_stencil: (kind != 3).then(|| wgpu::DepthStencilState { format: DEPTH, depth_write_enabled: kind != 2, depth_compare: if kind == 1 { wgpu::CompareFunction::Less } else { wgpu::CompareFunction::GreaterEqual }, stencil: Default::default(), bias: if kind == 1 { wgpu::DepthBiasState { constant: 2, slope_scale: 2.2, clamp: 0.0 } } else { Default::default() } }),
-                multisample: wgpu::MultisampleState { count: if kind == 1 || kind >= 3 { 1 } else { 4 }, ..Default::default() }, multiview: None, cache: None })
+                depth_stencil: (kind != 3).then(|| wgpu::DepthStencilState { format: DEPTH, depth_write_enabled: kind != 2 && kind != 5, depth_compare: if kind == 1 { wgpu::CompareFunction::Less } else { wgpu::CompareFunction::GreaterEqual }, stencil: Default::default(), bias: if kind == 1 { wgpu::DepthBiasState { constant: 2, slope_scale: 2.2, clamp: 0.0 } } else { Default::default() } }),
+                multisample: wgpu::MultisampleState { count: if kind == 1 || kind == 3 || kind == 4 { 1 } else { 4 }, ..Default::default() }, multiview: None, cache: None })
         };
         let (solid, model) = (pipe("vs_model", Some("fs_solid"), &[v.clone(), i.clone()], 0), pipe("vs_model", Some("fs_model"), &[v.clone(), i.clone()], 0));
         let (wall, boxes, sky, hud) = (pipe("vs_wall", Some("fs_wall"), &[w.clone(), i.clone()], 0), pipe("vs_box", Some("fs_box"), &[b], 0), pipe("vs_sky", Some("fs_sky"), &[], 2), pipe("vs_hud", Some("fs_hud"), &[h], 3));
+        let text = pipe("vs_text", Some("fs_text"), &[vl(24, false, &ta), i.clone()], 5);
         let (seen_model, seen_wall) = (pipe("vs_seen_model", Some("fs_seen"), &[v.clone(), i.clone()], 4), pipe("vs_seen_wall", Some("fs_seen"), &[w.clone(), i.clone()], 4));
         let (sh_model, sh_wall) = (pipe("vs_shadow_model", Some("fs_shadow"), &[v, i.clone()], 1), pipe("vs_shadow_wall", None, &[w, i], 1));
         let (bind, bind_shadow) = (group(&sh), group(&none));
@@ -115,7 +123,7 @@ impl Gpu {
         let lib_mesh = mesh(&device, &lib.v, &lib.i); let mut scene = rays.then(|| Scene::new(&device));
         if let Some(s) = &mut scene { let made: Vec<(crate::models::Range, u32, Vec<u32>)> = solid_shapes.iter().map(|&m| { let r = lib.mesh[m]; let i = &lib.i[r.io as usize..(r.io + r.n) as usize]; let n = i.iter().max().map_or(0, |n| n + 1); let mut f = Vec::new(); rays::facts(&lib.v[r.vo as usize..(r.vo + n) as usize], i, &mut f); (r, n, f) }).collect();
             for (ids, part) in solid_shapes.chunks(64).zip(made.chunks(64)) { let l: Vec<(Shape, &[u32], bool)> = part.iter().map(|(r, n, f)| (Shape { vb: &lib_mesh.vb, ib: &lib_mesh.ib, stride: 24, r: *r, corners: *n }, &f[..], false)).collect(); for (m, b) in ids.iter().zip(s.build(&device, &queue, &l)) { if let Some(b) = b { s.lib.insert(*m, b); } } } }
-        Ok((Gpu { globals, bind, bind_shadow, bind_pass, bind_hud, solid, model, wall, boxes, hero: None, hero_at: dynamic(32, wgpu::BufferUsages::VERTEX), hero_cap: [0; 2], sky, hud, sh_model, sh_wall, colour, depth, shadow: [layer(0), layer(1)], lib: lib_mesh, ranges: lib.mesh.clone(), inst: dynamic(inst_cap, wgpu::BufferUsages::VERTEX), inst_cap, hudb: dynamic(1 << 22, wgpu::BufferUsages::VERTEX), zero, cells: HashMap::new(), marks: HashMap::new(), town: None, land: None, idle: Gather::new(&device, &lay, scene.as_ref(), [1, 1], 1), scene, lay, gather: None, level: 0, seen_model, seen_wall, last: None, frame: 0, hero_pos: Vec3::ZERO, inspect: false, stats: [0; 2], scratch: Vec::new(), device, queue, size, format }, adapter))
+        Ok((Gpu { globals, bind, bind_shadow, bind_pass, bind_hud, solid, model, wall, boxes, hero: None, hero_at: dynamic(32, wgpu::BufferUsages::VERTEX), hero_cap: [0; 2], sky, hud, sh_model, sh_wall, colour, depth, shadow: [layer(0), layer(1)], lib: lib_mesh, ranges: lib.mesh.clone(), inst: dynamic(inst_cap, wgpu::BufferUsages::VERTEX), inst_cap, hudb: dynamic(1 << 22, wgpu::BufferUsages::VERTEX), zero, cells: HashMap::new(), marks: HashMap::new(), town: None, land: None, idle: Gather::new(&device, &lay, scene.as_ref(), [1, 1], 1), scene, lay, gather: None, level: 0, seen_model, seen_wall, last: None, frame: 0, hero_pos: Vec3::ZERO, inspect: false, stats: [0; 2], scratch: Vec::new(), words: HashMap::new(), text, air: [0.0, 0.0, 1.0, 0.0], device, queue, size, format }, adapter))
     }
     pub fn format(&self) -> wgpu::TextureFormat { self.format }
     pub fn resize(&mut self, size: [u32; 2]) { self.size = size; self.gather = None; self.last = None; (self.colour, self.depth) = targets(&self.device, self.format, size); }
@@ -134,11 +142,17 @@ impl Gpu {
     }
     pub fn drop_cell(&mut self, k: &Key) { if let (Some(c), Some(s)) = (self.cells.remove(k), &mut self.scene) { for b in c.bodies.into_iter().flatten() { s.drop_body(b); } } }
     pub fn drop_mark(&mut self, i: usize) -> bool { let Some(m) = self.marks.remove(&i) else { return false }; if let (Some(b), Some(s)) = (m.body, &mut self.scene) { s.drop_body(b); } true }
-    pub fn add_mark(&mut self, id: usize, lib: &Library, at: [f32; 3]) {
+    pub fn add_mark(&mut self, id: usize, lib: &Library, at: [f32; 3]) { self.shape(id, lib, at, true); }
+    /// The same for what no ray ever meets.
+    pub fn add_shape(&mut self, id: usize, lib: &Library, at: [f32; 3]) { self.shape(id, lib, at, false); }
+    fn shape(&mut self, id: usize, lib: &Library, at: [f32; 3], cast: bool) {
         let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN); for v in &lib.v { let p = Vec3::from(v.pos) + Vec3::from(at); lo = lo.min(p); hi = hi.max(p); }
-        let mesh = mesh(&self.device, &lib.v, &lib.i); let body = self.scene.as_mut().and_then(|s| { let mut f = Vec::new(); rays::facts(&lib.v, &lib.i, &mut f); s.build(&self.device, &self.queue, &[(whole(&mesh, 24, mesh.n), &f, false)]).pop().flatten() });
-        self.marks.insert(id, MarkGpu { mesh, place: origin(at), body, at: self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::bytes_of(&origin(at)), usage: wgpu::BufferUsages::VERTEX }), lo, hi });
+        let mesh = mesh(&self.device, &lib.v, &lib.i); let body = self.scene.as_mut().filter(|_| cast).and_then(|s| { let mut f = Vec::new(); rays::facts(&lib.v, &lib.i, &mut f); s.build(&self.device, &self.queue, &[(whole(&mesh, 24, mesh.n), &f, false)]).pop().flatten() });
+        self.marks.insert(id, MarkGpu { mesh, place: origin(at), body, at: self.place_at(at), lo, hi });
     }
+    fn place_at(&self, at: [f32; 3]) -> wgpu::Buffer { self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::bytes_of(&origin(at)), usage: wgpu::BufferUsages::VERTEX }) }
+    pub fn add_words(&mut self, id: usize, t: &[T], at: [f32; 3]) { if t.is_empty() { return; } let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN); for v in t { let p = Vec3::from(v.pos) + Vec3::from(at); lo = lo.min(p); hi = hi.max(p); } let b = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("words"), contents: bytemuck::cast_slice(t), usage: wgpu::BufferUsages::VERTEX }); let at = self.place_at(at); self.words.insert(id, Words { b, n: t.len() as u32, at, lo, hi }); }
+    pub fn drop_words(&mut self, id: usize) { self.words.remove(&id); }
     pub fn projection(&self, c: &Camera) -> Mat4 { Mat4::perspective_infinite_reverse_rh(c.fov.to_radians(), self.size[0] as f32 / self.size[1].max(1) as f32, 0.08) * Mat4::from_mat3(c.rot().transpose()) }
 
     /// Whether light is traced with rays, or only looked for in the picture.
@@ -151,36 +165,36 @@ impl Gpu {
         for q in self.cells.values_mut() { if q.tried && far(q) > 480.0 { q.tried = false; for b in &mut q.bodies { if let Some(b) = b.take() { s.drop_body(b); } } } }
     }
     pub fn draw(&mut self, to: &wgpu::TextureView, c: &Camera, l: &Light, crowd: &Crowd, lamps: &[[f32; 3]], hud: &[HudV], time: f32, met: &[(usize, Inst, u8)], level: u8) {
-        self.prepare(c, level); let now = (self.frame & 1) as usize; let cut = 540.0;
+        let deep = self.air[0] > 0.5; if deep { self.last = None; } else { self.prepare(c, level); } let now = (self.frame & 1) as usize; let cut = 540.0;
         let vp = self.projection(c); let sun = l.sun.normalize(); let right = sun.cross(Vec3::Y).normalize(); let up = right.cross(sun); let look = Mat3::from_cols(right, up, sun).transpose(); let f = c.rot() * Vec3::NEG_Z;
         let shadow = [0, 1].map(|k| { let half = REACH[k]; let ahead = Vec3::new(f.x, 0.0, f.z).normalize_or_zero() * half * 0.72; let texel = 2.0 * half as f64 / SHADOW as f64;
             let w = |a: Vec3| { let p = c.pos + ahead; a.x as f64 * p.x as f64 + a.y as f64 * p.y as f64 + a.z as f64 * p.z as f64 }; let snap = |a: Vec3| { let v = w(a); ((v / texel).round() * texel - v) as f32 }; let mid = ahead + right * snap(right) + up * snap(up);
             let deep = 420.0; Mat4::from_cols_array(&[1.0 / half, 0.0, 0.0, 0.0, 0.0, 1.0 / half, 0.0, 0.0, 0.0, 0.0, -0.5 / deep, 0.0, 0.0, 0.0, 0.5, 1.0]) * Mat4::from_mat3(look) * Mat4::from_translation(-mid) });
         let v4 = |v: [f32; 3], w: f32| [v[0], v[1], v[2], w]; let mut lp = [[0.0; 4]; 32]; for (a, b) in lp.iter_mut().zip(lamps) { *a = [b[0] - c.pos.x, b[1] - c.pos.y, b[2] - c.pos.z, 0.0]; }
         let (rot, tan) = (c.rot(), (c.fov.to_radians() / 2.0).tan()); let from = self.hero_pos - c.pos; let way = |v: Vec3, k: f32, w: f32| v4((v * k).to_array(), w); let (vp0, cam0, hero0) = self.last.unwrap_or((vp, c.pos, self.hero_pos)); let (dc, dh) = (c.pos - cam0, self.hero_pos - hero0); let known = self.last.is_some() && dc.length() < 30.0; self.last = Some((vp, c.pos, self.hero_pos));
-        self.queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&Globals { vp: vp.to_cols_array_2d(), inv: vp.inverse().to_cols_array_2d(), shadow: shadow.map(|m| m.to_cols_array_2d()), cam: v4(c.pos.to_array(), 0.0), sun: v4(sun.to_array(), 0.0), sunc: v4(l.sunc, 0.0), zen: v4(l.zen, 0.0), hor: v4(l.hor, 0.0), glow: v4(l.glow, 0.0), m: [time, l.night, l.fog, l.exposure], n: [lamps.len().min(32) as f32, l.cloud, REACH[0], REACH[1]], lamps: lp, before: vp0.to_cols_array_2d(), rx: way(rot.x_axis, tan * self.size[0] as f32 / self.size[1].max(1) as f32, from.x), ry: way(rot.y_axis, tan, from.y), rz: way(-rot.z_axis, 1.0, from.z), dcam: v4(dc.to_array(), (self.frame % 4096) as f32), dhero: v4(if dh.length() < 5.0 { dh.to_array() } else { [0.0; 3] }, known as u8 as f32), rt: [self.level as f32, if self.level > 1 { 3.0 } else { 2.0 }, 48.0, self.inspect as u8 as f32], size: [self.size[0] as f32, self.size[1] as f32, 0.0, 0.0] }));
+        self.queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&Globals { vp: vp.to_cols_array_2d(), inv: vp.inverse().to_cols_array_2d(), shadow: shadow.map(|m| m.to_cols_array_2d()), cam: v4(c.pos.to_array(), 0.0), sun: v4(sun.to_array(), 0.0), sunc: v4(l.sunc, 0.0), zen: v4(l.zen, 0.0), hor: v4(l.hor, 0.0), glow: v4(l.glow, 0.0), m: [time, l.night, l.fog, l.exposure], n: [lamps.len().min(32) as f32, l.cloud, REACH[0], REACH[1]], lamps: lp, before: vp0.to_cols_array_2d(), rx: way(rot.x_axis, tan * self.size[0] as f32 / self.size[1].max(1) as f32, from.x), ry: way(rot.y_axis, tan, from.y), rz: way(-rot.z_axis, 1.0, from.z), dcam: v4(dc.to_array(), (self.frame % 4096) as f32), dhero: v4(if dh.length() < 5.0 { dh.to_array() } else { [0.0; 3] }, known as u8 as f32), air: self.air, rt: [if deep { 0.0 } else { self.level as f32 }, if self.level > 1 { 3.0 } else { 2.0 }, 48.0, self.inspect as u8 as f32], size: [self.size[0] as f32, self.size[1] as f32, 0.0, 0.0] }));
         // where everything stands, in one list
         self.scratch.clear(); let mut runs: [Vec<(usize, u32, u32)>; 3] = Default::default();
         for (k, run) in runs.iter_mut().enumerate() { for (m, q) in crowd.seen[k].iter().enumerate() { if q.is_empty() { continue; } let a = self.scratch.len() as u32; self.scratch.extend_from_slice(q); run.push((m, a, a + q.len() as u32)); } }
         let need = (self.scratch.len() * 32) as u64; if need > self.inst_cap { self.inst_cap = need.next_power_of_two(); self.inst = self.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: self.inst_cap, usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }); }
         self.queue.write_buffer(&self.inst, 0, bytemuck::cast_slice(&self.scratch)); let hud = &hud[..hud.len().min((1 << 22) / 32 / 3 * 3)]; self.queue.write_buffer(&self.hudb, 0, bytemuck::cast_slice(hud));
         let mut enc = self.device.create_command_encoder(&Default::default()); let mut stats = [0u32; 2];
-        if let Some(s) = self.scene.as_mut().filter(|_| self.level > 0) { // what the rays can meet: the city near by, and the things the game names
+        if let Some(s) = self.scene.as_mut().filter(|_| self.level > 0 && !deep) { // what the rays can meet: the city near by, and the things the game names
             s.clear(); for q in self.cells.values() { for b in q.bodies.iter().flatten() { s.put(b, &q.place, c.pos, 1); } } for m in self.marks.values() { if let Some(b) = &m.body { s.put(b, &m.place, c.pos, 1); } } for (m, i, mask) in met { s.put_lib(*m, i, c.pos, *mask); } s.finish(&self.queue, &mut enc);
         }
         for k in 0..2 {
             let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("shadow"), color_attachments: &[], depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.shadow[k], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None }), timestamp_writes: None, occlusion_query_set: None });
             p.set_bind_group(0, &self.bind_shadow, &[]); p.set_bind_group(1, &self.bind_pass[k], &[]); let m = shadow[k]; let s = [m.row(3) + m.row(0), m.row(3) - m.row(0), m.row(3) + m.row(1), m.row(3) - m.row(1), m.row(3)];
-            p.set_pipeline(&self.sh_wall); for q in self.cells.values() { if q.coarse == 0 || !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.walls.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.walls.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.coarse, 0, 0..1); }
-            p.set_pipeline(&self.sh_model); for q in self.marks.values() { if !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.mesh.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.mesh.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.mesh.n, 0, 0..1); }
+            p.set_pipeline(&self.sh_wall); for q in self.cells.values() { if deep || q.coarse == 0 || !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.walls.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.walls.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.coarse, 0, 0..1); }
+            p.set_pipeline(&self.sh_model); for (_, q) in self.marks.iter().filter(|m| !deep || *m.0 >= 1 << 40) { if !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.mesh.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.mesh.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.mesh.n, 0, 0..1); }
             if let Some(h) = self.hero.as_ref().filter(|h| h.n > 0) { p.set_vertex_buffer(0, h.vb.slice(..)); p.set_vertex_buffer(1, self.hero_at.slice(..)); p.set_index_buffer(h.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..h.n, 0, 0..1); }
             p.set_vertex_buffer(0, self.lib.vb.slice(..)); p.set_vertex_buffer(1, self.inst.slice(..)); p.set_index_buffer(self.lib.ib.slice(..), wgpu::IndexFormat::Uint32); for &(m, a, b) in &runs[k + 1] { let r = self.ranges[m]; p.draw_indexed(r.io..r.io + r.n, r.vo as i32, a..b); }
         }
-        if let Some(g) = &self.gather {
+        if let Some(g) = self.gather.as_ref().filter(|_| !deep) {
             { let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("seen"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &g.seen[now], resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } })], depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &g.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Discard }), stencil_ops: None }), timestamp_writes: None, occlusion_query_set: None });
             p.set_bind_group(0, &self.bind, &[]); let s = planes(&vp); let near: Vec<&CellGpu> = self.cells.values().filter(|q| seen(&s, q.lo - c.pos, q.hi - c.pos) && c.pos.clamp(q.lo, q.hi).distance(c.pos) < cut).collect();
             p.set_pipeline(&self.seen_wall); for q in &near { if q.coarse == 0 { continue; } p.set_vertex_buffer(0, q.walls.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.walls.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..if c.pos.clamp(q.lo, q.hi).distance(c.pos) < 120.0 { q.walls.n } else { q.coarse }, 0, 0..1); }
-            p.set_pipeline(&self.seen_model); for q in self.marks.values() { if !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.mesh.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.mesh.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.mesh.n, 0, 0..1); }
+            p.set_pipeline(&self.seen_model); for (_, q) in self.marks.iter().filter(|m| !deep || *m.0 >= 1 << 40) { if !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.mesh.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.mesh.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.mesh.n, 0, 0..1); }
             if let Some(h) = self.hero.as_ref().filter(|h| h.n > 0) { p.set_vertex_buffer(0, h.vb.slice(..)); p.set_vertex_buffer(1, self.hero_at.slice(..)); p.set_index_buffer(h.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..h.n, 0, 0..1); }
             p.set_vertex_buffer(0, self.lib.vb.slice(..)); p.set_vertex_buffer(1, self.inst.slice(..)); p.set_index_buffer(self.lib.ib.slice(..), wgpu::IndexFormat::Uint32); for &(m, a, b) in &runs[0] { let r = self.ranges[m]; p.draw_indexed(r.io..r.io + r.n, r.vo as i32, a..b); }
             for q in &near { if q.ground.n == 0 { continue; } p.set_vertex_buffer(0, q.ground.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.ground.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.ground.n, 0, 0..1); } }
@@ -189,17 +203,18 @@ impl Gpu {
         {
             let clear = wgpu::Color::BLACK;
             let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("city"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &self.colour, resolve_target: Some(to), ops: wgpu::Operations { load: wgpu::LoadOp::Clear(clear), store: wgpu::StoreOp::Discard } })], depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Discard }), stencil_ops: None }), timestamp_writes: None, occlusion_query_set: None });
-            p.set_bind_group(0, &self.bind, &[]); p.set_bind_group(1, &self.gather.as_ref().unwrap_or(&self.idle).read[now], &[]); let s = planes(&vp); let mut near: Vec<(f32, &CellGpu)> = self.cells.values().filter(|q| seen(&s, q.lo - c.pos, q.hi - c.pos)).map(|q| (c.pos.clamp(q.lo, q.hi).distance(c.pos), q)).collect(); near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            p.set_bind_group(0, &self.bind, &[]); p.set_bind_group(1, &self.gather.as_ref().unwrap_or(&self.idle).read[now], &[]); let s = planes(&vp); let mut near: Vec<(f32, &CellGpu)> = self.cells.values().filter(|q| !deep && seen(&s, q.lo - c.pos, q.hi - c.pos)).map(|q| (c.pos.clamp(q.lo, q.hi).distance(c.pos), q)).collect(); near.sort_by(|a, b| a.0.total_cmp(&b.0));
             let mut tri = |n: u32| { stats[0] += 1; stats[1] += n / 3; };
             p.set_pipeline(&self.wall); for (d, q) in &near { let n = if *d < 260.0 { q.walls.n } else { q.coarse }; if n == 0 { continue; } p.set_vertex_buffer(0, q.walls.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.walls.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..n, 0, 0..1); tri(n); }
-            p.set_pipeline(&self.model); for q in self.marks.values() { if !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.mesh.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.mesh.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.mesh.n, 0, 0..1); tri(q.mesh.n); }
+            p.set_pipeline(&self.model); for (_, q) in self.marks.iter().filter(|m| !deep || *m.0 >= 1 << 40) { if !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.mesh.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.mesh.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.mesh.n, 0, 0..1); tri(q.mesh.n); }
             if let Some(h) = self.hero.as_ref().filter(|h| h.n > 0) { p.set_vertex_buffer(0, h.vb.slice(..)); p.set_vertex_buffer(1, self.hero_at.slice(..)); p.set_index_buffer(h.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..h.n, 0, 0..1); }
             p.set_vertex_buffer(0, self.lib.vb.slice(..)); p.set_vertex_buffer(1, self.inst.slice(..)); p.set_index_buffer(self.lib.ib.slice(..), wgpu::IndexFormat::Uint32); for &(m, a, b) in &runs[0] { let r = self.ranges[m]; p.draw_indexed(r.io..r.io + r.n, r.vo as i32, a..b); tri(r.n * (b - a)); }
             p.set_pipeline(&self.solid); for (_, q) in &near { if q.ground.n == 0 { continue; } p.set_vertex_buffer(0, q.ground.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.ground.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.ground.n, 0, 0..1); tri(q.ground.n); }
             let square = |k: &Key| { let lo = Vec3::new(k.0 as f32 * CELL, -20.0, k.1 as f32 * CELL); (lo - c.pos, lo + Vec3::new(CELL, 620.0, CELL) - c.pos) };
-            if let Some((b, runs)) = &self.town { p.set_pipeline(&self.boxes); p.set_vertex_buffer(0, b.slice(..)); for (k, a, e) in runs { let (lo, hi) = square(k); if self.cells.contains_key(k) || !seen(&s, lo, hi) { continue; } p.draw(0..30, *a..*e); tri((e - a) * 30); } }
-            if let Some((m, runs)) = &self.land { p.set_pipeline(&self.solid); p.set_vertex_buffer(0, m.vb.slice(..)); p.set_vertex_buffer(1, self.zero.slice(..)); p.set_index_buffer(m.ib.slice(..), wgpu::IndexFormat::Uint32); for (k, a, e) in runs { if let Some(k) = k { let (lo, hi) = square(k); if self.cells.contains_key(k) || !seen(&s, lo, hi) { continue; } } p.draw_indexed(*a..*e, 0, 0..1); tri(e - a); } }
-            p.set_pipeline(&self.sky); p.draw(0..3, 0..1);
+            if let Some((b, runs)) = self.town.as_ref().filter(|_| !deep) { p.set_pipeline(&self.boxes); p.set_vertex_buffer(0, b.slice(..)); for (k, a, e) in runs { let (lo, hi) = square(k); if self.cells.contains_key(k) || !seen(&s, lo, hi) { continue; } p.draw(0..30, *a..*e); tri((e - a) * 30); } }
+            if let Some((m, runs)) = self.land.as_ref().filter(|_| !deep) { p.set_pipeline(&self.solid); p.set_vertex_buffer(0, m.vb.slice(..)); p.set_vertex_buffer(1, self.zero.slice(..)); p.set_index_buffer(m.ib.slice(..), wgpu::IndexFormat::Uint32); for (k, a, e) in runs { if let Some(k) = k { let (lo, hi) = square(k); if self.cells.contains_key(k) || !seen(&s, lo, hi) { continue; } } p.draw_indexed(*a..*e, 0, 0..1); tri(e - a); } }
+            if !deep { p.set_pipeline(&self.sky); p.draw(0..3, 0..1); }
+            p.set_pipeline(&self.text); p.set_bind_group(1, &self.bind_hud, &[]); for q in self.words.values() { if !seen(&s, q.lo - c.pos, q.hi - c.pos) || c.pos.clamp(q.lo, q.hi).distance(c.pos) > 110.0 { continue; } p.set_vertex_buffer(0, q.b.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.draw(0..q.n, 0..1); stats[0] += 1; }
         }
         if !hud.is_empty() { let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("hud"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: to, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })], depth_stencil_attachment: None, timestamp_writes: None, occlusion_query_set: None }); p.set_pipeline(&self.hud); p.set_bind_group(0, &self.bind_hud, &[]); p.set_vertex_buffer(0, self.hudb.slice(..)); p.draw(0..hud.len() as u32, 0..1); }
         self.queue.submit([enc.finish()]); self.stats = stats; self.frame += 1;
@@ -213,6 +228,11 @@ impl Gpu {
         let d = b.slice(..).get_mapped_range(); let mut out = Vec::with_capacity((w * h * 3) as usize); for y in 0..h { for q in d[(y * row) as usize..(y * row + w * 4) as usize].chunks_exact(4) { out.extend_from_slice(&q[..3]); } }
         let mut p = png::Encoder::new(std::io::BufWriter::new(std::fs::File::create(path).map_err(|e| e.to_string())?), w, h); p.set_color(png::ColorType::Rgb); p.set_compression(png::Compression::Fast); p.write_header().and_then(|mut q| q.write_image_data(&out)).map_err(|e| e.to_string())
     }
+}
+/// The letters with smaller copies, for signs that are read from afar.
+fn font_sheet(d: &wgpu::Device, q: &wgpu::Queue, full: &[u8], size: u32) -> wgpu::TextureView {
+    let mut all = full.to_vec(); let (mut last, mut n, mut mips) = (full.to_vec(), size as usize, 1); while mips < 5 { let k = n / 2; let mut b = vec![0u8; k * k]; for y in 0..k { for x in 0..k { b[y * k + x] = ((last[2 * y * n + 2 * x] as u32 + last[2 * y * n + 2 * x + 1] as u32 + last[(2 * y + 1) * n + 2 * x] as u32 + last[(2 * y + 1) * n + 2 * x + 1] as u32) / 4) as u8; } } all.extend(&b); last = b; n = k; mips += 1; }
+    d.create_texture_with_data(q, &wgpu::TextureDescriptor { label: Some("font"), size: wgpu::Extent3d { width: size, height: size, depth_or_array_layers: 1 }, mip_level_count: mips, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::R8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }, wgpu::util::TextureDataOrder::LayerMajor, &all).create_view(&Default::default())
 }
 fn origin(at: [f32; 3]) -> Inst { Inst { pos: at, yaw: 0.0, sx: 1.0, sy: 1.0, tint: !0, phase: 0.0 } }
 fn mesh<T: Pod>(d: &wgpu::Device, v: &[T], i: &[u32]) -> Mesh { let extra = if d.features().contains(rays::FEATURES) { wgpu::BufferUsages::BLAS_INPUT } else { wgpu::BufferUsages::empty() }; let b = |c: &[u8], u| if c.is_empty() { d.create_buffer(&wgpu::BufferDescriptor { label: None, size: 4, usage: u, mapped_at_creation: false }) } else { d.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: c, usage: u }) }; Mesh { vb: b(bytemuck::cast_slice(v), wgpu::BufferUsages::VERTEX | extra), ib: b(bytemuck::cast_slice(i), wgpu::BufferUsages::INDEX | extra), n: i.len() as u32, corners: v.len() as u32 } }

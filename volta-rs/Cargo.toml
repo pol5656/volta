@@ -15,6 +15,7 @@ glam = "0.29"
 earcutr = "0.4"
 ab_glyph = "0.2"
 png = "0.17"
+rodio = { version = "0.20", default-features = false, features = ["mp3", "vorbis"] }
 
 # The game's own code builds fast and still runs optimised; the libraries are built once.
 [profile.dev]

@@ -17,6 +17,8 @@ pub struct Built {
     pub key: Key, pub ground: (Vec<V>, Vec<u32>), pub walls: (Vec<W>, Vec<u32>), /// what the ground and the houses are made of, for the rays
     pub facts: [Vec<u32>; 2], /// how many of the wall indices are balconies, at the end
     pub fine: u32, pub y: [f32; 2], pub puts: Vec<Put>, pub solid: Vec<[f32; 4]>, pub posts: Vec<[f32; 3]>, pub rasters: Vec<(Key, Vec<i8>)>, pub lamps: Vec<[f32; 3]>,
+    /// roofs a bird can stand on (height, outline), and shop fronts that can carry a name (middle of the board, outward, width)
+    pub roofs: Vec<(f32, Vec<[f32; 2]>)>, pub fronts: Vec<([f32; 3], [f32; 2], f32)>,
 }
 /// The names of the models a cell may ask for, in the order of Put::model.
 pub struct Names { pub list: Vec<String>, by: HashMap<String, u16> }
@@ -120,7 +122,7 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let street: Value = std::fs::read(format!("{}/cells/{name}.street.json", c.dir)).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or(Value::Null);
     let (ox, oz) = (key.0 as f32 * CELL, key.1 as f32 * CELL);
     let mut m = Maker { land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
-    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new() };
+    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), fronts: Vec::new() };
     ground(&p, &mut m, &mut out);
     paint(c, &p, &mut m, key, &out.rasters);
     houses(c, &p, &name, &mut m, &mut out);
@@ -249,6 +251,10 @@ fn houses(c: &Ctx, p: &Pack, name: &str, m: &mut Maker, out: &mut Built) {
                     let o = out.walls.0.len() as u32;
                     for (pt, uu) in [(a, u0), (b, u)] { for y in [foot(pt[0], pt[1]), top] { out.walls.0.push(W { pos: [pt[0] - m.ox, y, pt[1] - m.oz], nm: nn, uv: [uu, y - base], size: [wide, eave], col: colr, par }); } }
                     out.walls.1.extend([o, o + 1, o + 2, o + 2, o + 1, o + 3]);
+                    if flags & SHOP > 0 && gf > 0.0 { let bw = wide / bays as f32; for b in 0..bays { let mid = (b as f32 + 0.5) * bw; if mid < u0 || mid > u { continue; } let t = mid - u0; out.fronts.push(([a[0] + d[0] * t, base + 3.55, a[1] + d[1] * t], nr, bw)); } }
+                    // a cornice under the roof and a ledge over the ground floor give the front its shadow
+                    if front && mt != 4 && mt != 5 && l > 1.2 && eave > 5.0 && year[i] < 1975 { let stone = rgba([rgb[0] * 0.86 + 0.06, rgb[1] * 0.86 + 0.06, rgb[2] * 0.86 + 0.06], (BLIND | 6) as f32 / 255.0 + 0.001); let deep = 0.28 + 0.3 * hash(sd, 23); let mut ledges = vec![(eave - 0.32, eave - 0.06, deep), (eave - 0.52, eave - 0.32, deep * 0.55)]; if gf > 0.0 { ledges.push((gf - 0.02, gf + 0.14, 0.13)); } if st > 2 && hash(sd, 24) < 0.6 { let y = gf + (eave - gf) / st as f32 * (st - 1) as f32; ledges.push((y - 0.09, y + 0.07, 0.16)); }
+                        for (y0, y1, w) in ledges { let p = |t: f32, o: f32| [a[0] + d[0] * t + nr[0] * o - m.ox, a[1] + d[1] * t + nr[1] * o - m.oz]; let (y0, y1) = (base + y0, base + y1); let (i0, i1, o0, o1) = (p(0.0, 0.0), p(l, 0.0), p(-0.02, w), p(l + 0.02, w)); for (c, nn) in [([(o0, y0), (o1, y0), (o1, y1), (o0, y1)], [nr[0], 0.0, nr[1]]), ([(i0, y1), (i1, y1), (o1, y1), (o0, y1)], [0.0, 1.0, 0.0]), ([(i0, y0), (i1, y0), (o1, y0), (o0, y0)], [0.0, -1.0, 0.0]), ([(i0, y0), (o0, y0), (o0, y1), (i0, y1)], [-d[0], 0.0, -d[1]]), ([(i1, y0), (o1, y0), (o1, y1), (i1, y1)], [d[0], 0.0, d[1]])] { let o = out.walls.0.len() as u32; for (q, y) in c { out.walls.0.push(W { pos: [q[0], y, q[1]], nm: nm(nn, 0), uv: [0.0, y - base], size: [1.0, y], col: stone, par: 0 }); } fine.extend([o, o + 1, o + 2, o, o + 2, o + 3]); } } }
                     // real balconies on the street side: a slab of stone and a railing of iron
                     if front && bays > 0 && st > 0 && mt != 4 && mt != 5 && year[i] < 1990 && wide > 2.6 {
                         let bw = wide / bays as f32; let fh = (eave - gf) / st.max(1) as f32; let deep = 0.45 + 0.35 * hash(sd, 17); let whole = hash(sd, 18) < 0.22;
@@ -264,7 +270,7 @@ fn houses(c: &Ctx, p: &Pack, name: &str, m: &mut Maker, out: &mut Built) {
             }
         }
         // the roof
-        let tile = hash(sd, 14); let rc = if rcol[i] >= 0 { hex(rcol[i] as u32) } else if pitched || tile < 0.62 { [0.30 + 0.08 * hash(sd, 15), 0.135, 0.075] } else { [0.36, 0.35, 0.33] }; let rc = rgba(rc, if pitched { 1.0 } else { 0.0 }); let y = base + eave;
+        let tile = hash(sd, 14); let rc = if rcol[i] >= 0 { hex(rcol[i] as u32) } else if pitched || tile < 0.62 { [0.30 + 0.08 * hash(sd, 15), 0.135, 0.075] } else { [0.36, 0.35, 0.33] }; let rc = rgba(rc, if pitched { 1.0 } else { 0.0 }); let y = base + eave; out.roofs.push((if pitched { base + (eave + q.h) / 2.0 } else { y }, r0.clone()));
         if pitched {
             let cx = r0.iter().map(|q| q[0]).sum::<f32>() / r0.len() as f32; let cz = r0.iter().map(|q| q[1]).sum::<f32>() / r0.len() as f32;
             for k in 0..r0.len() { let (a, b) = (r0[k], r0[(k + 1) % r0.len()]); let g = glam::Vec3::new(b[0] - a[0], 0.0, b[1] - a[1]).cross(glam::Vec3::new(cx - a[0], q.h - eave, cz - a[1])).normalize_or_zero(); let g = if g.y < 0.0 { -g } else { g }; let o = m.v.len() as u32; for (q, y) in [(a, y), (b, y), ([cx, cz], base + q.h)] { m.v.push(V { pos: [q[0] - m.ox, y, q[1] - m.oz], nm: nm(g.to_array(), ROOF), col: rc, uv: 0 }); } m.i.extend([o, o + 1, o + 2]); }

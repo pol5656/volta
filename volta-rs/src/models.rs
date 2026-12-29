@@ -35,6 +35,7 @@ impl Library {
         self.heads.push(head);
         Ok(())
     }
+    pub fn of(v: Vec<V>, i: Vec<u32>) -> Library { Library { v, i, ..Default::default() } }
     pub fn push(&mut self, name: &str, r: Range) { self.by.insert(name.into(), self.mesh.len()); self.mesh.push(r); }
     pub fn add(&mut self, name: &str, v: &[V], i: &[u32]) {
         let r = Range { vo: self.v.len() as u32, io: self.i.len() as u32, n: i.len() as u32, r: v.iter().map(|q| q.pos[0].hypot(q.pos[2])).fold(0.0, f32::max), h: v.iter().map(|q| q.pos[1]).fold(0.0, f32::max) };

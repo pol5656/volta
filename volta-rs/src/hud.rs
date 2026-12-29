@@ -1,5 +1,5 @@
 // What is written over the picture: letters from one sheet, plain shapes, and the map drawn from the street network.
-use crate::render::HudV;
+use crate::render::{HudV, T};
 use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
 use std::collections::HashMap;
 
@@ -9,9 +9,11 @@ pub struct Letters { pub sheet: Vec<u8>, by: HashMap<char, Glyph>, up: f32 }
 impl Letters {
     pub fn new(font: &[u8]) -> Result<Letters, String> {
         let f = FontRef::try_from_slice(font).map_err(|e| e.to_string())?; let s = f.as_scaled(PxScale::from(PX)); let mut sheet = vec![0u8; (SHEET * SHEET) as usize]; for y in 0..4 { for x in 0..4 { sheet[y * SHEET as usize + x] = 255; } } let (mut x, mut y, mut row, mut by) = (8u32, 0u32, 0u32, HashMap::new());
-        for c in (' '..='~').chain('\u{a0}'..='\u{ff}').chain("ŀĿœŒ–—‘’“”…•€→←↑↓✓".chars()) { let id = f.glyph_id(c); let go = s.h_advance(id) / PX; let Some(o) = f.outline_glyph(id.with_scale(PX)) else { by.insert(c, Glyph { uv: [0.0; 4], at: [0.0; 4], go }); continue }; let b = o.px_bounds(); let (w, h) = (b.width().ceil() as u32, b.height().ceil() as u32); if x + w + 2 > SHEET { x = 0; y += row + 2; row = 0; } if y + h + 2 > SHEET { break; } row = row.max(h); o.draw(|i, j, a| { let (i, j) = (x + i, y + j); if i < SHEET && j < SHEET { sheet[(j * SHEET + i) as usize] = (a * 255.0) as u8; } }); let q = SHEET as f32; by.insert(c, Glyph { uv: [x as f32 / q, y as f32 / q, (x + w) as f32 / q, (y + h) as f32 / q], at: [b.min.x / PX, b.min.y / PX, (b.min.x + w as f32) / PX, (b.min.y + h as f32) / PX], go }); x += w + 2; }
+        for c in (' '..='~').chain('\u{a0}'..='\u{ff}').chain("ŀĿœŒ–—‘’“”…•€→←↑↓√".chars()) { let id = f.glyph_id(c); let go = s.h_advance(id) / PX; let Some(o) = f.outline_glyph(id.with_scale(PX)) else { by.insert(c, Glyph { uv: [0.0; 4], at: [0.0; 4], go }); continue }; let b = o.px_bounds(); let (w, h) = (b.width().ceil() as u32, b.height().ceil() as u32); if x + w + 2 > SHEET { x = 0; y += row + 2; row = 0; } if y + h + 2 > SHEET { break; } row = row.max(h); o.draw(|i, j, a| { let (i, j) = (x + i, y + j); if i < SHEET && j < SHEET { sheet[(j * SHEET + i) as usize] = (a * 255.0) as u8; } }); let q = SHEET as f32; by.insert(c, Glyph { uv: [x as f32 / q, y as f32 / q, (x + w) as f32 / q, (y + h) as f32 / q], at: [b.min.x / PX, b.min.y / PX, (b.min.x + w as f32) / PX, (b.min.y + h as f32) / PX], go }); x += w + 2; }
         Ok(Letters { sheet, by, up: s.ascent() / PX })
     }
+    /// Writes in the world: the middle of the line, and the way it is read.
+    pub fn write(&self, t: &str, size: f32, at: [f32; 3], dir: [f32; 3], col: u32, out: &mut Vec<T>) { let mut x = -self.wide(t, size) / 2.0; for c in t.chars() { let Some(g) = self.by.get(&c) else { continue }; if g.uv[2] > 0.0 { let q = |a: f32, b: f32, u: usize, v: usize| T { pos: [at[0] + dir[0] * (x + a * size), at[1] - b * size, at[2] + dir[2] * (x + a * size)], uv: [g.uv[u], g.uv[v]], col }; let [a, b, c, d] = g.at; out.extend([q(a, b, 0, 1), q(c, b, 2, 1), q(c, d, 2, 3), q(a, b, 0, 1), q(c, d, 2, 3), q(a, d, 0, 3)]); } x += g.go * size; } }
     pub fn wide(&self, t: &str, size: f32) -> f32 { t.chars().filter_map(|c| self.by.get(&c)).map(|g| g.go * size).sum() }
 }
 /// Collects shapes in dots from the top left corner.

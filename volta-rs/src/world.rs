@@ -28,6 +28,7 @@ impl<T: Copy> Grid<T> {
         let q = |v: f32| (v / self.c).floor() as i32;
         for i in q(x - r)..=q(x + r) { for j in q(z - r)..=q(z + r) { if let Some(a) = self.m.get(&(i, j)) { for (_, v) in a { f(*v); } } } }
     }
+    pub fn drop_near(&mut self, x: f32, z: f32, f: impl Fn(&T) -> bool) { let (i, j) = ((x / self.c).floor() as i32, (z / self.c).floor() as i32); for a in i - 1..=i + 1 { for b in j - 1..=j + 1 { if let Some(v) = self.m.get_mut(&(a, b)) { v.retain(|q| !f(&q.1)); } } } }
     pub fn drop_tag(&mut self, tag: Key) { self.m.retain(|_, v| { v.retain(|q| q.0 != tag); !v.is_empty() }); }
 }
 
@@ -151,11 +152,12 @@ impl Net {
         }
         Spot { x: p[0][0], z: p[0][1], dx: 1.0, dz: 0.0 }
     }
-    pub fn nearest(&self, x: f32, z: f32, r: f32, max: u8) -> Option<Near> {
+    pub fn nearest(&self, x: f32, z: f32, r: f32, max: u8) -> Option<Near> { self.nearest_in(x, z, r, 0, max) }
+    pub fn nearest_in(&self, x: f32, z: f32, r: f32, min: u8, max: u8) -> Option<Near> {
         let (mut b, mut bd) = (None, r);
         self.grid.near(x, z, r, |i| {
             let g = self.segs[i as usize];
-            if self.rank[g.e as usize] > max { return; }
+            let k = self.rank[g.e as usize]; if k > max || k < min { return; }
             let (dx, dz) = (g.b[0] - g.a[0], g.b[1] - g.a[1]);
             let t = (((x - g.a[0]) * dx + (z - g.a[1]) * dz) / (g.l * g.l)).clamp(0.0, 1.0);
             let (px, pz) = (g.a[0] + dx * t, g.a[1] + dz * t);

@@ -2,6 +2,8 @@
 // Cells are built on other threads and sent to the graphics card once; a frame only decides what is near enough to draw.
 mod bike;
 mod cell;
+mod clock;
+mod folk;
 mod game;
 mod hud;
 mod life;
@@ -9,7 +11,10 @@ mod models;
 mod pack;
 mod rays;
 mod render;
+mod sound;
 mod town;
+mod transit;
+mod under;
 mod world;
 
 use game::Game;
@@ -21,12 +26,15 @@ const HELP: &str = "volta-rs [options]
   --data DIR        the game's data (default: public/data of this repository)
   --size 1600x900   size of the window or picture
   --at X,Z,YAW      where to start (yaw in degrees)   --start N  one of the starts of the game
-  --time T          morning, noon, golden or night     --view 0|1  own eyes or from behind
+  --time T          HH:MM, or morning, noon, golden or night (default: the hour it is in Barcelona)
+  --day D           monday to sunday, or YYYY-MM-DD    --rain  --dry  the weather
+  --view 0|1        own eyes or from behind            --mute  no sound   --fresh  without the saved progress
   --light L         off, low or high: light that is traced (default: what suits the graphics card)
   --norays          trace in the picture alone, as on a card that cannot cast rays
   --novsync         as many frames as the graphics card can make
   --shot FILE.png   draw one picture without a window; --map with the map open, --after SECONDS of riding,
                     --fly X,Y,Z,YAW,PITCH from there (Y over the ground, degrees)
+                    --do 'foot; key E; hold W 3; wait 2; metro Diagonal' first: a list of steps (see quest.rs, Game::perform)
   --bench SECONDS   ride without a window and report the time a frame takes
   --demo SECONDS    ride by itself in the window, then close and report the frames
   --sim SECONDS     ride without drawing and report where the bike went";
@@ -67,7 +75,7 @@ impl ApplicationHandler for App {
         match e {
             WindowEvent::CloseRequested => el.exit(),
             WindowEvent::Resized(n) => if let (Some(s), Some(gpu)) = (&mut self.screen, &mut g.gpu) { if n.width > 0 && n.height > 0 { (s.config.width, s.config.height) = (n.width, n.height); s.surface.configure(&gpu.device, &s.config); gpu.resize([n.width, n.height]); } },
-            WindowEvent::Focused(false) => { g.keys.clear(); self.drag = false; }
+            WindowEvent::Focused(false) => { g.save(); g.keys.clear(); self.drag = false; }
             WindowEvent::KeyboardInput { event, is_synthetic: false, .. } => if let PhysicalKey::Code(c) = event.physical_key {
                 if event.state == ElementState::Released { g.keys.remove(&c); return; }
                 g.keys.insert(c); if event.repeat { return; }
@@ -91,22 +99,25 @@ fn run() -> Result<(), String> {
     let mut game = Game::load(&dir, &format!("{root}/assets"))?;
     if let Some(n) = val("--start").and_then(|n| n.parse::<usize>().ok()) { game.start(n); }
     if let Some(a) = val("--at") { let n: Vec<f32> = a.split(',').filter_map(|v| v.parse().ok()).collect(); if n.len() < 2 { return Err("--at wants X,Z,YAW".into()); } game.go_to(n[0], n[1], n.get(2).copied().unwrap_or(0.0).to_radians()); }
-    if let Some(t) = val("--time") { game.hour = game::HOURS.iter().position(|h| h.id == t).ok_or(format!("no such time: {t}"))?; game.snap_light(); }
+    let mut day = game.clock.today(); if let Some(d) = val("--day") { let n: Vec<i64> = d.split('-').filter_map(|v| v.parse().ok()).collect(); if n.len() == 3 { day = clock::days(n[0], n[1], n[2]); } else { let k = clock::DAYS.iter().position(|q| q.eq_ignore_ascii_case(&d)).ok_or(format!("no such day: {d}"))? as i64; while clock::weekday(day) != k { day += 1; } } let h = game.clock.hour(); game.set_time(clock::at(day, h)); }
+    if let Some(t) = val("--time") { let h = match t.as_str() { "morning" => 9.5, "noon" => 13.0, "golden" => { game.clock.sunset() - 0.75 } "night" => 22.0, t => t.split_once(':').and_then(|(h, m)| Some(h.parse::<f32>().ok()? + m.parse::<f32>().ok()? / 60.0)).ok_or(format!("no such time: {t}"))? }; game.set_time(clock::at(day, h)); }
+    if has("--rain") || has("--dry") { game.sky = Some(has("--rain")); game.rain = has("--rain") as i32 as f32; game.snap_light(); }
     if let Some(v) = val("--view") { game.bike.view = (v != "0") as u8; }
     if let Some(l) = val("--light") { game.level = Some(["off", "low", "high"].iter().position(|n| *n == l).ok_or(format!("no such light: {l}"))? as u8); } game.rays = !has("--norays"); game.inspect = has("--inspect");
+    let checking = ["--sim", "--bench", "--shot", "--demo"].iter().any(|k| has(k)); let placed = has("--at") || has("--start"); if !checking { if !has("--fresh") { let at = (game.bike.x, game.bike.z, game.bike.yaw); game.restore(); if placed { game.go_to(at.0, at.1, at.2); } } if has("--mute") { game.volume = 0.0; } match sound::Sound::open(&dir, game.volume) { Ok(s) => game.sound = Some(s), Err(e) => eprintln!("no sound: {e}") } }
     let secs = |k: &str| val(k).map(|s| s.parse::<f32>().map_err(|_| format!("{k} wants a number of seconds"))).transpose();
     if let Some(s) = secs("--sim")? { return game.simulate(s); }
     let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor { backends: wgpu::Backends::PRIMARY, ..Default::default() });
     let bench = secs("--bench")?;
     if val("--shot").is_some() || bench.is_some() {
         let a = game.open(&instance, None, size)?; println!("{} ({:?}), {}x{}", a.get_info().name, a.get_info().backend, size[0], size[1]); game.wait_for_city(); if has("--map") { game.press(KeyCode::KeyM); }
-        if let Some(s) = bench { game.bench(s)?; }
+        if let Some(d) = val("--do") { game.perform(&d)?; } if let Some(s) = bench { game.bench(s)?; }
         if let Some(f) = val("--shot") { game.shot(&f, secs("--after")?.unwrap_or(0.0), val("--fly").and_then(|s| { let n: Vec<f32> = s.split(',').filter_map(|v| v.parse().ok()).collect(); (n.len() == 5).then(|| [n[0], n[1], n[2], n[3], n[4]]) }))?; }
         return Ok(());
     }
     let mut app = App { game, screen: None, instance, vsync: !has("--novsync"), pace: None, size, prev: Instant::now(), drag: false, mouse: [0.0; 2], error: None, demo: secs("--demo")?, times: Vec::new() };
     let el = winit::event_loop::EventLoop::new().map_err(|e| e.to_string())?; el.set_control_flow(winit::event_loop::ControlFlow::Poll); el.run_app(&mut app).map_err(|e| e.to_string())?;
     if app.times.len() > 30 { let mut t = app.times.split_off(20); let n = t.len(); let s: f32 = t.iter().sum(); t.sort_by(f32::total_cmp); println!("{n} frames, {:.0} a second. Middle {:.2} ms, 99 of 100 under {:.2} ms, worst {:.1} ms.", n as f32 / s * 1000.0, t[n / 2], t[n * 99 / 100], t[n - 1]); }
-    let e = app.error.take(); std::mem::forget(app); e.map_or(Ok(()), Err) // Mesa's Wayland swapchain crashes when it is taken down after its window
+    let e = app.error.take(); app.game.save(); std::mem::forget(app); e.map_or(Ok(()), Err) // Mesa's Wayland swapchain crashes when it is taken down after its window
 }
 fn main() { let r = run(); if let Err(e) = &r { eprintln!("volta: {e}"); } std::process::exit(r.is_err() as i32) }
