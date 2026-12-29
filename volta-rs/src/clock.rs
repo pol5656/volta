@@ -27,7 +27,9 @@ impl Clock {
     pub fn service(&self) -> i64 { ((self.local() - 14400.0) / 86400.0).floor() as i64 }
     pub fn weekday(&self) -> i64 { weekday(self.service()) }
     pub fn text(&self) -> String { hm(self.t) }
-    pub fn date(&self) -> String { let d = self.today(); let (_, m, q) = date(d); format!("{} {} {}", DAYS[weekday(d) as usize], q, MONTHS[m as usize - 1]) }
+    pub fn date(&self) -> String { let d = self.today(); let (_, m, q) = date(d); crate::t!("{0} {1} {2}", crate::lang::tr(DAYS[weekday(d) as usize]), q, crate::lang::tr(MONTHS[m as usize - 1])) }
+    /// What is celebrated today, or nothing.
+    pub fn feast(&self) -> &'static str { feast(self.today()).0 }
     /// The next time it is `h` o'clock.
     pub fn next(&self, h: f32) -> f64 { let mut d = self.today(); loop { let t = at(d, h); if t > self.t + 60.0 { return t; } d += 1; } }
     /// Compass bearing and height of the sun, in degrees.
@@ -40,16 +42,39 @@ pub fn at(day: i64, h: f32) -> f64 { midnight(day) + h as f64 * 3600.0 }
 pub fn hm(t: f64) -> String { let m = ((t + ahead(t)) / 60.0 + 1e-6).floor() as i64; format!("{:02}:{:02}", m.div_euclid(60).rem_euclid(24), m.rem_euclid(60)) }
 fn dial(t: f64) -> (f64, f64) { let y = date((t / 86400.0).floor() as i64).0; let n = t / 86400.0 - days(y, 1, 1) as f64 + 1.0; let g = TAU * (n - 81.0) / 364.0; (0.4093 * (TAU * (n - 81.0) / 365.25).sin(), 9.87 * (2.0 * g).sin() - 7.53 * g.cos() - 1.5 * g.sin()) }
 
+/// Easter Sunday of a year, after Butcher.
+fn easter(y: i64) -> i64 { let (a, b, c) = (y % 19, y / 100, y % 100); let h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30; let l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7; let m = (a + 11 * h + 22 * l) / 451; let n = h + l - 7 * m + 114; days(y, n / 31, n % 31 + 1) }
+/// The name of the day in Barcelona's calendar, and whether shops and offices stay shut.
+pub fn feast(day: i64) -> (&'static str, bool) {
+    let (y, m, d) = date(day); match (m, d) { (1, 1) => return ("New Year’s Day", true), (1, 5) => return ("Eve of the Three Kings", false), (1, 6) => return ("The Three Kings", true), (4, 23) => return ("Sant Jordi", false), (5, 1) => return ("Labour Day", true), (6, 23) => return ("Eve of Sant Joan", false), (6, 24) => return ("Sant Joan", true), (8, 15) => return ("The Assumption", true), (8, 16..=21) => return ("Festa Major de Gràcia", false), (9, 11) => return ("National Day of Catalonia", true), (9, 24) => return ("La Mercè", true), (9, 23 | 25 | 26) => return ("Festes de la Mercè", false), (10, 12) => return ("Hispanic Day", true), (11, 1) => return ("All Saints", true), (12, 6) => return ("Constitution Day", true), (12, 8) => return ("The Immaculate Conception", true), (12, 24) => return ("Christmas Eve", false), (12, 25) => return ("Christmas", true), (12, 26) => return ("Sant Esteve", true), (12, 31) => return ("New Year’s Eve", false), _ => {} }
+    match day - easter(y) { -2 => ("Good Friday", true), 1 => ("Easter Monday", true), 50 => ("Whit Monday", true), _ => ("", false) }
+}
+/// The day of the week as people live it: a public holiday is a Sunday.
+pub fn lived(day: i64) -> i64 { if feast(day).1 { 0 } else { weekday(day) } }
+/// Whether nobody has to get up the next morning.
+pub fn late(day: i64) -> bool { matches!(lived(day + 1), 0 | 6) && !matches!(date(day), (_, 12, 24 | 25)) || matches!(date(day), (_, 12, 31) | (_, 6, 23)) }
+
 /// What the week has in store, from src/people/week.js.
 #[derive(Clone, Copy, Default)]
-pub struct Week { pub day: i64, pub h: f32, pub party: bool, pub playing: bool, pub violin: bool, pub visit: bool, pub morning: bool, pub sardana: bool, pub shops: f32, pub people: f32, pub cars: f32, pub tables: i32 }
+pub struct Week { pub day: i64, pub date: i64, pub h: f32, pub party: bool, pub playing: bool, pub violin: bool, pub visit: bool, pub morning: bool, pub sardana: bool, pub shops: f32, pub people: f32, pub cars: f32, pub tables: i32, pub free: bool }
+/// How full the roads and the pavements are, hour by hour. A day lasts until four: its first four hours are the night after it.
+const CARS: [[f32; 24]; 3] = [
+    [0.15, 0.10, 0.07, 0.05, 0.06, 0.16, 0.46, 0.95, 1.15, 1.02, 0.86, 0.84, 0.88, 0.97, 1.00, 0.92, 0.96, 1.10, 1.18, 1.05, 0.80, 0.54, 0.36, 0.24], // a working day: to work, for lunch and home
+    [0.40, 0.33, 0.27, 0.20, 0.10, 0.09, 0.15, 0.26, 0.42, 0.58, 0.72, 0.82, 0.86, 0.80, 0.64, 0.60, 0.68, 0.80, 0.86, 0.84, 0.74, 0.60, 0.52, 0.46], // Saturday: late, and all night
+    [0.14, 0.09, 0.06, 0.05, 0.08, 0.07, 0.08, 0.13, 0.22, 0.36, 0.50, 0.62, 0.68, 0.60, 0.46, 0.44, 0.54, 0.70, 0.86, 0.92, 0.78, 0.52, 0.32, 0.20], // Sunday and holidays: a slow morning, and everybody back in the evening
+];
+const WALKS: [[f32; 24]; 3] = [
+    [0.18, 0.10, 0.06, 0.04, 0.04, 0.08, 0.20, 0.52, 0.90, 0.80, 0.74, 0.82, 0.92, 1.00, 0.95, 0.80, 0.88, 1.04, 1.12, 1.10, 0.98, 0.74, 0.48, 0.30],
+    [0.85, 0.70, 0.52, 0.28, 0.10, 0.06, 0.08, 0.18, 0.38, 0.62, 0.85, 1.05, 1.15, 1.08, 0.90, 0.82, 0.95, 1.12, 1.22, 1.20, 1.10, 1.00, 1.00, 0.95],
+    [0.18, 0.10, 0.06, 0.04, 0.05, 0.05, 0.07, 0.14, 0.30, 0.52, 0.80, 1.02, 1.12, 1.05, 0.85, 0.72, 0.85, 1.05, 1.12, 1.02, 0.80, 0.55, 0.35, 0.24],
+];
 pub fn week(c: &Clock, wet: bool) -> Week {
-    let (day, h) = (c.weekday(), c.hour()); let weekend = day == 0 || day == 6; let party = (day == 5 || day == 6) && !(3.0..21.0).contains(&h); let open = h >= 8.0 || h < if party { 2.0 } else { 1.0 };
+    let (now, h) = (c.service(), c.hour()); let day = lived(now); let free = day == 0 || day == 6; let eve = late(now); let party = eve && !(4.0..21.0).contains(&h); let open = h >= 8.0 || h < if party { 2.5 } else { 1.0 }; let (_, m, d) = date(now);
     let shops = if day == 0 { if (9.0..15.0).contains(&h) { 0.25 } else { 0.08 } } else if (10.0..20.5).contains(&h) { if day == 6 && h > 14.0 { 0.7 } else { 0.95 } } else if (8.0..22.0).contains(&h) { 0.45 } else { 0.06 };
-    // how full the pavements and the roads are, hour by hour
-    const P: [f32; 24] = [0.22, 0.12, 0.08, 0.06, 0.05, 0.08, 0.2, 0.5, 0.85, 0.8, 0.75, 0.85, 0.95, 1.0, 0.95, 0.8, 0.85, 1.0, 1.1, 1.1, 1.0, 0.75, 0.5, 0.35]; const C: [f32; 24] = [0.3, 0.2, 0.14, 0.1, 0.12, 0.25, 0.5, 0.95, 1.1, 1.0, 0.85, 0.85, 0.9, 1.0, 1.0, 0.9, 0.95, 1.1, 1.15, 1.0, 0.85, 0.6, 0.45, 0.35];
-    let mix = |q: &[f32; 24]| { let i = h as usize % 24; q[i] + (q[(i + 1) % 24] - q[i]) * h.fract() }; let people = if weekend { if (6.0..10.0).contains(&h) { 0.5 } else { 1.1 } } else { 1.0 } * if party { 2.2 } else { 1.0 } * if wet { 0.55 } else { 1.0 };
-    Week { day, h, party, playing: (9.0..23.0).contains(&h), violin: (day + (h / 2.0) as i64) % 2 != 0, visit: (9.0..20.0).contains(&h), morning: !wet && (6.0..10.0).contains(&h), sardana: !wet && ((day == 0 && (11.0..13.5).contains(&h)) || (day == 6 && (18.0..20.0).contains(&h))), shops, people: (mix(&P) * people).min(1.3), cars: mix(&C) * if weekend { 0.72 } else { 1.0 }, tables: if wet || !open { 0 } else if party { 10 } else if (13.0..16.0).contains(&h) || h >= 19.0 { if weekend { 8 } else { 6 } } else { 2 } }
+    let kind = match day { 6 => 1, 0 => 2, _ => 0 }; let hour = |q: &[[f32; 24]; 3]| { let at = |i: usize| { let k = if eve && !(4..22).contains(&i) { 1 } else { kind }; q[k][i] }; let i = h as usize % 24; if i == 3 { return at(3); } at(i) + (at((i + 1) % 24) - at(i)) * h.fract() };
+    // the year: half the town is away in August, and hardly anybody drives on Christmas Day; the last evenings are spent at table
+    let mut cars = hour(&CARS) * match (m, d) { (12, 25) | (1, 1) => 0.55, (8, 8..=22) => 0.6, (8, _) => 0.72, (12, 26) => 0.8, _ => 1.0 }; let mut people = hour(&WALKS) * match (m, d) { (12, 25) => 0.55, (8, _) => 0.85, (4, 23) => 1.35, _ if feast(now).0.is_empty() => 1.0, _ => 1.15 }; if m == 12 && d == 24 && !(4.0..20.0).contains(&h) { cars *= 0.35; people *= 0.3; } if m == 12 && d == 31 && (20.5..23.9).contains(&h) { cars *= 0.55; } if wet { people *= 0.55; cars *= 1.08; }
+    Week { day, date: now, h, party, playing: (9.0..23.0).contains(&h), violin: (day + (h / 2.0) as i64) % 2 != 0, visit: (9.0..20.0).contains(&h), morning: !wet && (6.0..10.0).contains(&h), sardana: !wet && ((day == 0 && (11.0..13.5).contains(&h)) || (day == 6 && (18.0..20.0).contains(&h))), shops, people: people.min(1.5), cars, tables: if wet || !open { 0 } else if party { 10 } else if (13.0..16.0).contains(&h) || h >= 19.0 { if free { 8 } else { 6 } } else if (6.0..10.0).contains(&h) { 1 } else { 2 }, free }
 }
 
 #[cfg(test)]
@@ -59,7 +84,9 @@ mod tests {
     #[test] fn the_calendar_holds() {
         assert_eq!(days(1970, 1, 1), 0); assert_eq!(date(days(2028, 2, 29)), (2028, 2, 29)); assert_eq!(weekday(days(2026, 12, 29)), 2);
         for (d, h) in [(days(2026, 3, 29), 12.0), (days(2026, 10, 25), 12.0), (days(2026, 7, 1), 9.5), (days(2026, 1, 1), 9.5)] { let c = Clock { t: at(d, h) }; assert_eq!((c.today(), c.hour()), (d, h)); }
-        let c = Clock { t: at(days(2026, 12, 26), 1.0) }; assert_eq!((c.weekday(), c.today() - c.service()), (5, 1)); assert!(week(&c, false).party);
+        let c = Clock { t: at(days(2026, 12, 19), 1.0) }; assert_eq!((c.weekday(), c.today() - c.service()), (5, 1)); assert!(week(&c, false).party && !week(&Clock { t: at(days(2026, 12, 26), 1.0) }, false).party);
+        assert_eq!(date(easter(2027)), (2027, 3, 28)); assert_eq!((feast(days(2026, 4, 3)).0, lived(days(2026, 12, 8)), feast(days(2027, 5, 17)).1), ("Good Friday", 0, true));
+        let cars = |m, d, h| week(&Clock { t: at(days(2026, m, d), h) }, false).cars; assert!(cars(11, 3, 28.0 - 24.0 + 0.5) < 0.12 && cars(11, 3, 8.2) > 1.0 && cars(11, 8, 8.2) < 0.3 && cars(12, 8, 8.2) < 0.3 && cars(8, 12, 8.2) < 0.75);
         let c = Clock { t: at(days(2026, 6, 21), 14.0) }; assert!(c.sun().1 > 70.0 && (c.sunset() - 21.47).abs() < 0.1);
     }
 }

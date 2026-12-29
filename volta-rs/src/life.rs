@@ -11,15 +11,20 @@ pub struct Car { pub kind: usize, e: u32, way: f32, s: f32, lane: f32, pub v: f3
 impl Car { pub fn deep(&self) -> bool { self.low.is_some_and(|l| l.1 > 0.6) } }
 /// Something on the road that is not of this traffic: where, its heading, half its length.
 pub type Other = (f32, f32, f32, f32);
-pub struct Life { pub cars: Vec<Car>, seed: i32, pub wish: usize }
+pub struct Life { pub cars: Vec<Car>, seed: i32, pub wish: usize, mix: [f32; 11] }
 
 impl Life {
-    pub fn new() -> Life { Life { cars: Vec::new(), seed: 1, wish: 90 } }
+    pub fn new() -> Life { Life { cars: Vec::new(), seed: 1, wish: 90, mix: [1.0; 11] } }
     fn r(&mut self) -> f32 { self.seed = self.seed.wrapping_add(1); hash(self.seed, 77) }
+    /// How many are about at this hour, and who: vans deliver on working mornings, taxis own the night, cyclists go to work and stay in when it rains.
+    pub fn suit(&mut self, w: &crate::clock::Week, wet: bool) {
+        self.wish = (105.0 * w.cars) as usize; let h = w.h; let on = |a: f32, b: f32| (a..b).contains(&h); let night = !on(6.0, 22.0); let work = !w.free; let van = if work && on(6.5, 14.0) { 1.9 } else if work && on(14.0, 19.0) { 1.0 } else { 0.12 }; let rush = work && (on(7.3, 9.6) || on(17.0, 20.0)); let taxi = if night { 2.6 } else if work { 1.0 } else { 1.2 }; let bike = if wet { 0.25 } else if night { 0.35 } else if rush { 1.7 } else { 1.0 }; let moto = if wet { 0.5 } else if rush { 1.5 } else if night { 0.7 } else { 1.0 };
+        for (k, m) in KINDS.iter().zip(&mut self.mix) { *m = match k.id { "taxi_bcn" => taxi, "moto_scooter" => moto, "cyclist" => bike, i if i.contains("van") => van, _ => 1.0 }; }
+    }
     /// Moves everybody on by dt. (x, z): the middle of what is looked at.
     pub fn update(&mut self, dt: f32, t: f64, st: &Streets, x: f32, z: f32, others: &[Other]) {
         let n = st.net.clone();
-        self.cars.retain(|c| (c.x - x).hypot(c.z - z) < 430.0 && c.wait < 60.0);
+        self.cars.retain(|c| (c.x - x).hypot(c.z - z) < 430.0 && c.wait < 60.0); if self.cars.len() > self.wish + 4 { if let Some(k) = self.cars.iter().position(|c| (c.x - x).hypot(c.z - z) > 260.0) { self.cars.swap_remove(k); } }
         let first = self.cars.is_empty(); for _ in 0..if first { 400 } else { 3 } { if self.cars.len() < self.wish { self.bring_car(&n, &st.low, x, z, if first { 25.0 } else { 190.0 }); } }
         // who drives where: the queue on every side of every street
         let mut rows: HashMap<(u32, bool, i32), Vec<(f32, f32, f32)>> = HashMap::new(); for c in &self.cars { rows.entry((c.e, c.way > 0.0, (c.lane * 2.0) as i32)).or_default().push((c.s, c.v, KINDS[c.kind].len)); }
@@ -48,7 +53,7 @@ impl Life {
     }
     fn bring_car(&mut self, n: &Net, low: &crate::below::Below, x: f32, z: f32, from: f32) {
         let (a, d) = (self.r() * 6.283, from + self.r() * (390.0 - from)); let max = if self.r() < 0.75 { 5 } else { 6 }; let (px, pz) = (x + a.cos() * d, z + a.sin() * d); let down = self.r() < if low.under() { 0.75 } else { 0.3 }; let Some(q) = low.edge(px, pz, 40.0).filter(|_| down).or_else(|| n.nearest(px, pz, 40.0, max).map(|q| (q.e, q.s))) else { return }; let e = q.0 as usize; if n.w[e] < 4.0 || n.len[e] < 8.0 { return; }
-        let mut pick = self.r() * KINDS.iter().map(|k| k.share).sum::<f32>(); let kind = KINDS.iter().position(|k| { pick -= k.share; pick <= 0.0 }).unwrap_or(0); if KINDS[kind].len > 6.0 && n.w[e] < 8.0 || KINDS[kind].id == "cyclist" && (n.rank[e] == 0 || low.on(q.0, q.1).is_some_and(|l| l.1 > 0.6)) { return; } let way = if n.one[e] || self.r() < 0.5 { 1.0 } else { -1.0 }; let ln = lane(n, q.0, way, &KINDS[kind], self.r()); let p = spot(n, q.0, q.1, way, ln); if (p[0] - x).hypot(p[1] - z) < 14.0 || self.cars.iter().any(|c| (c.x - p[0]).hypot(c.z - p[1]) < 9.0 + KINDS[kind].len / 2.0) { return; }
+        let share = |k: usize| KINDS[k].share * self.mix[k]; let all: f32 = (0..KINDS.len()).map(share).sum(); let mut pick = hash(self.seed.wrapping_add(1), 77) * all; let kind = (0..KINDS.len()).position(|k| { pick -= share(k); pick <= 0.0 }).unwrap_or(0); self.seed = self.seed.wrapping_add(1); if KINDS[kind].len > 6.0 && n.w[e] < 8.0 || KINDS[kind].id == "cyclist" && (n.rank[e] == 0 || low.on(q.0, q.1).is_some_and(|l| l.1 > 0.6)) { return; } let way = if n.one[e] || self.r() < 0.5 { 1.0 } else { -1.0 }; let ln = lane(n, q.0, way, &KINDS[kind], self.r()); let p = spot(n, q.0, q.1, way, ln); if (p[0] - x).hypot(p[1] - z) < 14.0 || self.cars.iter().any(|c| (c.x - p[0]).hypot(c.z - p[1]) < 9.0 + KINDS[kind].len / 2.0) { return; }
         let col = if KINDS[kind].white { 0xf1f1ee } else { crate::cell::BODY[(self.r() * 20.0) as usize % 20] }; let temper = 0.8 + self.r() * 0.3; self.cars.push(Car { kind, e: q.0, way, s: q.1, lane: ln, v: 4.0, x: p[0], z: p[1], yaw: p[2].atan2(-p[3]), tint: rgba(hex(col), 0.0), next: None, roll: 0.0, wait: 0.0, temper, push: [0.0; 3], shoved: 0.0, stun: 0.0, low: low.on(q.0, q.1) });
     }
 }

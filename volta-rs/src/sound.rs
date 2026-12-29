@@ -37,6 +37,10 @@ impl Sound {
     }
     pub fn bed(&self, b: Bed, v: f32) { self.to[b as usize].store(if v.is_finite() { v.clamp(0.0, 1.5) } else { 0.0 }.to_bits(), Relaxed); }
     pub fn play(&self, name: &str, v: f32) { if self.level < 0.01 { return; } if let Some(s) = self.shots.get(name) { let _ = self.h.play_raw(rodio::buffer::SamplesBuffer::new(1, RATE, s.clone()).amplify(v * self.level)); } }
+    /// One note. kind: 0 a reed, as in a cobla; 1 a fiddle; 2 a great bell; 3 a rocket far up.
+    pub fn tone(&self, kind: u8, f: f32, v: f32) {
+        if self.level < 0.01 { return; } let secs = [0.55, 0.75, 3.4, 1.3][kind as usize % 4]; let sin = |f: f32, t: f32| (t * f * std::f32::consts::TAU).sin(); let mut seed = 99u32; let mut low = 0.0; let s: Vec<f32> = (0..(secs * RATE as f32) as usize).map(|i| { let t = i as f32 / RATE as f32; let end = ((secs - t) * 14.0).min(1.0); match kind { 0 => { let g = f * (1.0 + 0.004 * sin(5.5, t)); (1..9).map(|k| sin(g * k as f32, t) * [0.5, 0.7, 1.0, 0.8, 0.5, 0.35, 0.2, 0.12][k - 1]).sum::<f32>() * 0.10 * (t * 40.0).min(1.0) * end } 1 => { let ph = f * t + 0.012 * f / 5.8 * sin(5.8, t) * (t * 4.0).min(1.0); (1..8).map(|k| (ph * k as f32 * std::f32::consts::TAU).sin() / k as f32).sum::<f32>() * 0.17 * (t * 14.0).min(1.0) * end } 2 => [(0.5, 0.5, 0.9), (1.0, 1.0, 1.1), (1.19, 0.7, 1.4), (1.5, 0.4, 1.8), (2.0, 0.6, 2.2), (2.74, 0.3, 3.5)].iter().map(|(m, a, d)| sin(f * m, t) * a * (-t * d).exp()).sum::<f32>() * 0.22 * end, _ => { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; low += (seed as f32 / u32::MAX as f32 * 2.0 - 1.0 - low) * 0.06; (low * 3.0 + sin(f * (1.0 - t * 0.3), t) * 0.5) * (-t * 5.0).exp() } } }).collect(); let _ = self.h.play_raw(rodio::buffer::SamplesBuffer::new(1, RATE, s).amplify(v * self.level));
+    }
     fn file(&self, f: &str) -> Option<Decoder<BufReader<File>>> { Decoder::new(BufReader::new(File::open(format!("{}/{f}", self.dir)).ok()?)).ok() }
     /// The music that should play now, or none; the last one fades out under it.
     pub fn music(&mut self, f: Option<&str>, v: f32) {

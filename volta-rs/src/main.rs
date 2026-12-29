@@ -9,6 +9,7 @@ mod clock;
 mod folk;
 mod game;
 mod hud;
+mod lang;
 mod life;
 mod models;
 mod pack;
@@ -18,6 +19,7 @@ mod sound;
 mod town;
 mod transit;
 mod under;
+mod voices;
 mod world;
 
 use game::Game;
@@ -32,6 +34,7 @@ const HELP: &str = "volta-rs [options]
   --time T          HH:MM, or morning, noon, golden or night (default: the hour it is in Barcelona)
   --day D           monday to sunday, or YYYY-MM-DD    --rain  --dry  the weather
   --view 0|1        own eyes or from behind            --mute  no sound   --fresh  without the saved progress
+  --lang ca|es|en   the language (default: Catalan, or what was chosen last; I changes it in the game)
   --light L         off, low or high: light that is traced (default: what suits the graphics card)
   --norays          trace in the picture alone, as on a card that cannot cast rays
   --novsync         as many frames as the graphics card can make
@@ -107,6 +110,7 @@ fn run() -> Result<(), String> {
     let mut game = Game::load(&dir, &format!("{root}/assets"))?;
     if let Some(n) = val("--start").and_then(|n| n.parse::<usize>().ok()) { game.start(n); }
     if let Some(a) = val("--at") { let n: Vec<f32> = a.split(',').filter_map(|v| v.parse().ok()).collect(); if n.len() < 2 { return Err("--at wants X,Z,YAW".into()); } game.go_to(n[0], n[1], n.get(2).copied().unwrap_or(0.0).to_radians()); }
+    if let Some(l) = val("--lang") { if !lang::choose(&l) { return Err(format!("no such language: {l}. There are ca, es and en")); } game.tongue = true; }
     let mut day = game.clock.today(); if let Some(d) = val("--day") { let n: Vec<i64> = d.split('-').filter_map(|v| v.parse().ok()).collect(); if n.len() == 3 { day = clock::days(n[0], n[1], n[2]); } else { let k = clock::DAYS.iter().position(|q| q.eq_ignore_ascii_case(&d)).ok_or(format!("no such day: {d}"))? as i64; while clock::weekday(day) != k { day += 1; } } let h = game.clock.hour(); game.set_time(clock::at(day, h)); }
     if let Some(t) = val("--time") { let h = match t.as_str() { "morning" => 9.5, "noon" => 13.0, "golden" => { game.clock.sunset() - 0.75 } "night" => 22.0, t => t.split_once(':').and_then(|(h, m)| Some(h.parse::<f32>().ok()? + m.parse::<f32>().ok()? / 60.0)).ok_or(format!("no such time: {t}"))? }; game.set_time(clock::at(day, h)); }
     if has("--rain") || has("--dry") { game.sky = Some(has("--rain")); game.rain = has("--rain") as i32 as f32; game.snap_light(); }
@@ -121,6 +125,7 @@ fn run() -> Result<(), String> {
         let a = game.open(&instance, None, size)?; println!("{} ({:?}), {}x{}", a.get_info().name, a.get_info().backend, size[0], size[1]); game.wait_for_city(); if has("--map") { game.press(KeyCode::KeyM); }
         if let Some(d) = val("--do") { game.perform(&d)?; } if let Some(s) = bench { game.bench(s)?; }
         if let Some(f) = val("--shot") { game.shot(&f, secs("--after")?.unwrap_or(0.0), val("--fly").and_then(|s| { let n: Vec<f32> = s.split(',').filter_map(|v| v.parse().ok()).collect(); (n.len() == 5).then(|| [n[0], n[1], n[2], n[3], n[4]]) }))?; }
+        let m = lang::missed(); if !m.is_empty() { println!("not translated: {}", m.join(" | ")); }
         return Ok(());
     }
     let mut app = App { game, screen: None, instance, vsync: !has("--novsync"), pace: None, size, prev: Instant::now(), drag: false, grab: false, again: false, mouse: [0.0; 2], error: None, demo: secs("--demo")?, times: Vec::new() };

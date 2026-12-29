@@ -24,10 +24,14 @@ Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` o
 | Z | off the bike and on again |
 | F | follow the person nearest to you, or leave them; Space skips to the end of what they are doing |
 | Tab | the pigeon |
-| J | journal: missions, errands, interviews, what is on in town, the film |
+| J | journal: activities, what is on in town, missions, errands, interviews, the feasts of the year, the film |
+| P | camera: wheel to zoom, click to take the picture |
+| 8 | on foot: throw crumbs to the pigeons |
+| I | language: Catalan, Spanish, English |
 | Mouse, Q | look round: click once and the mouse turns the camera, Esc frees it |
 | Wheel, V | nearer or further, own eyes |
 | T, `,` and `.`, G | later in the day, an hour back or on, the next day |
+| U | back to the real time in Barcelona |
 | K, O, X | rain, sound, another piece on the car radio (at the wheel) |
 | L | traced light: off, low, high |
 | M | map: click marks a place and the way there, right click takes you there, the wheel zooms, 1 to 8 hide and show signs |
@@ -41,7 +45,21 @@ Progress is kept in `~/.local/share/volta/save.json` (or under `$XDG_DATA_HOME`)
 
 The top right corner shows the day of the week, the date and the hour in Barcelona. Both decide what goes on: shops and offices open and close, metro, trains and buses keep the timetable of that day, and there are gatherings at their own days and hours (sardanes, a party in the squares, guided tours, musicians, runners). The journal lists what is on now.
 
+No metro, train or bus is there for show: each is a run of the companies' own timetables (TMB, FGC and AMB; [docs/TIMETABLE.md](../docs/TIMETABLE.md)) on that day, placed by the clock. The sign over a bus near by gives its line, where it goes and when it is due at the next stop; aboard, the list shows the stops to come. The clock starts at the real time in Barcelona and U returns to it. Days outside the timetables take the same weekday of their last whole week. Delays of the real day are not known.
+
 Everybody has a name, an age, a job and a plan for the day, made from the day of the week and the weather. They go from one place to the next on foot, by metro (with a change if need be) or by bus, down the real stairs and aboard the vehicle that the timetable sends. Follow somebody with F and they stay until you let go, through doors and tunnels too. Of those nobody follows, the ones far away are forgotten, and new people are made where you are.
+
+## Feasts, friends and things to do
+
+`src/folk.rs` (`events`) says what is on. Every week: castellers at Plaça de Sant Jaume, sardanes at the Cathedral, petanca, skaters, swing, a wedding, a birthday, friends out at night, and Canaletes when Barça wins (the matches are invented). By the calendar: Reis, Sant Jordi, Sant Joan, the Festa Major de Gràcia, the Mercè, Santa Llúcia and New Year's Eve. Friends stand talking in squares and promenades, and fill the terraces at the hours people eat.
+
+`src/play.rs` holds what the player can do: climb a castell, dance a sardana, play petanca, keep a ball up, play the violin for the street, eat the twelve grapes, make a round of tapas, get people to dance, feed pigeons, and photograph twelve things for the album. Pictures are kept in `~/.local/share/volta/photos`. The tunes are this game's own.
+
+Traffic and people on foot follow the hour, with a curve each for working days, Saturdays, and Sundays and public holidays; August, Christmas and rain change them. The curves are in `src/clock.rs`. They are estimates, not counts.
+
+## Languages
+
+Catalan by default, Spanish and English with I or `--lang ca|es|en`. The code is written in English, and `data/words.tsv` has one line for each text: English, Catalan, Spanish, separated by tabs. What people say in the street is in `src/voices.rs`. A `--do` run prints the texts it met without a translation. The job interviews (`talks.json`, about a million characters) are still in English.
 
 ## What is here, and what is not
 

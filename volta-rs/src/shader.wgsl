@@ -47,7 +47,7 @@ fn sky(d: vec3<f32>, clouds: bool) -> vec3<f32> {
   let y = clamp(d.y, 0., 1.); var c = mix(g.hor.rgb, g.zen.rgb, 1. - pow(1. - y, 3.2)); let s = max(dot(d, g.sun.xyz), 0.);
   c += g.glow.rgb * (pow(s, 6.) * .22 + pow(s, 60.) * .35) * (1. - g.m.y * .7);
   if (clouds) { if (d.y > .015) { let p = d.xz / (d.y + .12) * 1.1 + g.m.x * .0022; let f = fbm(p * 1.6 + fbm(p * 3.) * .5); let k = smoothstep(g.n.y, g.n.y + .3, f) * smoothstep(.015, .16, d.y); let lit = mix(g.hor.rgb * .85, g.sunc.rgb * .12 + g.hor.rgb * .55, clamp(1.35 - f, 0., 1.)); c = mix(c, lit, k * .85); }
-    c += g.sunc.rgb * smoothstep(.99985, .99995, s) * 6.; if (g.m.y > .5 && d.y > 0.) { let q = floor(d * 260.); let st = h21(q.xy + q.z * 7.); c += vec3(.55) * step(.9988, st) * smoothstep(0., .3, d.y) * g.m.y; } }
+    c += g.sunc.rgb * smoothstep(.99985, .99995, s) * 6.; if (g.m.y > .5 && d.y > 0.) { let p = d * 170.; let q = floor(p); let st = h21(q.xy + q.z * 7.); if (st > .994) { let u = (st - .994) / .006; let at = q + .3 + .4 * vec3(h21(q.yz + 3.), h21(q.zx + 5.), h21(q.xy + 9.)); c += mix(vec3(.75, .85, 1.), vec3(1., .9, .75), fract(u * 7.)) * (.25 + .9 * u * u) * smoothstep(.17, .03, length(p - at)) * smoothstep(0., .3, d.y) * g.m.y; } } }
   return c;
 }
 /// Light to screen: straight up to the middle, then a soft shoulder that also lets very bright colours fade to white.
@@ -101,6 +101,7 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
     case 22u: { let q = vec2(p.x + p.y, r.y + g.cam.y); s.c *= .93 + .1 * vnoise(q * 3.); if (abs(n.y) > .7) { let f = fade(w2, .25); let t = p / .4; let j = max(abs(fract(t.x) - .5), abs(fract(t.y) - .5)); s.c *= (1. - .2 * smoothstep(.47, .485, j) * f) * (.94 + .1 * vnoise(p * 1.3)); s.gloss = .3; } }
     case 23u: { let q = vec2((p.x * n.z - p.y * n.x) / max(length(n.xz), .05), r.y + g.cam.y) / vec2(.3, .15); let b = vec2(q.x + .5 * (floor(q.y) % 2.), q.y); let f = abs(fract(b) - .5); let k = fade(w2, .15); s.c *= (1. + (h21(floor(b)) - .5) * .14 * k) * (1. - .3 * max(step(.475, f.x), step(.45, f.y)) * k); s.gloss = .5; }
     case 24u: { s.glow = base * .55; }
+    case 25u: { s.c = vec3(0.); s.glow = base * 1.5 / max(g.m.w, .1); } // fire: the same to the eye by day and by night
     default: {}
   }
   if (g.air.y > .01 && n.y > .7 && (mat == 13u || mat == 14u || mat == 21u || mat == 1u)) { let pud = smoothstep(.56, .68, vnoise(p * .31) * .7 + vnoise(p * 1.7) * .3); let k = g.air.y; s.c *= 1. - .5 * k; s.gloss = max(s.gloss, k * mix(.3, .97, pud * step(12.5, f32(mat)))); s.n = normalize(mix(s.n, vec3(0., 1., 0.), pud * k)); }
@@ -161,7 +162,7 @@ fn front_(uv: vec2<f32>, size: vec2<f32>, col: vec3<f32>, par: u32, fl: u32, r: 
   if ((fl & 128u) > 0u || bays < .5) { s.c = mix(c, vec3(.40, .33, .26), .25); return s; }
   let gf = select(0., 4., size.y > 7.); let u = uv.x / size.x * bays; let bay = floor(u); let bw = size.x / bays; var x = (fract(u) - .5) * bw; let aa = max(px * .6, .008);
   if (mat == 4u) { // glass from pavement to roof
-    let fh = max(size.y - gf, 3.) / max(st, 1.); let v = (uv.y - gf) / fh; let y = fract(v); let id = vec2(bay * 2. + step(0., x), floor(v)); let line = max(smoothstep(.93 - aa / fh, .95, y), smoothstep(.04 + aa, .03, min(abs(x), bw * .5 - abs(x)))); s.c = mix(col * .12 + vec3(.015, .02, .025), col * .55, line * see); s.gloss = mix(.95, .2, line); s.glow = vec3(1., .82, .55) * step(.62, h21(id + seed)) * night * .26 * (1. - line); return s; }
+    let fh = max(size.y - gf, 3.) / max(st, 1.); let v = (uv.y - gf) / fh; let y = fract(v); let id = vec2(bay * 2. + step(0., x), floor(v)); let line = max(smoothstep(.93 - aa / fh, .95, y), smoothstep(.04 + aa, .03, min(abs(x), bw * .5 - abs(x)))); s.c = mix(col * .12 + vec3(.015, .02, .025), col * .55, line * see); s.gloss = mix(.95, .2, line); s.glow = vec3(1., .82, .55) * step(.80, h21(id + seed)) * night * mix(.12, .30, h21(id * 1.3 + seed)) * (1. - line); return s; }
   if (uv.y < gf && street) { // the ground floor
     let shop = (fl & 32u) > 0u; let door = bay == floor(h0 * bays); var y = uv.y; let hx = select(bw * .5 - .28, min(bw * .5 - .28, .95), door); let half = vec2(hx, select(1.55, 1.75, shop)); let vault = !shop && h2 < .45 || door && h2 < .7; let lone = !shop && !door && h21(vec2(seed + bay, 11.)) < .72; let b0 = gap(vec2(x, y - 1.6), half, vault); let hole = smoothstep(aa, -aa, b0); let k = sink(vec2(x, y - 1.6), half, vault, select(select(.22, .42, door), 0., lone) * deepish); if (!lone) { x = k.q.x; y = k.q.y + 1.6; } let b = gap(vec2(x, y - 1.6), half, vault); let stone = mix(c, vec3(.38, .345, .29) * (.6 + .5 * dot(c / max(col, vec3(.02)), vec3(.333))), .55 * step(h1, .7)); let trim = smoothstep(.2 + aa, .2 - aa, b0) * step(.0, b0) * see; s.c = stone * (1. + .14 * trim); if (trim > .3 && b0 > .15 && !lone) { s.n = normalize(wn + along * sign(x) * .5 * step(abs(uv.y - 1.6), half.y)); }
     let kind = h21(vec2(seed + bay * 3., 7.)); let shut = kind > .04 + g.air.z * .96; let sc = vec3(.02, .02, .022);
@@ -220,11 +221,17 @@ struct BO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @locatio
   else { let a = f32(f) * 1.5707963; let along = f % 2u == 0u; n = vec3(sin(a), 0., cos(a)); let w = select(h.z, h.x, along); let d = select(h.x, h.z, along); p = n * d + vec3(n.z, 0., -n.x) * c.x * w + vec3(0., c.y * (h.y + 6.) - 6., 0.); o.uv = vec2(c.x * w, p.y); }
   o.r = turn(p, i.yaw) + (i.at - g.cam.xyz); o.p = g.vp * vec4(o.r, 1.); o.n = turn(n, i.yaw); o.kind = vec2(floor(i.kind), fract(i.kind)); return o;
 }
+/// Lit windows of a house far away: how much light, and how warm. Further off fewer and larger ones stand for all, so that single lights remain and never a glowing wall.
+fn lights(uv: vec2<f32>, px: f32, h: f32) -> vec2<f32> {
+  let far = log2(max(px / 1.1, 1.)); let l = floor(far); let home = mix(.10, .40, fract(h * 41.)); var o = vec2(0.);
+  for (var i = 0; i < 2; i++) { let k = l + f32(i); let size = exp2(k); let q = uv / (vec2(2.9, 3.1) * size); let f = abs(fract(q) - .5); let id = floor(q) + h * 99. + k * 17.; let on = step(f.x, .21) * step(f.y, .33) * step(1., uv.y / 3.1) * step(h21(id), home * pow(.72, k)); let w = select(1. - fract(far), fract(far), i == 1) * pow(.86, k); o += vec2(on * w * mix(.45, 1.1, h21(id + 7.)), on * w * h21(id + 3.)); }
+  return o;
+}
 @fragment fn fs_box(i: BO) -> @location(0) vec4<f32> {
   let n = normalize(i.n); let px = length(vec2(length(dpdx(i.uv)), length(dpdy(i.uv)))); var s: S; s.n = n; s.ao = 1.; let h = i.kind.y; let k = i.kind.x;
   if (n.y > .5) { s.c = select(mix(vec3(.31, .145, .085), vec3(.37, .35, .32), step(.6, fract(h * 7.3))), vec3(.32, .33, .34), k == 3. || k == 5.) * (.8 + .4 * fract(h * 31.)); return light(s, i.r, n, i.p); }
   let pal = array<vec3<f32>, 5>(vec3(.62, .52, .36), vec3(.52, .43, .30), vec3(.42, .22, .13), vec3(.60, .55, .46), vec3(.48, .37, .24)); var c = pal[u32(h * 97.) % 5u] * (.8 + .3 * fract(h * 53.)); if (k == 4.) { c = vec3(.10, .14, .17); s.gloss = .8; } if (k == 5.) { c = vec3(.42, .43, .43); }
-  let q = i.uv / vec2(2.9, 3.1); let f = abs(fract(q) - .5); let win = step(f.x, .21) * step(f.y, .33) * step(1., q.y) * step(k, 4.5); let v = clamp(1.7 - px / 1.3, 0., 1.); s.c = mix(c, vec3(.05, .055, .06), mix(.24, win, v)); s.glow = vec3(1., .7, .38) * mix(.09, win * step(.6, h21(floor(q) + h * 99.)), v) * g.m.y * .8; return light(s, i.r, n, i.p);
+  let q = i.uv / vec2(2.9, 3.1); let f = abs(fract(q) - .5); let win = step(f.x, .21) * step(f.y, .33) * step(1., q.y) * step(k, 4.5); let v = clamp(1.7 - px / 1.3, 0., 1.); s.c = mix(c, vec3(.05, .055, .06), mix(.24, win, v)); if (g.m.y > .01 && k < 4.5) { let w = lights(i.uv, px, h); s.glow = (mix(vec3(1., .62, .30), vec3(1., .86, .66), clamp(w.y / max(w.x, .001), 0., 1.)) * w.x + vec3(1., .66, .36) * .006) * g.m.y * .8; } s.glow += s.c * vec3(1., .60, .28) * .22 * exp(-max(i.uv.y, 0.) / 5.) * g.m.y; return light(s, i.r, n, i.p);
 }
 
 // ---------- shadows: what throws them, seen from the sun
