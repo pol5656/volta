@@ -12,6 +12,8 @@ cd volta-rs && cargo run --release
 
 `cargo run --release -- --help` lists the options: where and at what hour to start, `--novsync`, and the checks below.
 
+You need [Node](https://nodejs.org) 22 or later and [Rust](https://rustup.rs). `npm ci` must come first: without it the second step stops at `Cannot find module 'sharp'`. On Windows, Rust also asks for the Visual Studio C++ build tools, and the last line is two commands in the old command prompt: `cd volta-rs`, then `cargo run --release`.
+
 Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` on Fedora, `libasound2-dev` on Debian and Ubuntu).
 
 | Key | |
@@ -53,7 +55,7 @@ Everybody has a name, an age, a job and a plan for the day, made from the day of
 
 `src/folk.rs` (`events`) says what is on. Every week: castellers at Plaça de Sant Jaume, sardanes at the Cathedral, petanca, skaters, swing, a wedding, a birthday, friends out at night, and Canaletes when Barça wins (the matches are invented). By the calendar: Reis, Sant Jordi, Sant Joan, the Festa Major de Gràcia, the Mercè, Santa Llúcia and New Year's Eve. Friends stand talking in squares and promenades, and fill the terraces at the hours people eat.
 
-`src/play.rs` holds what the player can do: climb a castell, dance a sardana, play petanca, keep a ball up, play the violin for the street, eat the twelve grapes, make a round of tapas, get people to dance, feed pigeons, and photograph twelve things for the album. Pictures are kept in `~/.local/share/volta/photos`. The tunes are this game's own.
+`src/play.rs` holds what the player can do: climb a castell, dance a sardana, play petanca, keep a ball up, play the violin for the street, eat the twelve grapes, make a round of tapas, get people to dance, feed pigeons, and photograph twelve things for the album. Pictures are kept in `~/.local/share/volta/photos` (`%LOCALAPPDATA%\volta\photos` on Windows). The tunes are this game's own.
 
 Traffic and people on foot follow the hour, with a curve each for working days, Saturdays, and Sundays and public holidays; August, Christmas and rain change them. The curves are in `src/clock.rs`. They are estimates, not counts.
 
