@@ -1,0 +1,112 @@
+// Volta on wgpu: the same city and the same ride as the browser game, without the browser.
+// Cells are built on other threads and sent to the graphics card once; a frame only decides what is near enough to draw.
+mod bike;
+mod cell;
+mod game;
+mod hud;
+mod life;
+mod models;
+mod pack;
+mod rays;
+mod render;
+mod town;
+mod world;
+
+use game::Game;
+use std::sync::Arc;
+use std::time::Instant;
+use winit::{application::ApplicationHandler, event::*, event_loop::ActiveEventLoop, keyboard::{KeyCode, PhysicalKey}, window::{Fullscreen, Window, WindowAttributes}};
+
+const HELP: &str = "volta-rs [options]
+  --data DIR        the game's data (default: public/data of this repository)
+  --size 1600x900   size of the window or picture
+  --at X,Z,YAW      where to start (yaw in degrees)   --start N  one of the starts of the game
+  --time T          morning, noon, golden or night     --view 0|1  own eyes or from behind
+  --light L         off, low or high: light that is traced (default: what suits the graphics card)
+  --norays          trace in the picture alone, as on a card that cannot cast rays
+  --novsync         as many frames as the graphics card can make
+  --shot FILE.png   draw one picture without a window; --map with the map open, --after SECONDS of riding,
+                    --fly X,Y,Z,YAW,PITCH from there (Y over the ground, degrees)
+  --bench SECONDS   ride without a window and report the time a frame takes
+  --demo SECONDS    ride by itself in the window, then close and report the frames
+  --sim SECONDS     ride without drawing and report where the bike went";
+
+struct Screen { window: Arc<Window>, surface: wgpu::Surface<'static>, config: wgpu::SurfaceConfiguration }
+struct App { game: Game, screen: Option<Screen>, instance: wgpu::Instance, vsync: bool, pace: Option<std::time::Duration>, size: [u32; 2], prev: Instant, drag: bool, mouse: [f64; 2], error: Option<String>, demo: Option<f32>, times: Vec<f32> }
+
+impl App {
+    fn open(&mut self, el: &ActiveEventLoop) -> Result<(), String> {
+        let window = Arc::new(el.create_window(WindowAttributes::default().with_title("Volta").with_inner_size(winit::dpi::LogicalSize::new(self.size[0], self.size[1]))).map_err(|e| e.to_string())?);
+        let surface = self.instance.create_surface(window.clone()).map_err(|e| e.to_string())?;
+        let s = window.inner_size(); let size = [s.width.max(1), s.height.max(1)];
+        let adapter = self.game.open(&self.instance, Some(&surface), size)?; let gpu = self.game.gpu.as_ref().unwrap();
+        // Showing the newest whole picture, no faster than the screen, keeps a frame that is a little late from costing two turns of the screen.
+        let pace = window.current_monitor().or_else(|| window.available_monitors().next()).and_then(|m| m.refresh_rate_millihertz()).filter(|_| self.vsync && surface.get_capabilities(&adapter).present_modes.contains(&wgpu::PresentMode::Mailbox)).map(|r| std::time::Duration::from_secs_f64(1000.0 / r.max(24000) as f64)); self.pace = pace;
+        let config = wgpu::SurfaceConfiguration { usage: wgpu::TextureUsages::RENDER_ATTACHMENT, format: gpu.format(), width: size[0], height: size[1], present_mode: if self.vsync && pace.is_some() { wgpu::PresentMode::Mailbox } else if self.vsync { wgpu::PresentMode::AutoVsync } else { wgpu::PresentMode::AutoNoVsync }, desired_maximum_frame_latency: 2, alpha_mode: surface.get_capabilities(&adapter).alpha_modes[0], view_formats: vec![] };
+        surface.configure(&gpu.device, &config); println!("{} ({:?})", adapter.get_info().name, adapter.get_info().backend);
+        self.screen = Some(Screen { window, surface, config }); self.prev = Instant::now(); Ok(())
+    }
+    fn frame(&mut self) {
+        let Some(s) = &mut self.screen else { return }; if let Some(p) = self.pace { let left = p.saturating_sub(self.prev.elapsed()); if !left.is_zero() { std::thread::sleep(left); } } let now = Instant::now(); let dt = (now - self.prev).as_secs_f32(); self.prev = now; if self.demo.is_some() { self.game.steer_itself(); self.times.push(dt * 1000.0); } self.game.tick(dt);
+        let t1 = now.elapsed(); let gpu = self.game.gpu.as_ref().unwrap();
+        let got = s.surface.get_current_texture(); let t2 = now.elapsed();
+        match got {
+            Ok(t) => { let v = t.texture.create_view(&Default::default()); self.game.draw(&v); if self.pace.is_none() && self.vsync { s.window.pre_present_notify(); } t.present(); }
+            Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => s.surface.configure(&gpu.device, &s.config),
+            Err(wgpu::SurfaceError::Timeout) => {}
+            Err(e) => eprintln!("frame: {e}"),
+        }
+        if self.demo.is_some() && self.times.len() > 20 && now.elapsed().as_millis() > 25 { println!("slow frame {}: city {:.0} ms, waiting for the screen {:.0} ms, drawing {:.0} ms", self.times.len(), t1.as_secs_f32() * 1e3, (t2 - t1).as_secs_f32() * 1e3, (now.elapsed() - t2).as_secs_f32() * 1e3); }
+        s.window.request_redraw();
+    }
+}
+impl ApplicationHandler for App {
+    fn resumed(&mut self, el: &ActiveEventLoop) { if self.screen.is_none() { if let Err(e) = self.open(el) { self.error = Some(e); el.exit(); } } }
+    fn window_event(&mut self, el: &ActiveEventLoop, _: winit::window::WindowId, e: WindowEvent) {
+        let g = &mut self.game;
+        match e {
+            WindowEvent::CloseRequested => el.exit(),
+            WindowEvent::Resized(n) => if let (Some(s), Some(gpu)) = (&mut self.screen, &mut g.gpu) { if n.width > 0 && n.height > 0 { (s.config.width, s.config.height) = (n.width, n.height); s.surface.configure(&gpu.device, &s.config); gpu.resize([n.width, n.height]); } },
+            WindowEvent::Focused(false) => { g.keys.clear(); self.drag = false; }
+            WindowEvent::KeyboardInput { event, is_synthetic: false, .. } => if let PhysicalKey::Code(c) = event.physical_key {
+                if event.state == ElementState::Released { g.keys.remove(&c); return; }
+                g.keys.insert(c); if event.repeat { return; }
+                match c { KeyCode::Escape if !g.close() => el.exit(), KeyCode::F11 => if let Some(s) = &self.screen { s.window.set_fullscreen(if s.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }); }, _ => g.press(c) }
+            },
+            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => { self.drag = state == ElementState::Pressed; if self.drag { g.click(); } else { g.travel(self.mouse[0] as f32, self.mouse[1] as f32); } }
+            WindowEvent::MouseWheel { delta, .. } => g.wheel(match delta { MouseScrollDelta::LineDelta(_, y) => y, MouseScrollDelta::PixelDelta(p) => p.y as f32 / 60.0 }),
+            WindowEvent::CursorMoved { position: p, .. } => { if self.drag { g.drag((p.x - self.mouse[0]) as f32, (p.y - self.mouse[1]) as f32); } g.held = self.drag; self.mouse = [p.x, p.y]; }
+            WindowEvent::RedrawRequested => { self.frame(); if self.demo.is_some_and(|s| self.times.iter().sum::<f32>() > s * 1000.0) { el.exit(); } }
+            _ => {}
+        }
+        self.game.held = self.drag;
+    }
+}
+
+fn run() -> Result<(), String> {
+    let args: Vec<String> = std::env::args().skip(1).collect(); let has = |k: &str| args.iter().any(|a| a == k); let val = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
+    if has("--help") || has("-h") { println!("{HELP}"); return Ok(()); }
+    let root = env!("CARGO_MANIFEST_DIR"); let dir = val("--data").unwrap_or(format!("{root}/../public/data"));
+    let size = val("--size").and_then(|s| { let (a, b) = s.split_once('x')?; Some([a.parse().ok()?, b.parse().ok()?]) }).unwrap_or([1600, 900]);
+    let mut game = Game::load(&dir, &format!("{root}/assets"))?;
+    if let Some(n) = val("--start").and_then(|n| n.parse::<usize>().ok()) { game.start(n); }
+    if let Some(a) = val("--at") { let n: Vec<f32> = a.split(',').filter_map(|v| v.parse().ok()).collect(); if n.len() < 2 { return Err("--at wants X,Z,YAW".into()); } game.go_to(n[0], n[1], n.get(2).copied().unwrap_or(0.0).to_radians()); }
+    if let Some(t) = val("--time") { game.hour = game::HOURS.iter().position(|h| h.id == t).ok_or(format!("no such time: {t}"))?; game.snap_light(); }
+    if let Some(v) = val("--view") { game.bike.view = (v != "0") as u8; }
+    if let Some(l) = val("--light") { game.level = Some(["off", "low", "high"].iter().position(|n| *n == l).ok_or(format!("no such light: {l}"))? as u8); } game.rays = !has("--norays"); game.inspect = has("--inspect");
+    let secs = |k: &str| val(k).map(|s| s.parse::<f32>().map_err(|_| format!("{k} wants a number of seconds"))).transpose();
+    if let Some(s) = secs("--sim")? { return game.simulate(s); }
+    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor { backends: wgpu::Backends::PRIMARY, ..Default::default() });
+    let bench = secs("--bench")?;
+    if val("--shot").is_some() || bench.is_some() {
+        let a = game.open(&instance, None, size)?; println!("{} ({:?}), {}x{}", a.get_info().name, a.get_info().backend, size[0], size[1]); game.wait_for_city(); if has("--map") { game.press(KeyCode::KeyM); }
+        if let Some(s) = bench { game.bench(s)?; }
+        if let Some(f) = val("--shot") { game.shot(&f, secs("--after")?.unwrap_or(0.0), val("--fly").and_then(|s| { let n: Vec<f32> = s.split(',').filter_map(|v| v.parse().ok()).collect(); (n.len() == 5).then(|| [n[0], n[1], n[2], n[3], n[4]]) }))?; }
+        return Ok(());
+    }
+    let mut app = App { game, screen: None, instance, vsync: !has("--novsync"), pace: None, size, prev: Instant::now(), drag: false, mouse: [0.0; 2], error: None, demo: secs("--demo")?, times: Vec::new() };
+    let el = winit::event_loop::EventLoop::new().map_err(|e| e.to_string())?; el.set_control_flow(winit::event_loop::ControlFlow::Poll); el.run_app(&mut app).map_err(|e| e.to_string())?;
+    if app.times.len() > 30 { let mut t = app.times.split_off(20); let n = t.len(); let s: f32 = t.iter().sum(); t.sort_by(f32::total_cmp); println!("{n} frames, {:.0} a second. Middle {:.2} ms, 99 of 100 under {:.2} ms, worst {:.1} ms.", n as f32 / s * 1000.0, t[n / 2], t[n * 99 / 100], t[n - 1]); }
+    let e = app.error.take(); std::mem::forget(app); e.map_or(Ok(()), Err) // Mesa's Wayland swapchain crashes when it is taken down after its window
+}
+fn main() { let r = run(); if let Err(e) = &r { eprintln!("volta: {e}"); } std::process::exit(r.is_err() as i32) }
