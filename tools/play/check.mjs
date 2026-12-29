@@ -10,3 +10,23 @@ assert.equal(fare(31, 15), 16.44); assert.deepEqual(bill(95), [['First 30 minute
 for (const r of RUNS) { assert.equal(r.goals.length, 10, r.id); assert.equal(r.letters.length, 6, r.id); for (const g of r.goals) if (g.k.startsWith('gap:')) assert.ok(GAPS.some(q => 'gap:' + q.id === g.k), g.k); }
 assert.equal(new Set(GAPS.map(g => g.id)).size, GAPS.length); assert.ok(GAPS.length >= 10); assert.equal(new Set(SETS.map(s => s.id)).size, SETS.length);
 console.log(`good: tariff, chain, special bar, ${RUNS.length} runs of ten goals, ${GAPS.length} gaps, ${SETS.length} things set down`);
+
+// An outing crosses midnight within the same Barcelona service day.
+import { schedule, itinerary, localWeek } from '../../src/people/week.js';
+import { at, real } from '../../src/transit/clock.js';
+import { cue } from '../../src/sound/score.js';
+for (const [date, h, place] of [['20261225', 22, 'reial'], ['20261226', 1, 'reial'], ['20261226', 22, 'gracia'], ['20261227', 1, 'gracia'], ['20261227', 22, null]]) {
+  at(date, h * 3600);
+  assert.equal(itinerary(localWeek(0)).friends, place);
+}
+real();
+assert.equal(schedule(6, 12, true).volleyball, false);
+for (let day = 0; day < 7; day++) {
+  const w = schedule(day, 17);
+  assert.notEqual(w.metro, w.street);
+  assert.ok(itinerary(w).visit);
+}
+const busy = { chase: true, party: true, night: true };
+assert.equal(cue(busy, { chase: 'a', party: 'b' }), 'chase');
+assert.equal(cue(busy, { jazz: 'c' }), 'jazz');
+assert.equal(cue(busy, {}), undefined);

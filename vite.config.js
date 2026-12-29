@@ -42,7 +42,13 @@ function serveOpenSource(server) {
 export default defineConfig({
   base: './', server: { port: 5199, strictPort: true }, build: { modulePreload: false, chunkSizeWarningLimit: 1200, rollupOptions: { output: { entryFileNames: 'assets/app-[hash].js', assetFileNames: 'assets/app-[hash][extname]' } } },
   // REPO_URL (such as https://github.com/you/barcelona) puts "Open the repository" on the card at the edge of the city; without it the line is left out.
-  define: { __REPO_URL__: JSON.stringify((process.env.REPO_URL || '').trim().replace(/\/+$/, '')) },
+  define: {
+    __VOLTA_ZONES__: readFileSync('public/music/zones.json', 'utf8'),
+    __VOLTA_MUSIC__: JSON.stringify(Object.fromEntries(['day','jazz','party','chase','tension','beat','violin'].flatMap(key => {
+      const file = ['mp3','ogg','wav'].map(ext => 'music/' + key + '.' + ext).find(f => existsSync('public/' + f));
+      return file ? [[key, './' + file]] : [];
+    }))),
+    __REPO_URL__: JSON.stringify((process.env.REPO_URL || '').trim().replace(/\/+$/, '')) },
   // Link previews need the full web address of the picture. Set SITE_URL (such as https://example.com) when building.
   plugins: [{ name: 'open-source-page', configureServer: serveOpenSource, configurePreviewServer: serveOpenSource }, publicCopy(), freshData(), { name: 'start', apply: 'build', transformIndexHtml: { order: 'post', handler: start } }, { name: 'cover', transformIndexHtml: { order: 'pre', handler: h => h.replace('/*COVER*/', () => { const js = `(() => {\n${plain('src/cover/cover.js')}\n})()`; new Function(js); return js.replaceAll('</', '<\\/'); }) } }, /* in the page itself: it is there before anything has loaded */ { name: 'plain-tags', enforce: 'post', transformIndexHtml: h => { const site = (process.env.SITE_URL || '').trim().replace(/\/+$/, ''); h = h.replace(/ crossorigin(?=[ >])/g, ''); return site ? h.replace(/(<meta property="og:image" content=")[^"]*"/, `$1${site}/share.jpg"`).replace('</head>', `<meta property="og:url" content="${site}/">\n</head>`) : h; } }],
 });

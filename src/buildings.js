@@ -58,17 +58,43 @@ function* buildHouses(cell, H) { let undo = null; cell.doors = []; const pack = 
   const thru = new Set(), across = (x1, z1, x2, z2, i) => { const [, rx, rz, dx, dz] = road(i), ex = x2 - x1, ez = z2 - z1, D = ex * dz - ez * dx; if (Math.abs(D) < 1e-6) return -1; const t = ((rx - x1) * dz - (rz - z1) * dx) / D, q = ((rx - x1) * ez - (rz - z1) * ex) / D; return t >= 0 && t <= 1 && q >= 0 && q <= 1 ? q : -1; };
   const swall = (o, x1, z1, x2, z2, y0, y1, solid) => { // an outside wall, with an archway wherever a street runs through it
     const L = Math.hypot(x2 - x1, z2 - z1); if (L < .02) return; const ux = (x2 - x1) / L, uz = (z2 - z1) / L; let gaps = [];
-    if (solid && thru.size) { const seen = new Set(); for (const i of S.grid.near((x1 + x2) / 2, (z1 + z2) / 2, L / 2 + 12)) { if (seen.has(i)) continue; seen.add(i); const [e, rx, rz, dx, dz, l, s, w] = road(i); if (!thru.has(e)) continue; const h = w / 2 + 1.5, fx = dx / l, fz = dz / l;
-      // the stretch of this wall that stands within the width of the street
-      let a = 0, b = L; const within = (c0, c1, lo, hi) => { if (Math.abs(c1) < 1e-6) { if (c0 < lo || c0 > hi) b = -1; return; } const p = (lo - c0) / c1, q = (hi - c0) / c1; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); };
-      within((x1 - rx) * fz - (z1 - rz) * fx, ux * fz - uz * fx, -h, h); within((x1 - rx) * fx + (z1 - rz) * fz, ux * fx + uz * fz, -.6, l + .6); if (b - a > .02) gaps.push([a, b]);
-      const q = across(x1, z1, x2, z2, i); if (q >= 0) { const X = rx + dx * q, Z = rz + dz * q; arches.push({ e, s: s + q * l, l: [X + fz * h, Z - fx * h], r: [X - fz * h, Z + fx * h] }); } } }
+    if (solid && thru.size) gaps = openingsIn(x1, z1, x2, z2);
     if (!gaps.length) { wall(o, x1, z1, x2, z2, y0, y1, y1); if (solid) walls.push(x1, z1, x2, z2); return; }
     gaps.sort((a, b) => a[0] - b[0]); let at = 0; const top = Math.min(5.8, y1 - .5), part = (a, b, lo) => { if (b - a < .05) return; const p = [x1 + ux * a, z1 + uz * a, x1 + ux * b, z1 + uz * b], keep = B.use; if (lo > y0) B.use = 9; if (lo < y1) wall(o, ...p, lo, y1, y1); B.use = keep; if (lo === y0) walls.push(...p); };
     for (const [a, b] of gaps) { part(at, a, y0); part(Math.max(at, a), b, top < 3 ? y1 : top); at = Math.max(at, b); } part(at, L, y0);
   };
-  const tunnels = (o, y1) => { // line the way through: two side walls and a soffit
-    const top = Math.min(5.8, y1 - .5), keep = B.use; B.use = 9; arches.sort((a, b) => a.e - b.e || a.s - b.s); for (let i = 0; i + 1 < arches.length; i++) { const a = arches[i], b = arches[i + 1]; if (a.e !== b.e || top < 3) continue; i++; wall(o, ...b.l, ...a.l, 0, top, top); wall(o, ...a.r, ...b.r, 0, top, top); walls.push(...a.l, ...b.l, ...a.r, ...b.r); const v = [a.l, a.r, b.r, b.l].map(p => o.v(p[0], top, p[1], 0, -1, 0, p[0], p[1], B)); o.ix.push(v[0], v[1], v[2], v[0], v[2], v[3]); } arches = []; B.use = keep;
+  // Cover the footprint even when a street changes ID inside the building.
+  // Leave inner courtyards open. Earcut returns counterclockwise triangles in XZ.
+  const ceiling = (o, P, holes, y) => {
+    const points = ring => {
+      const vs = [];
+      for (let j = 0; j < ring.length; j += 2) vs.push(new THREE.Vector2(ring[j], ring[j + 1]));
+      return vs;
+    };
+    const outer = points(P), inner = holes.map(points);
+    const triangles = THREE.ShapeUtils.triangulateShape(outer, inner);
+    const ids = outer.concat(...inner).map(v => o.v(v.x, y, v.y, 0, -1, 0, v.x, v.y, B));
+    for (const [a, b, c] of triangles) o.ix.push(ids[a], ids[b], ids[c]);
+  };
+  const tunnels = (o, y1, P, holes) => {
+    const top = Math.min(5.8, y1 - .5), keep = B.use;
+    if (top < 3) return;
+    B.use = 9;
+    ceiling(o, P, holes, top);
+    // Collision and facade generation both query openings. Pair distinct crossings only.
+    arches.sort((a, b) => a.e - b.e || a.s - b.s);
+    let previous, entry;
+    for (const exit of arches) {
+      if (previous && previous.e === exit.e && exit.s - previous.s < .02) continue;
+      previous = exit;
+      if (!entry || entry.e !== exit.e) { entry = exit; continue; }
+      wall(o, ...exit.l, ...entry.l, 0, top, top);
+      wall(o, ...entry.r, ...exit.r, 0, top, top);
+      walls.push(...entry.l, ...exit.l, ...entry.r, ...exit.r);
+      entry = null;
+    }
+    arches = [];
+    B.use = keep;
   };
   const face = (o, pts, uvs) => { // planar polygon as a fan-free triangulation, facing up
     const [a, b, c] = pts; if (!c) return; let nx = 0, ny = 0, nz = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; nx += (p[1] - q[1]) * (p[2] + q[2]); ny += (p[2] - q[2]) * (p[0] + q[0]); nz += (p[0] - q[0]) * (p[1] + q[1]); } const l = Math.hypot(nx, ny, nz); if (l < 1e-5) return; const s = ny < 0 ? -1 / l : 1 / l; nx *= s; ny *= s; nz *= s;
@@ -87,7 +113,9 @@ function* buildHouses(cell, H) { let undo = null; cell.doors = []; const pack = 
   function plot(o) { const p = { ...o }; if (!force) readFront(p); p.m = p.mat; p.mat = MATS[p.m]; p.era = era(age(p.year, p.district, p.H, p.area, p.seed)); p.style = p.y0 ? PLAIN : force ? STYLES[force] ?? PLAIN : p.owner && kin.get(p.owner)?.fits(p) > 0 ? kin.get(p.owner) : choose(p); if (p.owner && p.rank < 9 && p.style !== PLAIN) kin.set(p.owner, p.style); /* the parts of one house look alike */ // upper storeys that stand on a separate piece of the map are always plain
     const r = p.style.roof?.(p, KIT) ?? (p.map === 1 && p.H < 14 ? 'pitched' : 'parapet'); p.roof = typeof r === 'string' ? r : r.kind; p.rise = r.rise; return p; }
   /** The stretches of an edge that a street passes under, measured from its first point. */
-  const openingsIn = (x1, z1, x2, z2) => { const L = Math.hypot(x2 - x1, z2 - z1), gaps = [], seen = new Set(); if (!thru.size || L < .02) return gaps; const ux = (x2 - x1) / L, uz = (z2 - z1) / L; for (const i of S.grid.near((x1 + x2) / 2, (z1 + z2) / 2, L / 2 + 12)) { if (seen.has(i)) continue; seen.add(i); const [e, rx, rz, dx, dz, l, s, w] = road(i); if (!thru.has(e)) continue; const h = w / 2 + 1.5, fx = dx / l, fz = dz / l; let a = 0, b = L; const within = (c0, c1, lo, hi) => { if (Math.abs(c1) < 1e-6) { if (c0 < lo || c0 > hi) b = -1; return; } const p = (lo - c0) / c1, q = (hi - c0) / c1; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); }; within((x1 - rx) * fz - (z1 - rz) * fx, ux * fz - uz * fx, -h, h); within((x1 - rx) * fx + (z1 - rz) * fz, ux * fx + uz * fz, -.6, l + .6); if (b - a > .02) gaps.push([a, b]); const q = across(x1, z1, x2, z2, i); if (q >= 0) { const X = rx + dx * q, Z = rz + dz * q; arches.push({ e, s: s + q * l, l: [X + fz * h, Z - fx * h], r: [X - fz * h, Z + fx * h] }); } } return gaps.sort((a, b) => a[0] - b[0]); };
+  const openingsIn = (x1, z1, x2, z2) => { const L = Math.hypot(x2 - x1, z2 - z1), gaps = [], seen = new Set(); if (!thru.size || L < .02) return gaps; const ux = (x2 - x1) / L, uz = (z2 - z1) / L; for (const i of S.grid.near((x1 + x2) / 2, (z1 + z2) / 2, L / 2 + 12)) { if (seen.has(i)) continue; seen.add(i); const [e, rx, rz, dx, dz, l, s, w] = road(i); if (!thru.has(e)) continue; const h = w / 2 + 1.5, fx = dx / l, fz = dz / l; let a = 0, b = L; const within = (c0, c1, lo, hi) => { if (Math.abs(c1) < 1e-6) { if (c0 < lo || c0 > hi) b = -1; return; } const p = (lo - c0) / c1, q = (hi - c0) / c1; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); }; within((x1 - rx) * fz - (z1 - rz) * fx, ux * fz - uz * fx, -h, h); within((x1 - rx) * fx + (z1 - rz) * fz, ux * fx + uz * fz, -.6, l + .6); if (b - a > .02) gaps.push([a, b]); const q = across(x1, z1, x2, z2, i); if (q >= 0) { const point = d => [x1 + ux * d, z1 + uz * d];
+      const forward = ux * fz - uz * fx > 0;
+      arches.push({ e, s: s + q * l, l: point(forward ? b : a), r: point(forward ? a : b) }); } } return gaps.sort((a, b) => a[0] - b[0]); };
   const solidWall = (x1, z1, x2, z2, gaps) => { const L = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / L, uz = (z2 - z1) / L; let at = 0; for (const [a, b] of [...gaps, [L, L]]) { if (a - at > .05) walls.push(x1 + ux * at, z1 + uz * at, x1 + ux * a, z1 + uz * a); at = Math.max(at, b); } };
   function fresh(i, o, P, n, cx, cz, A, r0, r1) {
     const h = G.h[i], y0 = G.mh[i] < 1 ? 0 : G.mh[i], owner = OWNER ? OWNER[i] : 0, seed = owner ? Math.floor(hash(owner % 1e6, 59) * 65535) : G.seed[i], map = G.roof[i], holes = []; for (let j = r0 + 1; j < r1; j++) holes.push(ring.of(j)); arches = []; thru.clear();
@@ -101,7 +129,7 @@ function* buildHouses(cell, H) { let undo = null; cell.doors = []; const pack = 
       const want = plotWidth(d, seed); if (cham.j === main) base.W = W; if (!force && !owner && !y0 && m < 4 && !holes.length && !thru.size && A > 70 && A < 3400 && h < 32 && ![2, 5, 6].includes(map) && len > want * 1.6 && D < 34 && A > len * D * .6) { const N = Math.max(2, Math.round(len / want)); cut = [a0 - 1]; for (let k = 1; k < N; k++) cut.push(a0 + len * (k + (hash(seed, 61 + k) - .5) * (d === 'barceloneta' ? 0 : .3)) / N); cut.push(a1 + 1); } }
     base.W ??= Math.max(bb.w, bb.d); base.D ??= D; let corner = 0; for (let j = 0; j < n; j++) { const q = (j + 1) % n; if (EK[j] === 2 && EK[q] === 2) { const a = [P[q * 2] - P[j * 2], P[q * 2 + 1] - P[j * 2 + 1]], r = (q + 1) % n, b = [P[r * 2] - P[q * 2], P[r * 2 + 1] - P[q * 2 + 1]], c = (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b) || 1); if (c < .6) corner = 1; } } base.corner = !!corner || cham.j >= 0; base.chamfer = cham.L; if (use === 'house' && !force && !y0 && !cut) base.use = shopHere(P, n, base);
     for (let j = 0; j < n; j++) { const q = (j + 1) % n; if (h > .9 && y0 < 2.4) solidWall(P[j * 2], P[j * 2 + 1], P[q * 2], P[q * 2 + 1], openingsIn(P[j * 2], P[j * 2 + 1], P[q * 2], P[q * 2 + 1])); }
-    if (!cut) { const p = plot(base), roof = shell(o, p, P, n, holes, i, ax, az, null); if (arches.length) { const [y, c] = roof; Object.assign(B, { H: y, y0: 0, mat: p.m, use: 9, lm: 0, gf: 1, seed }); rgb(c); tunnels(o, y); } return; }
+    if (!cut) { const p = plot(base), roof = shell(o, p, P, n, holes, i, ax, az, null); if (arches.length) { const [y, c] = roof; Object.assign(B, { H: y, y0: 0, mat: p.m, use: 9, lm: 0, gf: 1, seed }); rgb(c); tunnels(o, y, P, holes); } return; }
     // a row of plots, side by side: each has its own style, height and roof, unless the first is the kind built as one terrace
     const N = cut.length - 1, first = plot({ ...base, W: base.W / N, area: A / N, count: N }), row = !!first.style.meta.terrace && hash(seed, 62) < .8, pts = []; for (let j = 0; j < n; j++) pts.push([P[j * 2], P[j * 2 + 1]]); const PL = [];
     for (let k = 0; k < N; k++) { let q = clip(pts, v => v[0] * ax + v[1] * az - cut[k]); q = tidy(clip(q, v => cut[k + 1] - v[0] * ax - v[1] * az)); if (q.length < 3) { PL.push(null); continue; } const s = Math.floor(hash(seed + k * 7919, 63) * 65535), t = hash(s, 64); if (row) { const p = { ...first, seed: s, base: seed, index: k, H: h + (hash(s, 65) < .22 ? (hash(s, 66) - .5) * .5 : 0) }; PL.push([p, q]); } else { const drop = h > 11.5 && t < .16 ? -3.1 : t < .4 ? -.2 - .9 * hash(s, 67) : t < .62 ? .5 * hash(s, 68) : 0, nm = sure || hash(s, 69) < .3 ? m : material(0, false, s, d, street, h, A / N, age(year, d, h + drop, A / N, s)), F = new Float32Array(q.flat()); const w = Math.min(cut[k + 1], cut[N] - 1) - Math.max(cut[k], cut[0] + 1); PL.push([plot({ ...base, mat: nm, seed: s, W: w, H: h + drop, area: A / N, count: N, index: k, named: k === (N >> 1) ? named : '', use: use === 'pub' && k !== (N >> 1) ? 'shop' : use === 'house' && !y0 ? shopHere(F, q.length, { ...base, seed: s }) : use }), q]); } }
@@ -124,7 +152,7 @@ function* buildHouses(cell, H) { let undo = null; cell.doors = []; const pack = 
     const plain = (j, y0, y1, blank) => { const q = (j + 1) % n; B.mat = brick; B.use = blank ? 9 : 0; rgb(back); wall(o, P[j * 2], P[j * 2 + 1], P[q * 2], P[q * 2 + 1], y0, y1, y1); };
     for (let j = 0; j < n; j++) { if (kind[j] === 2) continue; if (kind[j] > 2) { const y = kind[j] === 3 ? cut.left : cut.right; if (y !== undefined && y >= eave) continue; plain(j, Math.max(0, (y ?? 0) - 4.5), eave, true); continue; } if (thru.size) { const q = (j + 1) % n; B.mat = brick; rgb(back); B.use = kind[j] ? 0 : 9; swall2(o, P[j * 2], P[j * 2 + 1], P[q * 2], P[q * 2 + 1], eave); } else plain(j, p.y0, eave, kind[j] === 0 && eave < 27); /* a tower has windows on every side, even where no street sees them */ }
     for (const q of holes) for (let j = 0; j < q.length / 2; j++) { const e = (j + 1) % (q.length / 2); B.mat = brick; B.use = 0; rgb(back); wall(o, q[j * 2], q[j * 2 + 1], q[e * 2], q[e * 2 + 1], p.y0, eave, eave); if (p.y0 < 2.4) walls.push(q[j * 2], q[j * 2 + 1], q[e * 2], q[e * 2 + 1]); }
-    if (p.y0 > 2.4) { const c = []; for (let j = 0; j < n; j++) c.push(new THREE.Vector2(P[j * 2], P[j * 2 + 1])); B.mat = 5; B.use = 9; rgb(0x9b978d); const id = c.map(v => o.v(v.x, p.y0, v.y, 0, -1, 0, v.x, v.y, B)); for (const [a, b, d] of THREE.ShapeUtils.triangulateShape(c, [])) { const up = (c[b].y - c[a].y) * (c[d].x - c[a].x) - (c[b].x - c[a].x) * (c[d].y - c[a].y) >= 0; o.ix.push(id[a], id[up ? d : b], id[up ? b : d]); } } // the underside, over a passage or an open ground floor
+    if (p.y0 > 2.4) { B.mat = 5; B.use = 9; rgb(0x9b978d); ceiling(o, P, holes, p.y0); }
     // the roof
     const rc = G.rcol[i], slate = c => { B.mat = c; B.use = 9; B.W = 0; rgb(rc >= 0 ? rc : c === 23 ? TILES[seed % 4] : c === 20 ? terrace(p) : 0x77756f); }, up = m === 5 || m === 4 ? .5 : .95; let hf = null, done = false, y = eave - up;
     if ((mans || pitch) && !holes.length) { let x0 = 0, z0 = 0, lo = 1e9, hi = -1e9; let dx = ax, dz = az; if (old && G.rdir[i] >= 0) { const a = G.rdir[i] * Math.PI / 180; dx = Math.cos(a); dz = Math.sin(a); } for (let j = 0; j < n; j++) { const v = -P[j * 2] * dz + P[j * 2 + 1] * dx; lo = Math.min(lo, v); hi = Math.max(hi, v); } const mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1, off = (x, z) => (-x * dz + z * dx - mid) / half, run = mans ? Math.max(.4, 1 - 1.25 / half) : 0; let box2 = 0; for (let j = 0; j < n; j++) { const q = (j + 1) % n; box2 += P[j * 2] * P[q * 2 + 1] - P[q * 2] * P[j * 2 + 1]; } const full = Math.abs(box2) / 2 > .8 * (obb(P, n).A || 1);
@@ -221,13 +249,13 @@ function* buildHouses(cell, H) { let undo = null; cell.doors = []; const pack = 
       each((x1, z1, x2, z2) => { const a = off(x1, z1), b = off(x2, z2), cut = strips.map(s => (s - a) / (b - a)).filter(t => t > .001 && t < .999).sort((p, q) => p - q); let px = x1, pz = z1; const L = Math.hypot(x2 - x1, z2 - z1); swall(o, x1, z1, x2, z2, mh, eave, solid);
         for (const t of [...cut, 1]) { const x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t, ya = hf(px, pz), yb = hf(x, z); if (ya > eave + .02 || yb > eave + .02) { const keep = B.use, km = B.mat, kh = B.H, wd = Math.hypot(x - px, z - pz); if (lm && !plain && m === 6 && mh < 1 && Math.max(ya, yb) > 6 && wd > 3.6 && B.lm) { // the end of a church: lancets that rise with the gable, a buttress between each two
             const N = Math.max(1, Math.round(wd / 4.2)), tx = (x - px) / wd, tz = (z - pz) / wd, at = t => ya + (yb - ya) * t; for (let k = 0; k < N; k++) { const s = k / N, e = (k + 1) / N, h0 = at(s), h1 = at(e), sx = px + (x - px) * s, sz = pz + (z - pz) * s; B.H = Math.min(h0, h1) + .6; wall(o, sx, sz, px + (x - px) * e, pz + (z - pz) * e, eave, h0, h1); if (k && h0 > 5) { B.H = 1e3; B.use = 9; box(o, sx, sz, mh, h0 - 2, .32, .5, tx, tz, 6); B.use = keep; } } B.H = kh; px = x; pz = z; continue; } B.use = 9; if (shape === 7 && style) { B.mat = m; } wall(o, px, pz, x, z, eave, ya, yb); B.use = keep; B.mat = km; B.H = kh; } px = x; pz = z; } });
-      if (arches.length) tunnels(o, eave); setRoof(rcol >= 0 && lm ? 22 : 23); const lim = [-1.0001, ...strips, 1.0001]; const pts = []; for (let j = 0; j < n; j++) pts.push([P[j * 2], P[j * 2 + 1]]);
+      if (arches.length) tunnels(o, eave, P, holes); setRoof(rcol >= 0 && lm ? 22 : 23); const lim = [-1.0001, ...strips, 1.0001]; const pts = []; for (let j = 0; j < n; j++) pts.push([P[j * 2], P[j * 2 + 1]]);
       for (let s = 0; s < lim.length - 1; s++) { let q = clip(pts, p => off(p[0], p[1]) - lim[s]); q = clip(q, p => lim[s + 1] - off(p[0], p[1])); if (q.length > 2) face(o, q.map(p => [p[0], hf(p[0], p[1]), p[1]])); }
     } else {
       const top = eave;
       each((x1, z1, x2, z2) => swall(o, x1, z1, x2, z2, mh, top, solid && !skip?.open?.has(i)));
       for (const q of holes) for (let j = 0; j < q.length / 2; j++) { const e = (j + 1) % (q.length / 2); swall(o, q[j * 2], q[j * 2 + 1], q[e * 2], q[e * 2 + 1], mh, top, solid && !skip?.has(i)); }
-      if (arches.length) tunnels(o, eave); if ((m === 2 || m === 3) && style && h < 42 && h > 7 && mh < 1) cornice(o, P, n, top - (para ? .95 : .3), .32);
+      if (arches.length) tunnels(o, eave, P, holes); if ((m === 2 || m === 3) && style && h < 42 && h > 7 && mh < 1) cornice(o, P, n, top - (para ? .95 : .3), .32);
       if ([3, 4, 8].includes(shape)) { // domes, spires and cones follow the footprint
         setRoof(rcol >= 0 ? 22 : shape === 3 ? (lm ? 22 : 23) : 22); if (rcol < 0 && lm) rgb(G.col[i] >= 0 ? G.col[i] : 0x7d8886);
         const st = shape === 3 ? [[1, 0], [0, 1]] : shape === 4 ? Array.from({ length: 9 }, (_, q) => [Math.cos(q / 8 * 1.5708), Math.sin(q / 8 * 1.5708)]) : [[1, 0], [1.12, .16], [1.1, .3], [.86, .48], [.5, .64], [.2, .8], [.06, .92], [0, 1]];

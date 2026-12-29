@@ -54,7 +54,7 @@ export class People {
     p.style = o.style ?? this.look(id, p.x, p.z, 'style', OUTFITS);
     p.outfit = outfitFile(id, p.style);
     p.pal = o.pal ?? this.look(id, p.x, p.z, 'pal', looks(id));
-    this.crowd.colours(row, palette(id, p.pal, Math.floor(r() * 997))); p.fresh = 1; this.p.push(p); return p; }
+    this.crowd.colours(row, palette(id, p.pal, o.colourSeed ?? Math.floor(r() * 997))); p.fresh = 1; this.p.push(p); return p; }
   /** How wide the pavement is beside a street, from the kerb to the first wall. */
   room(e, s, sd) { const S = this.s, o = S.at(e, s), h = S.w[e] / 2; let w = 0; for (const d of [-.4, 0]) if (S.resolve({ x: o.x - o.dz * (h + d) * sd, z: o.z + o.dx * (h + d) * sd }, .2)) return 0; /* a wall right on the kerb: no pavement here */ for (let d = .5; d < 7; d += .5) { const q = { x: o.x - o.dz * (h + d) * sd, z: o.z + o.dx * (h + d) * sd }; const out = S.surface(q.x, q.z) < 1; if (S.resolve(q, .28)) break; /* what lies behind a wall is a yard, and nobody gets out of it */ if (out) { if (w || d > 1.6) break; continue; } w = d; } return w; }
   spawn(x, z, near) {
@@ -105,6 +105,7 @@ export class People {
     this.worksites?.staff(B, want);
     this.queue?.update(B, want);
     this.tourists?.update(B, want, cold);
+    this.week?.update(B, dt, want);
     const street = want - (this.tourists?.reserve || 0);
     this.taken = new Set(); for (const p of L) if (p.spot) this.taken.add(p.spot); for (let i = 0; i < (cold ? 900 : 4) && L.length < street; i++) this.spawn(B.x, B.z, cold ? 5 : 58);
     const cells = this.cells = new Map(); for (const p of L) { const k = Math.floor(p.x / 2) * 7919 + Math.floor(p.z / 2); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(p); }
@@ -117,6 +118,7 @@ export class People {
     this.touch = null; this.walkingOver = []; const bf = this.bf, bv = this.bv || 0, cam = C.eye || (C.eye = { x: B.x, y: 1.6, z: B.z, ok: 0 }); this.ring++;
     for (let i = L.length - 1; i >= 0; i--) {
       const p = L[i], rx = p.x - B.x, rz = p.z - B.z, d = Math.hypot(rx, rz); if (d > GONE || p.gone) { p.gone = 1; L.splice(i, 1); this.free.push(p.row); continue; }
+      if (p.weekly) continue;
       let f = bf ? rx * bf[0] + rz * bf[1] : 0, side = bf ? rx * -bf[1] + rz * bf[0] : 0, heard = this.t > p.heed && this.t < p.stop, soon = bf && (bv > .4 || heard) && f > -.3 && f < (heard ? 7 + bv * 1.7 : 2.5 + bv * 1.3) && Math.abs(side) < (heard ? 1.7 : 1.3) && p.mode !== 'sit';
       let forward = bf;
       if (!soon && this.riders?.length && p.mode !== 'sit') {

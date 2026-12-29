@@ -20,14 +20,27 @@ const HF = THREE.HalfFloatType, NEAREST = { minFilter: THREE.NearestFilter, magF
 export const LOOK = { con: 1.2, sat: 1.15, cool: 0, warm: 0, bloom: .05, key: .3, near: 0, open: 1, level: 2, air: 1, mist: 0, shutter: 0 };
 
 /** Lays corner shade, contact shadows, mirrors and lit air over the scene. A material's alpha says how much of its light comes from all round (the only light that corner shade takes away); below nought it brings a shade of its own. Smoke pulls the mirror below nought: no contact shadow lies on it. Writes light, and in a what the next step asks for: a note() for the memory (kept), else whether it is sky. */
-const compose = () => pass({ tC: v(null), tF: v(null), tA: v(null), tM: v(null), tS: v(null), tD: v(null), res: v2(), nf: v2(), ao: v(1), gloss: v(0), air: v(0), wet: v(0), night: U.uNight, kept: v(0) }, `uniform float kept; ${NOTE}
-  uniform sampler2D tC, tF, tA, tM, tS; uniform highp sampler2D tD; uniform vec2 res, nf; uniform float ao, gloss, air, wet, night;
+const compose = () => pass({ tC: v(null), tF: v(null), tA: v(null), tM: v(null), tS: v(null), tD: v(null), res: v2(), nf: v2(), ao: v(1), bounce: v(0), gloss: v(0), air: v(0), wet: v(0), night: U.uNight, kept: v(0) }, `uniform float kept; ${NOTE}
+  uniform sampler2D tC, tF, tA, tM, tS; uniform highp sampler2D tD; uniform vec2 res, nf; uniform float ao, bounce, gloss, air, wet, night;
   void main() {
     vec4 px = texture2D(tC, u); vec3 c = px.rgb; float a = clamp(abs(px.a), 0., 1.), own = clamp(-px.a, 0., 1.), deep = texture2D(tD, u).r; vec4 hung = vec4(0., 0., 0., 1.);
     if (ao > .5) {
+      vec3 indirect = vec3(0.);
       float d = deep * 2. - 1., z = 2. * nf.x * nf.y / (nf.y + nf.x - d * (nf.y - nf.x)), w = 0.; vec2 e = 1. / res, f = u * res - .5, b = floor(f), s = vec2(0.); f -= b; hung = vec4(0.);
-      for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1); vec2 at = (b + o + .5) * e; vec3 q = texture2D(tA, at).rgb; float k = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y) + .02; k *= max(0., 1. - abs(q.b - z) / (z * .05 + .04)) + 1e-3; s += q.rg * k; if (air > .5) hung += texture2D(tS, at) * k; w += k; } s /= w; hung /= w;
+      for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1); vec2 at = (b + o + .5) * e; vec4 q = texture2D(tA, at); float k = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y) + .02; k *= max(0., 1. - abs(q.b - z) / (z * .05 + .04)) + 1e-3; s += q.rg * k;
+        // Filter decoded radiance with the same depth weights as contact shadows.
+        vec3 light = vec3(floor(q.a / 128.), mod(floor(q.a / 16.), 8.), mod(q.a, 16.)) / vec3(15., 7., 15.);
+        indirect += light * light * k;
+        if (air > .5) hung += texture2D(tS, at) * k; w += k; } s /= w; hung /= w;
       float open = pow(s.x, 2.1 + night * .7), share = wet > .3 ? 1. : a; vec3 tint = vec3(open) * (1. - vec3(.10, .07, .05) * (1. - open)); c *= mix(vec3(1.), tint, clamp(share * 1.05 + .1, 0., 1.) * (1. - .8 * own)) * (wet > .3 ? 1. : mix(1., s.y, (1. - a) * .9 * clamp(1. + texture2D(tF, u).a * 6., 0., 1.)));
+      // Cool the ambient part of daylight before adding warm local reflections.
+      float diffuse = bounce * a * (1. - own) * (1. - step(.99999, deep));
+      c *= mix(vec3(1.), vec3(.87, .92, 1.02), diffuse * (1. - night));
+      // Approximate diffuse reflectance from the scene colour, keeping black
+      // surfaces dark and leaving the sky and self-lit materials alone.
+      vec3 albedo = max(px.rgb, vec3(0.));
+      albedo /= albedo + vec3(.12);
+      c += indirect / w * albedo * (1.05 * diffuse);
     } else c *= mix(1., .82, clamp(a * 1.05 + .1, 0., 1.) * (1. - .8 * own));
     if (gloss > .5) { vec4 f = texture2D(tF, u), m = texture2D(tM, u); if (m.a > .01 && f.b > 0.) { float soaked = wet > .3 && px.a < .999 ? (1. - a) * 1.25 : 0.; c = mix(c, m.rgb / m.a * (1. + night * .8 * step(.3, wet)), clamp(max(f.a, soaked), 0., .92) * min(m.a * 1.15, 1.)); } }
     if (air > .5) c = c * hung.a + hung.rgb;
@@ -52,7 +65,7 @@ export function alike(w, h, samples) {
 export class Finish {
   constructor(renderer) {
     manyOutputs(renderer.getContext()); this.r = renderer; this.motion = new Motion(renderer); this.painter = new Painter(renderer); this.size = new THREE.Vector2(); this.inner = new THREE.Vector4(); this.outer = new THREE.Vector4(); this.jit = new THREE.Vector2();
-    this.ao = true; this.level = 2; this.look = LOOK; this.warm = true; /** Pictures are laid over one another (steady.js). Without it, as in the film and on every stage of its own, each picture stands alone and its edges are smoothed by samples. */ this.remembers = false; this.sliver = 0; /** Whether fast things leave a streak. */ this.streaks = true; /** The photo camera is up: only what it is focused on is sharp. */ this.camera = false;
+    this.bounce = true; this.ao = true; this.level = 2; this.look = LOOK; this.warm = true; /** Pictures are laid over one another (steady.js). Without it, as in the film and on every stage of its own, each picture stands alone and its edges are smoothed by samples. */ this.remembers = false; this.sliver = 0; /** Whether fast things leave a streak. */ this.streaks = true; /** The photo camera is up: only what it is focused on is sharp. */ this.camera = false;
     this.mZ = pass({ tD: v(null), nf: v2() }, 'uniform highp sampler2D tD; uniform vec2 nf; void main() { float d = texelFetch(tD, ivec2(gl_FragCoord.xy) * 2, 0).r * 2. - 1.; gl_FragColor = vec4(2. * nf.x * nf.y / (nf.y + nf.x - d * (nf.y - nf.x)), 0., 0., 1.); }');
     this.mirrored = 110; this.mAO = openness(); this.mBlur = calm(); this.mMir = follow(); this.mStreak = spread(); this.mAir = shafts(); this.mSoft = soften(); this.mJoin = compose(); this.mSteady = steady(); this.mWays = ways(); this.mLong = longest(); this.mReach = reach(); this.mSmear = smear(); this.mFocus = focus(); this.mLens = lens(); this.mOut = develop();
     // glow: the light scattered inside a lens and an eye. Shrink six times, then grow back, adding as it goes
@@ -98,13 +111,14 @@ export class Finish {
   picture(scene, camera, ex, high) {
     LOOK.level = this.level; const nice = this.ao, wet = U.uWet.value > .3, all = this.warm; this.world(scene, camera); const { rt, half, inner, outer, motion } = this, [color, face, go] = rt.textures, depth = rt.depthTexture, t = Math.tan(camera.fov * Math.PI / 360), P = (this.P ??= new THREE.Vector4()).set(t * camera.aspect, t, 0, 0), full = this.level > 1 || all, tick = this.remembers ? motion.frame % 32 : this.sliver;
     const gloss = nice && (full || wet), sun = L.lSun.value, mist = this.look.mist * Math.min(1, Math.max(0, (45 - high) / 30)), clouded = mist > 0 && misty(camera.position.x, camera.position.z), air = nice && full && !this.paint && high < 150 && (sun.w > .1 || clouded) || all, nf = (this.nf ??= new THREE.Vector2()).set(camera.near, camera.far), up = (this.above ??= new THREE.Vector3()).set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
+    const bounce = this.bounce && this.level === 2 && nice ? 1 : 0;
     if (nice || all) {
       this.draw(this.mZ, this.z, { tD: depth, nf }); const d = (this.d ??= new THREE.Vector3()).set(sun.x, sun.y, sun.z).transformDirection(camera.matrixWorldInverse);
-      this.draw(this.mAO, this.a, { tZ: this.z.texture, tF: face, P, res: half, sun: (this.lit ??= new THREE.Vector4()).set(d.x, d.y, d.z, full ? sun.w : 0), tick }); this.draw(this.mBlur, this.a2, { tA: this.a.texture });
+      this.draw(this.mAO, this.a, { tC: color, bounce, tZ: this.z.texture, tF: face, P, res: half, sun: (this.lit ??= new THREE.Vector4()).set(d.x, d.y, d.z, full ? sun.w : 0), tick }); this.draw(this.mBlur, this.a2, { tA: this.a.texture });
       if (gloss || all) { this.draw(this.mMir, this.mir, { tC: color, tZ: this.z.texture, tF: face, P, up, res: half, tick, wet: U.uWet.value, far: this.mirrored }); this.draw(this.mStreak, this.str, { t: this.mir.texture, tZ: this.z.texture, tF: face, up, res: half, wet: U.uWet.value, tick, far: this.mirrored }); }
       if (air) { this.mAir.uniforms.back.value.setFromMatrix4(camera.matrixWorld); this.mAir.uniforms.eye.value.setFromMatrixPosition(camera.matrixWorld); this.draw(this.mAir, this.air, { tZ: this.z.texture, P, sun: (this.ray ??= new THREE.Vector3()).set(sun.x, sun.y, sun.z), light: L.lSunC.value, thick: sun.w > .1 ? (scene.fog?.density ?? 0) * this.look.air : 0, mist: clouded ? mist * MIST : 0, tick }); this.draw(this.mSoft, this.air2, { t: this.air.texture, tZ: this.z.texture, res: half, P, to: d }); }
     }
-    this.draw(this.mJoin, this.join, { tC: color, tF: face, tA: this.a2.texture, tM: this.str.texture, tS: this.air2.texture, tD: depth, res: half, nf, ao: nice ? 1 : 0, gloss: gloss ? 1 : 0, air: air ? 1 : 0, wet: U.uWet.value, kept: this.old ? 1 : 0 }); let light = this.join;
+    this.draw(this.mJoin, this.join, { tC: color, tF: face, tA: this.a2.texture, tM: this.str.texture, tS: this.air2.texture, tD: depth, res: half, nf, bounce, ao: nice ? 1 : 0, gloss: gloss ? 1 : 0, air: air ? 1 : 0, wet: U.uWet.value, kept: this.old ? 1 : 0 }); let light = this.join;
     if (this.old) {
       this.draw(this.mSteady, this.old[1], { tC: light.texture, tF: face, tH: this.old[0].texture, tGo: go, tD: depth, was: motion.was, inner, outer, jit: this.jit, fresh: this.blank || motion.jump ? 1 : 0 }); this.old.reverse(); this.blank = false; light = this.old[0];
       if (nice && this.camera || all) { this.draw(this.mFocus, this.dial[1], { tZ: this.z.texture, old: this.dial[0].texture, k: this.focused ? .09 : 1 }); this.dial.reverse(); const wide = outer.y / 4 / Math.tan(camera.fov * Math.PI / 360) * APERTURE; this.draw(this.mLens, this.glass, { tC: light.texture, tZ: this.z.texture, tK: this.dial[0].texture, outer, wide, most: outer.y * .02, tick }); light = this.glass; } this.focused = this.camera;

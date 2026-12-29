@@ -23,7 +23,20 @@ export class Cells {
   /** head: of streets.json. baked: names of the cells whose street is worked out. light: what cells-worker.js needs to draw the houses from above. */
   constructor(scene, streets, head, baked, light, base = './data/') {
     this.scene = scene; this.s = streets; this.light = light; this.base = new URL(base, location.href).href; this.all = new Set(); for (let i = 0; i < head.cells.length; i += 2) this.all.add(head.cells[i] + '_' + head.cells[i + 1]); this.baked = new Set(baked); this.live = new Map(); this.leaving = []; this.parts = []; this.at = null; this.job = null; this.fresh = []; this.staged = [];
-    this.stage = new THREE.Group(); this.stage.name = 'on the way to the graphics card'; scene.add(this.stage); this.reach = REACH; this.rush = false; /* just landed somewhere new: the rest of the window may take more of each frame */ this.stats = { built: 0, dropped: 0, worst: 0, worstIn: '' }; this.quick = true; this.workers = [0, 1].map(() => { const w = new Worker(new URL('./cells-worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => this.arrive(e.data); w.onerror = e => console.error('cells: ' + e.message); return w; }); this.turn = 0;
+    this.stage = new THREE.Group(); this.stage.name = 'on the way to the graphics card'; scene.add(this.stage); this.reach = REACH; this.stats = { built: 0, dropped: 0, worst: 0, worstIn: '' }; this.quick = true; this.workers = [0, 1].map(i => this.spawn(i)); this.turn = 0;
+  }
+  /** One unpacking worker. When it dies the cells it was asked for would stay 'asked' for ever and whole() would spin; so a dead worker is replaced and its asks are posted again. */
+  spawn(i) {
+    const w = new Worker(new URL('./cells-worker.js', import.meta.url), { type: 'module' });
+    w.onmessage = e => this.arrive(e.data);
+    w.onerror = e => {
+      console.error('cells: ' + e.message);
+      w.terminate();
+      const nw = this.spawn(i);
+      this.workers[i] = nw;
+      for (const c of this.live.values()) if (c.state === 'asked') nw.postMessage({ base: this.base, cx: c.cx, cz: c.cz, street: this.baked.has(c.key), light: this.light });
+    };
+    return w;
   }
   use(name, part) { this.parts.push({ name, part }); }
   /** Keeps the window round x, z. */
@@ -53,13 +66,23 @@ export class Cells {
     this.fresh = this.fresh.filter(q => q[1] !== c); let n = 0; for (const o of c.meshes) { o.removeFromParent(); o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (++n % 6 === 0) yield; } c.meshes = []; c.group = c.pack = c.street = c.above = c.high = null; c.rasters = []; this.stats.dropped++;
   }
   /** Hands some shapes to the graphics card: each is in the picture for one frame with nothing in it. */
-  load() {
+  load(limit = LOAD) {
     for (const [o, c, cull, range, count] of this.staged) { o.frustumCulled = cull; if (o.isInstancedMesh) o.count = count; else o.geometry.drawRange.count = range; this.stage.remove(o); if (!c.over && c.group) c.group.add(o); c.wait--; } this.staged.length = 0;
-    for (let n = 0; this.fresh.length && n < LOAD;) { const [o, c] = this.fresh.shift(), g = o.geometry; n += weigh(g) + 2e4; this.staged.push([o, c, o.frustumCulled, g.drawRange.count, o.count]); o.frustumCulled = false; if (o.isInstancedMesh) o.count = 0; else g.drawRange.count = 0; o.visible = true; this.stage.add(o); }
+    for (let n = 0; this.fresh.length && n < limit;) {
+      const [o, c] = this.fresh[0], g = o.geometry, bytes = weigh(g) + 2e4;
+      // Let a single large mesh through, but never stack it on a partial batch.
+      if (n && n + bytes > limit) break;
+      this.fresh.shift();
+      n += bytes;
+      this.staged.push([o, c, o.frustumCulled, g.drawRange.count, o.count]); o.frustumCulled = false; if (o.isInstancedMesh) o.count = 0; else g.drawRange.count = 0; o.visible = true; this.stage.add(o); }
   }
   /** Once a frame. ms: how long it may work. */
   tick(ms) {
-    if (!this.at) return; if (this.rush) { ms = Math.max(ms, 7); if (!this.missing()) this.rush = false; } this.load(); const t = performance.now(); do { this.job ??= this.next(); if (!this.job) break; const r = this.job.next(); if (r.done) this.job = null; else if (r.value === 'wait') break; } while (performance.now() - t < ms);
+    if (!this.at) return;
+    const t = performance.now();
+    // Include staging in the budget.
+    this.load(ms <= 2 ? LOAD / 2 : LOAD);
+    do { this.job ??= this.next(); if (!this.job) break; const r = this.job.next(); if (r.done) this.job = null; else if (r.value === 'wait') break; } while (performance.now() - t < ms);
   }
   /** How many of the cells within n of the rider's own do not stand yet. */
   missing(n = this.only ? 1e9 : this.reach) { let k = 0; for (const c of this.live.values()) if (c.state !== 'ready' && c.state !== 'missing' && Math.max(Math.abs(c.cx - this.at[0]), Math.abs(c.cz - this.at[1])) <= n) k++; return k; }
@@ -67,5 +90,5 @@ export class Cells {
   /** Takes everything away (tools). */
   clear() { for (const [k, c] of this.live) { this.live.delete(k); c.over = true; if (c.state !== 'asked') this.leaving.push(c); } this.at = null; if (this.job) { while (!this.job.next().done); this.job = null; } while (this.leaving.length) for (const _ of this.drop(this.leaving.shift())); this.fresh.length = 0; }
   /** Builds everything within n cells of x, z behind a curtain, as fast as it goes. */
-  async whole(x, z, n = 1, say, ms = 40) { this.at = null; this.follow(x, z); const all = this.missing(n) || 1; this.quick = true; while (this.missing(n)) { this.tick(ms); say?.(1 - this.missing(n) / all); await new Promise(r => setTimeout(r)); } this.quick = false; this.rush = true; }
+  async whole(x, z, n = 1, say, ms = 40) { this.at = null; this.follow(x, z); const all = this.missing(n) || 1; this.quick = true; while (this.missing(n)) { this.tick(ms); say?.(1 - this.missing(n) / all); await new Promise(r => setTimeout(r)); } this.quick = false; }
 }

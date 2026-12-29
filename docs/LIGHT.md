@@ -27,7 +27,7 @@ Every lit material takes part without being changed. three.js builds all its lit
 | step | file | what it does |
 |---|---|---|
 | world | `finish.js`, `motion.js` | draws the scene once into three pictures: light; which way a surface faces, how rough it is and how strongly it mirrors; how far it has moved by itself. The eye is shaken by part of a dot |
-| openness | `shade.js` | corner shade from the true faces of things, and the last hand's breadth of the way to the sun |
+| openness | `shade.js` | corner shade from the true faces of things, the last hand's breadth of the way to the sun, and nearby reflected colour on High and Ultra |
 | mirrors | `gloss.js` | follows the mirrored view of everything with a roughness under .6 through the picture; what it does not meet stays as the material worked it out |
 | sun in the air | `shafts.js`, `mist.js` | walks along the view through the kept shadows, leaves and all within 38 m; `air` in `look` says how thick it is. Under the trees of the woods it also lays on the mist |
 | join | `compose` in `finish.js` | lays the three over the light, and notes in the alpha what the memory asks about each dot (`NOTE` in `steady.js`): this picture has fewer dots than the finished one, so it is cheaper here |
@@ -47,6 +47,12 @@ Every lit material takes part without being changed. three.js builds all its lit
 - **Rain** (`src/light/rain.js`): one streak a drop, as long as an exposure of 1/45 s and as wide as the drop looks. A streak thinner than 1.8 dots is drawn wider and weaker, so rain and sparks look the same at every quality. Streaks lean towards where the eye is going and take the light of the lamp map at night.
 - **What is gone in the next picture** (rain, sparks) writes `pc_face = vec4(0., 0., -1., 1.)` inside `#ifdef MANY_OUT`, or the memory wipes it out.
 - **The film and every stage of its own** (workshop, samples) have no memory: `finish.remembers` is false, edges are smoothed by samples, each picture stands alone and comes out the same every time.
+
+### Nearby reflected colour
+
+On High and Ultra, four rotating samples from the corner shade pass also read the colour and normal of nearby surfaces. Each contributes more when the two surfaces face one another. The contribution fades with separation and camera distance. Only visible surfaces contribute, so the town map still supplies the broad lighting from outside the view.
+
+The spare half-float alpha channel carries the square root of the light in 11 bits (4 red, 3 green, 4 blue). Keep both shade targets nearest-filtered. The join pass decodes each sample before filtering by depth, then the existing temporal resolve smooths the result. To compare in the same scene, toggle `LDN.finish.bounce` and let the picture settle.
 
 ## Shadows that are kept
 `src/light/kept.js` holds pictures of all that stands still, one over the other in a single depth texture (`lKept`), so that a shader needs one texture unit for all of them. They lie round the rider, whichever way one looks:

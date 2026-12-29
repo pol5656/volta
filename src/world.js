@@ -107,7 +107,22 @@ export class World {
   async ship(o) {
     const frame = () => new Promise(r => requestAnimationFrame(r)), L = o.meshes.map(m => [m, m.visible, m.frustumCulled, m.geometry.drawRange.count]); for (const m of o.meshes) m.visible = false; o.visible = true; this.scene.add(o); let n = 0, now = [];
     const done = async () => { await frame(); await frame(); for (const [m, , cull, count] of now) { m.visible = false; m.frustumCulled = cull; m.geometry.drawRange.count = count; } now = []; n = 0; };
-    for (const q of L) { const m = q[0]; if (now.some(p => p[0].geometry === m.geometry)) continue; now.push(q); m.visible = true; m.frustumCulled = false; m.geometry.drawRange.count = 0; for (const a of [...Object.values(m.geometry.attributes), m.geometry.index]) n += a?.array?.byteLength || 0; if (n > 1.2e6) await done(); } await done(); for (const [m, seen] of L) m.visible = seen;
+    const sent = new Set();
+    for (const q of L) {
+      const m = q[0], g = m.geometry;
+      if (sent.has(g)) continue;
+      sent.add(g);
+      let bytes = 0;
+      for (const a of [...Object.values(g.attributes), g.index]) bytes += a?.array?.byteLength || a?.data?.array?.byteLength || 0;
+      if (now.length && (n + bytes > 800000 || now.length >= 24)) await done();
+      now.push(q);
+      m.visible = true;
+      m.frustumCulled = false;
+      g.drawRange.count = 0;
+      n += bytes;
+    }
+    if (now.length) await done();
+    for (const [m, seen] of L) m.visible = seen;
   }
   /** Everything close to a starting point, loaded before the curtain goes up. */
   async preload(x, z, n = 8, ms = 1500) { const L = this.marks.map(m => [Math.hypot(m.cx - x, m.cz - z) - m.r - m.reach, m]).filter(q => q[0] < 0 && !q[1].near).sort((a, b) => a[0] - b[0]).slice(0, n); let i = 0; const t = performance.now(), one = async () => { while (i < L.length && (i < 2 || performance.now() - t < ms)) await this.bring(L[i++][1], true); }; await Promise.all([one(), one(), one(), one()]); } // a slow computer builds the rest of them on the way

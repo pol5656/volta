@@ -38,8 +38,11 @@ export class Kept {
   /** casters: see casters.js. walls: the scene of plain walls for the far picture. whole: only that one is kept (the film). */
   constructor(r, scene, sun, casters, walls, whole = false) {
     Object.assign(this, { r, scene, sun, casters, walls, whole, size: 0, on: 0, now: null, was: null, next: null, job: null, fade: 0, tick: 0, climb: 1, dir: new THREE.Vector3(0, 1, 0), stats: { calls: 0, tris: 0, jobs: 0, soft: 0, all: 0 } });
+    this.seenQ = new THREE.Quaternion();
     const lamp = this.lamp = new THREE.DirectionalLight(); lamp.castShadow = true; lamp.shadow.camera.layers.enableAll(); lamp.shadow.camera.near = 0; lamp.matrixAutoUpdate = false; this.root = { visible: true, layers: { test: () => false }, children: [] };
     this.K = new Float32Array(ROWS * 4); const S = r.shadowMap, draw = this.draw = S.render; S.render = (lights, sc, cam) => { if (lights.length) this.tell(sc === scene ? this.on : 0); if (sc !== scene || !lights.length) return draw.call(S, lights, sc, cam); if (!S.autoUpdate && !S.needsUpdate) return; if (this.whole && this.due) { this.cam = cam; this.due = false; this.begin(FAR, 'now', false); this.finish(); } if (cam.layers.mask !== 1 || this.whole) return draw.call(S, lights, sc, cam); this.frame(lights, cam); };
+    /* The sun's own picture, drawn over the whole scene, is the dear one: it is taken again only every `every`-th frame, or when the eye has moved by `stride` metres or turned by `swing`. The kept pictures carry on being made in the frames between, so nothing stops. */
+    this.skipped = 0; this.every = 0; this.stride = 0; this.swing = -1; this.seen = null;
   }
   resizeSun(size) {
     const s = this.sun.shadow;
@@ -122,6 +125,10 @@ export class Kept {
         if (!this.job && this.free() >= 0) { const n = this.next, k = n ? [FAR, 1, LEAVES, NEAR].find(i => !n[i]) ?? -1 : -1; if (k >= 0) this.begin(k, 'next', false); else if (n && !n.dark && !this.was) this.swap(true); else if (this.high <= 175) { const w = this.wanted(); if (w && (!this.was || w[2] > 1)) { this.begin(w[0], 'now', w[1] && !this.was); this.haste = w[2]; } } }
         if (this.job) { const h = this.job.to === 'next' ? 1.6 : Math.min(4, 1 + 4 * Math.max(0, this.haste - 1.3)); if (this.work(TRIS * h, DRAWS * h)) this.land(); } } }
     this.tell(this.on); const S = this.r.shadowMap, sun = lights[0]; if (this.on < 1 || sun.shadow.autoUpdate === false && !sun.shadow.needsUpdate) return this.draw.call(S, lights, this.scene, cam);
+    /* the sun's picture over the whole scene, at its own pace: taken again only when the eye has moved by `stride` metres or turned by `swing` since the last one; the kept pictures carry on being made in the frames between, so nothing stops */
+    if (this.skipped + 1 < this.every && this.seen && !sun.shadow.needsUpdate) { const d = cam.position.distanceTo(this.seen); if (d < this.stride && Math.abs(cam.quaternion.dot(this.seenQ)) > this.swing) { this.skipped++; return; } }
+    this.skipped = 0;
+    this.seen ??= new THREE.Vector3(); this.seen.copy(cam.position); this.seenQ.copy(cam.quaternion);
     const c = sun.target.position; this.root.children = this.casters.moving(c.x, c.z, sun.shadow.camera.right * 1.42 + 8); this.draw.call(S, lights, this.root, cam);
   }
 }

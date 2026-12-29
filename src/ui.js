@@ -15,11 +15,14 @@ const ORIGIN = `<h3>Where this game comes from</h3><p>This is a fork of <a href=
 export class UI {
   constructor(root, A) {
     this.root = root; this.A = A; let s = {}; try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {} this.saved = Object.assign({ found: [], docks: [], metres: 0, time: 'morning', rain: 0, quality: 'auto', blur: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, vol: .8, city: 1, album: {}, medals: {}, best: {}, bells: [], trips: 0, races: 0, plaques: [], houses: [] }, s); this.shots = {}; try { this.shots = JSON.parse(localStorage.getItem(KEY + '-shots')) || {}; } catch {}
+    addEventListener('pagehide', () => this.flush());
     this.loadEl = root.querySelector('.load') || /* the page itself brings one, to be seen before the game has arrived */ el('div', 'load keep', '<h1>Volta<span>From the sea to Gràcia</span></h1><p role="status">Unfolding the map</p><div class="bar"><i></i></div>', root);
   }
   /** The cover turns its O and names what is being prepared (src/cover/cover.js); a page without it shows the text and the bar. */
   progress(f, text) { if (self.FLOOR) return self.FLOOR.progress(f); this.loadEl.querySelector('i').style.width = (f * 100).toFixed(1) + '%'; if (text) this.loadEl.querySelector('p[role=status]').textContent = text; }
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.saved)); } catch {} }
+  /** Written a moment after the last change, not inside the frame that caused it: a synchronous write of the whole save can stall the ride. At most one write every half second. */
+  save() { if (this.saveT) return; this.saveT = setTimeout(() => { this.saveT = 0; this.flush(); }, 500); }
+  flush() { clearTimeout(this.saveT); this.saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(this.saved)); } catch {} }
   setQuality(k) { this.saved.quality = k; this.A.quality(k); this.moment.show(); }
   saveShots() { try { localStorage.setItem(KEY + '-shots', JSON.stringify(this.shots)); } catch { const k = Object.keys(this.shots); if (k.length > 4) { for (const q of k.slice(0, 4)) delete this.shots[q]; this.saveShots(); } } }
   build(streets, props) {

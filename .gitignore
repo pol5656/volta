@@ -16,3 +16,16 @@ __pycache__/
 deploy/.sent
 deploy/.wrangler/
 dist-public/
+/.cache
+
+/.volta-dev-*/
+
+# tools installed inside the folder, not part of the game
+/.cargo/
+/.config/
+/.local/
+/.npm/
+/.profile
+/.rustup/
+/rpms/
+/rustup-init.*

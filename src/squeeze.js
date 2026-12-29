@@ -35,17 +35,21 @@ const sizeOf = t => t.userData.size || [t.image?.width || 0, t.image?.height || 
 function* squeeze(renderer, texture, dots = 1 << 18) {
   const gl = renderer.getContext(), ext = gl.getExtension('EXT_texture_compression_bptc'), P = renderer.properties.get(texture), old = P.__webglTexture; if (!ext || !old) return 0;
   const many = !!texture.isDataArrayTexture || !!texture.isCompressedArrayTexture, kind = many ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, [w, h] = sizeOf(texture), d = many ? texture.image.depth : 1, srgb = texture.colorSpace === THREE.SRGBColorSpace; if (w % 4 || h % 4) { console.warn(`squeeze: ${texture.name || 'a picture'} of ${w} x ${h} dots does not divide by four and stays as it is`); return 0; }
-  const mips = texture.generateMipmaps || texture.mipmaps?.length > 1, levels = mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, format = srgb ? ext.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : ext.COMPRESSED_RGBA_BPTC_UNORM_EXT, M = machine(), { u } = M, S = renderer.state, sheet = Math.min(1024, dots >> 4);
+  const mips = texture.generateMipmaps || texture.mipmaps?.length > 1, levels = mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, format = srgb ? ext.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : ext.COMPRESSED_RGBA_BPTC_UNORM_EXT, M = machine(), { u } = M, S = renderer.state, blocks = dots >> 4;
+  // Each BC7 block covers 16 pixels. Count small mip levels and array layers too.
+  let left = blocks;
   const neu = gl.createTexture(), way = gl.createBuffer(); S.bindTexture(kind, neu); const keep = [[gl.TEXTURE_WRAP_S, WORDS[texture.wrapS]], [gl.TEXTURE_WRAP_T, WORDS[texture.wrapT]], [gl.TEXTURE_MIN_FILTER, WORDS[texture.minFilter]], [gl.TEXTURE_MAG_FILTER, WORDS[texture.magFilter]]], fine = gl.getExtension('EXT_texture_filter_anisotropic'); if (fine) keep.push([fine.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(texture.anisotropy, renderer.capabilities.getMaxAnisotropy())]); /* asking the card how the old one was set would wait for everything it still has to do */
   if (many) gl.texStorage3D(kind, levels, format, w, h, d); else gl.texStorage2D(kind, levels, format, w, h); for (const [k, v] of keep) gl.texParameteri(kind, k, v);
   for (let l = 0; l < levels; l++) for (let q = 0; q < d; q++) {
-    const W = Math.max(1, w >> l), H = Math.max(1, h >> l), X = Math.ceil(W / 4), Y = Math.ceil(H / 4), rows = Math.max(1, Math.min(1024, Math.floor(sheet * 1024 / X)));
+    const W = Math.max(1, w >> l), H = Math.max(1, h >> l), X = Math.ceil(W / 4), Y = Math.ceil(H / 4), rows = Math.max(1, Math.min(1024, Math.floor(blocks / Math.min(X, 1024))));
     for (let y = 0; y < Y; y += rows) for (let x = 0; x < X; x += 1024) {
-      const n = Math.min(1024, X - x), m = Math.min(rows, Y - y), was = renderer.getRenderTarget(), auto = renderer.autoClear; u.tOne.value = many ? M.none : texture; u.tMany.value = many ? texture : M.some; u.many.value = many; u.srgb.value = srgb; u.level.value = l; u.layer.value = q; u.size.value.set(W, H); u.origin.value.set(x, y);
+      const n = Math.min(1024, X - x), m = Math.min(rows, Y - y);
+      if (n * m > left) { yield; left = blocks; }
+      left -= n * m;
+      const was = renderer.getRenderTarget(), auto = renderer.autoClear; u.tOne.value = many ? M.none : texture; u.tMany.value = many ? texture : M.some; u.many.value = many; u.srgb.value = srgb; u.level.value = l; u.layer.value = q; u.size.value.set(W, H); u.origin.value.set(x, y);
       M.rt.viewport.set(0, 0, n, m); M.rt.scissor.set(0, 0, n, m); renderer.autoClear = false; renderer.setRenderTarget(M.rt); renderer.render(M.scene, M.camera);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, way); gl.bufferData(gl.PIXEL_PACK_BUFFER, n * m * 16, gl.STREAM_COPY); gl.readPixels(0, 0, n, m, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); renderer.setRenderTarget(was); renderer.autoClear = auto;
       gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, way); S.bindTexture(kind, neu); const wide = Math.min(n * 4, W - x * 4), high = Math.min(m * 4, H - y * 4); if (many) gl.compressedTexSubImage3D(kind, l, x * 4, y * 4, q, wide, high, 1, format, n * m * 16, 0); else gl.compressedTexSubImage2D(kind, l, x * 4, y * 4, wide, high, format, n * m * 16, 0); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-      if (n * m * 16 > dots / 8) yield;
     }
   }
   gl.deleteBuffer(way); u.tOne.value = u.tMany.value = null; if (P.__webglTexture !== old) { gl.deleteTexture(neu); return 0; } P.__webglTexture = neu; S.unbindTexture(); gl.deleteTexture(old);
@@ -59,7 +63,17 @@ export class Press {
   /** For pictures that nobody writes to again. */
   add(...L) { for (const t of L) if (t && !this.known.has(t)) { this.known.add(t); this.list.push(t); } }
   /** Finds the large coloured pictures of all materials that were drawn once and have not changed since. */
-  scan(root) { root.traverse(o => { for (const m of [].concat(o.material || [])) if (!LEAVE.test(m.name + o.name)) for (const k in m) { const t = m[k]; if (t?.isTexture && t.colorSpace === THREE.SRGBColorSpace && t.version === 1 && /Canvas|ImageBitmap|HTMLImage/.test(t.image?.constructor?.name) && !t.isVideoTexture && sizeOf(t)[0] * sizeOf(t)[1] >= LARGE) this.add(t); } }); }
+  scan(root) {
+    const seen = new Set();
+    root.traverse(o => {
+      if (!o.material) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (seen.has(m) || LEAVE.test(m.name + o.name)) continue;
+        seen.add(m);
+        for (const k in m) { const t = m[k]; if (t?.isTexture && t.colorSpace === THREE.SRGBColorSpace && t.version === 1 && /Canvas|ImageBitmap|HTMLImage/.test(t.image?.constructor?.name) && !t.isVideoTexture && sizeOf(t)[0] * sizeOf(t)[1] >= LARGE) this.add(t); }
+      }
+    });
+  }
   /** One strip. Says whether there is more to do. */
   step() {
     if (!this.ready) { if (this.ready === undefined && this.list.length) { this.ready = false; const M = machine(), was = this.r.getRenderTarget(); this.r.setRenderTarget(M.rt); this.r.compileAsync(M.scene, M.camera).then(() => this.ready = true); this.r.setRenderTarget(was); } return this.list.length > 0; }
