@@ -1,15 +1,15 @@
 // Runs the browser game's own model code once, in Node, and writes what it draws as plain numbers for the Rust game.
 //   node volta-rs/bake/bake.mjs            everything, in parallel
-//   node volta-rs/bake/bake.mjs small      only one part: small, rigs, walls, icons, marks, city, trains, boats, bird, talks, sounds
+//   node volta-rs/bake/bake.mjs small      only one part: small, rigs, walls, icons, marks, city, trains, boats, bird, talks, sounds, data, rooms
 // A mesh file: u32 length, JSON head { meshes: [{ name, vo, vn, io, in, r, h, leaf }] }, padding to 4, vertices, indices (u32).
 // Vertex, 24 bytes: position f32x3, normal i8x3 + material u8, colour u8x4 (square root of linear light; a = sky or gloss), uv u16x2.
-import { root, base, decode } from './shim.mjs';
+import { root, base, own, decode } from './shim.mjs';
 import fs from 'node:fs'; import { spawn } from 'node:child_process';
-const OUT = root + 'volta-rs/assets/', job = process.argv[2], [shard, of] = (process.argv[3] || '0/1').split('/').map(Number);
+const OUT = own + 'volta-rs/assets/', job = process.argv[2], [shard, of] = (process.argv[3] || '0/1').split('/').map(Number);
 if (!job) {
   fs.mkdirSync(OUT + 'marks', { recursive: true }); const t = Date.now();
   const run = (...a) => new Promise((ok, no) => spawn(process.execPath, [import.meta.filename, ...a], { stdio: 'inherit' }).on('exit', c => c ? no(new Error(a.join(' ') + ' failed')) : ok()));
-  await Promise.all([...[0, 1, 2, 3, 4, 5].map(i => run('small', i + '/6')), run('rigs'), run('walls'), run('icons'), run('city'), run('trains'), run('bird'), run('talks'), run('sounds'), ...[0, 1, 2, 3].map(i => run('boats', i + '/4')), ...[0, 1, 2, 3, 4, 5].map(i => run('marks', i + '/6'))]);
+  await Promise.all([...[0, 1, 2, 3, 4, 5].map(i => run('small', i + '/6')), run('rigs'), run('walls'), run('icons'), run('city'), run('trains'), run('bird'), run('talks'), run('sounds'), run('data'), ...[0, 1, 2].map(i => run('rooms', i + '/3')), ...[0, 1, 2, 3].map(i => run('boats', i + '/4')), ...[0, 1, 2, 3, 4, 5].map(i => run('marks', i + '/6'))]);
   console.log('baked in', ((Date.now() - t) / 1000).toFixed(1), 's'); process.exit(0);
 }
 fs.mkdirSync(OUT + 'marks', { recursive: true });
@@ -142,13 +142,16 @@ if (job === 'icons') {
 if (job === 'marks') {
   const L = Object.values(CAT).filter(m => m.meta?.kind === 'landmark' && m.meta.at), F = new Pool(), no = []; const { loadArt } = await import(base + 'src/art/library.js'); await loadArt().catch(() => {}); await (await import(base + 'src/green/mat.js')).load();
   for (const [i, m] of L.entries()) { if (i % of !== shard) continue; const id = m.meta.id; try { const c = await K.compile(m, 1); F.open(id); add(F, c, { pose: J => { try { c.animate?.(J, 0, {}); } catch { /* wants the live game */ } } }); F.close(); } catch (e) { no.push(id + '/1: ' + e.message.slice(0, 70)); }
-    try { const c = await K.compile(m, 0), P = new Pool(); P.open(id); add(P, c, { pose: J => { try { c.animate?.(J, 0, {}); } catch { /* wants the live game */ } } }); P.close(); P.save(OUT + `marks/${id}.bin`); K.scans.clear(); pics.clear(); } catch (e) { no.push(id + '/0: ' + e.message.slice(0, 70)); } }
+    try { const c = await K.compile(m, 0), P = new Pool(); const turns = id === 'tibidabo_parc' ? j => /^(wheel|pod\d+|plane|prop\d+)$/.test(j) : null, pose = J => { try { c.animate?.(J, 0, {}); } catch { /* wants the live game */ } }; P.open(id); add(P, c, { pose, only: turns && (j => !turns(j)) }); P.close(); P.save(OUT + `marks/${id}.bin`);
+      if (turns) { const R = new Pool(), J = Object.keys(c.joints).filter(turns); for (const [name, own] of [['wheel', j => j === 'wheel'], ['plane', j => /^(plane|prop)/.test(j)], ...J.filter(j => j.startsWith('pod')).map(n => [n, j => j === n])]) { R.open(name); add(R, c, { pose, only: own }); R.close(); } R.save(OUT + 'rides.bin'); say('rides', R.head.map(h => h.name + ' ' + h.vn).join(', ')); } /* src/feats.rs turns them */ K.scans.clear(); pics.clear(); } catch (e) { no.push(id + '/0: ' + e.message.slice(0, 70)); } }
+  if (shard === 0) try { const { agency } = await import('./rooms.mjs'), P = new Pool(); F.open('angels_vilars'); await agency('mesh', F, MAT); F.close(); P.open('angels_vilars'); await agency('mesh', P, MAT); P.close(); P.save(OUT + 'marks/angels_vilars.bin'); say('angels_vilars', P.n, 'vertices'); } catch (e) { no.push('angels_vilars: ' + e.stack.slice(0, 300)); }
   F.save(OUT + `marks-far-${shard}.bin`); say(F.head.length, 'landmarks far', F.n, 'vertices'); if (no.length) say('left out:', no.join('; '));
 }
 if (job === 'city') {
   const { loadLand } = await import(base + 'src/land.js'); await loadLand(); const { levelOf } = await import(base + 'src/footing.js'), { landmarks, covered: cov } = await import(base + 'src/world.js'), { loadPack, project } = await import(base + 'src/data.js'), { STARTS, SIGHTS } = await import(base + 'src/places.js');
   const marks = landmarks().map(m => { const [x, z] = project(...m.meta.at); return { id: m.meta.id, name: m.meta.name, about: m.meta.about, x, z, y: levelOf(m.meta), solid: m.meta.solid || [], covers: m.meta.covers || [] }; }), hidden = {}, { HIDDEN } = await import(base + 'src/hidden.js'), named = [...HIDDEN, 95813, 95921, ...landmarks().flatMap(m => m.meta.replaces || [])]; let n = 0;
   for (const f of fs.readdirSync(root + 'public/data/cells').filter(f => /^-?\d+_-?\d+\.json$/.test(f))) { const p = await loadPack('./data/cells/' + f), h = named, gid = p.get('gid'), count = p.get('h').length; const set = new Set(h), covered = new Set(); for (const i of cov(p)) covered.add(i); const L = []; for (let i = 0; i < count; i++) if (covered.has(i) || set.has(gid[i])) L.push(i); if (L.length) { hidden[f.slice(0, -5)] = L; n += L.length; } }
+  if (fs.existsSync(root + 'src/agency/site.js')) marks.push(await (await import('./rooms.mjs')).agency('mark'));
   fs.writeFileSync(OUT + 'city.json', JSON.stringify({ marks, hidden, starts: STARTS.map(([name, la, lo, b]) => { const [x, z] = project(la, lo); return { name, x, z, yaw: b * Math.PI / 180 }; }), sights: SIGHTS.map(([name, la, lo, r, about]) => { const [x, z] = project(la, lo); return { name, x, z, r, about }; }) })); say(marks.length, 'landmarks', n, 'houses they replace');
 }
 /** Trains: every series with its cars, doors shut (0), open to the left (1) or to the right (2), and a plain shape for afar. */
@@ -177,6 +180,10 @@ if (job === 'bird') {
 }
 /** Every company's interview, put together by the game itself, for the first of its jobs. */
 if (job === 'sounds') { const { sounds } = await import('./sounds.mjs'); fs.writeFileSync(OUT + 'sounds.bin', sounds()); say('sounds', size(OUT + 'sounds.bin')); }
+/** The rooms built by hand: bake/rooms.mjs. `rooms ID` bakes one. */
+if (job === 'rooms') { fs.mkdirSync(OUT + 'rooms', { recursive: true }); const only = process.argv[4], { PLACES, bake } = await import('./rooms.mjs'), ids = Object.keys(PLACES); for (const [i, id] of ids.entries()) if (only ? only === id : i % of === shard) try { const P = new Pool(), room = await bake(P, id); P.save(OUT + `rooms/${id}.bin`, { room }); say(id, room.name, P.n, 'vertices', room.plates.length, 'floors', room.walls.length, 'walls', room.lamps.length, 'lamps', size(OUT + `rooms/${id}.bin`)); } catch (e) { say('left out:', id, e.stack.split('\n').slice(0, 3).join(' ').slice(0, 1100)); } }
+/** What the Rust game reads of the browser game's data while it runs. Only for another copy of it (VOLTA_JS): its own data the game reads where they are. */
+if (job === 'data') { const D = OUT + 'data/', no = /^(people|heads|m|atlas|wear|voices|norrsken|ghosts|interviews|film-santa.*|.*\.(webp|glb|png))$/; if (root === own) say('its own data are read where they are'); else { fs.rmSync(D, { recursive: true, force: true }); for (const f of fs.readdirSync(root + 'public/data')) if (!no.test(f)) fs.cpSync(root + 'public/data/' + f, D + f, { recursive: true }); fs.cpSync((fs.existsSync(root + 'public/sound') ? root : own) + 'public/sound', OUT + 'sound', { recursive: true }); say(fs.readdirSync(D).length, 'files and folders'); } }
 if (job === 'talks') {
   const { make, kitOf } = await import(base + 'src/play/interview/make.js'), { check } = await import(base + 'src/play/interview/rules.js'), { AS } = await import(base + 'src/play/interview/families.js'), firms = JSON.parse(fs.readFileSync(root + 'public/data/companies.json')), out = [], no = [];
   for (const f of firms) try { const q = JSON.parse(fs.readFileSync(`${root}public/data/interviews/${f.id}.json`)), J = q.jobs[0] || { title: AS[q.open[0]], family: q.open[0] }, s = make(q, J, await kitOf(J.family)), e = check(s).errors; if (e.length) throw new Error(e[0]); out.push({ ...s, x: f.x, z: f.z, what: f.what, address: f.address }); } catch (e) { no.push(f.id + ': ' + e.message.slice(0, 80)); }

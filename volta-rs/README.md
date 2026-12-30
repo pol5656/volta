@@ -10,6 +10,13 @@ node volta-rs/bake/bake.mjs     # writes volta-rs/assets (about 700 MB); again w
 cd volta-rs && cargo run --release
 ```
 
+The houses, the bank and the club described below come from a newer version of the browser game than the one in this branch. To bake from another copy of it, name its folder; it is only read:
+
+```sh
+git worktree add ../volta-upstream upstream/main && (cd ../volta-upstream && npm ci)
+VOLTA_JS=../volta-upstream node volta-rs/bake/bake.mjs
+```
+
 `cargo run --release -- --help` lists the options: where and at what hour to start, `--novsync`, and the checks below.
 
 You need [Node](https://nodejs.org) 22 or later and [Rust](https://rustup.rs). `npm ci` must come first: without it the second step stops at `Cannot find module 'sharp'`. On Windows, Rust also asks for the Visual Studio C++ build tools, and the last line is two commands in the old command prompt: `cd volta-rs`, then `cargo run --release`.
@@ -96,11 +103,17 @@ Trams T1 to T6 run on the operator's own timetable ([TRAM open data](https://ope
 
 After pulling these changes run `node volta-rs/bake/bake.mjs` again: the plants are new. For the new grass and sounds alone, `node volta-rs/bake/bake.mjs walls` and `node volta-rs/bake/bake.mjs sounds` are enough.
 
+## Houses to enter, and feats
+
+`bake/rooms.mjs` turns rooms of the browser game into shapes, floors, walls and lamps, one file a room; `houses.rs` puts them behind their doors: Banc Barcelona, Razzmatazz, the penthouse, the Old Fashioned, a pharmacy, two shops, the Itnig houses in Poblenou, the agency Àngels & Vilars, Casa dels Tarongers and Vil·la Lorda. Three of them can be bought with points, and their beds slept in. Shops of the same kind anywhere in town open onto the same room.
+
+`feats.rs` holds jumps with a parachute from four towers, the harbour cable car, two rides of the Tibidabo, penalties at the Camp Nou, the vault of the bank and the way home with the bag, food by motorbike, and swimming. J, New in town, lists them all and marks them on the map.
+
 ## Ring roads and tunnels
 
 `public/data/streets.json` has no tunnels, so a ring road breaks off at every cover. This port adds them: 37 km in 260 pieces (Ronda de Dalt, Ronda Litoral, Ronda del Mig, Plaça d'Espanya, Glòries, Rovira, Travessera de Dalt and others), and it lays the ring roads that streets pass over in open cuttings. Traffic uses them, and so can you: riding, driving or walking. The map shows them as pale bands and the way for cars leads through them.
 
-`bake/below.py` writes `data/below.json` from OpenStreetMap (© OpenStreetMap contributors, ODbL) with a height every 4 m; its first lines tell how to run it again, which is needed when `streets.json` or `land.json` changes. `below.rs` joins the roads to the streets and says how high the ground is for whoever is down there; `cell.rs` cuts the ground open and builds walls, roofs and mouths.
+`bake/below.py` writes `data/below.json` from OpenStreetMap (© OpenStreetMap contributors, ODbL) with a height every 4 m; its first lines tell how to run it again, which is needed when `streets.json` or `data/ground.json` changes. `bake/ground.mjs` writes `data/ground.json` from `land.json`: it takes out the humps that the coarse heights leave in streets and keeps the hills. Run it before `below.py`. `below.rs` joins the roads to the streets and says how high the ground is for whoever is down there; `cell.rs` cuts the ground open and builds walls, roofs and mouths.
 
 Known limits: there are no bridges, so where one road crosses another the fast one always goes below. The heights come from the land and what crosses, not from a survey. Some slip roads are steeper than the real ones. A few tunnels at the edge of the map are missing.
 

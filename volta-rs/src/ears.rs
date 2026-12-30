@@ -31,20 +31,21 @@ fn engine(kind: usize, id: u32) -> &'static Engine { match KINDS[kind].id { "tax
 
 /// A station: its place on the dial, its name, and what it sends round and round. "ad": the next advertisement.
 struct Station { fm: &'static str, name: &'static str, plays: &'static [&'static str] }
-const DIAL: [Station; 7] = [
+const DIAL: [Station; 8] = [
     Station { fm: "88.5", name: "Ràdio Brisa", plays: &["roller-fever", "dj-brisa", "born-to-boogie"] },
     Station { fm: "91.3", name: "Ràdio Ciutat", plays: &["ciutat-gracia", "ciutat-boira", "ad", "ciutat-rondes", "ciutat-tren", "ad", "ciutat-ebre", "ciutat-mercat"] },
     Station { fm: "93.8", name: "Palau Clàssic", plays: &["dj-palau", "bach4", "bach5", "bach6"] },
     Station { fm: "96.2", name: "Nit Elèctrica", plays: &["night-driving", "dj-nit", "dancing", "ad"] },
+    Station { fm: "98.4", name: "Itnig Podcast", plays: &["itnig"] },
     Station { fm: "100.8", name: "Gol 90", plays: &["gol-inici", "gol-contra", "gol-empat", "ad", "gol-fora-de-joc", "gol-penal", "gol-final"] },
     Station { fm: "104.7", name: "Moll Vell", plays: &["1-jazz", "dj-moll", "oriental-bossa", "ad"] },
     Station { fm: "107.1", name: "Garatge", plays: &["punk", "dj-garatge", "grunge", "ad"] },
 ];
 struct Track { file: String, title: String, artist: String, secs: f64 }
 /// The stations never stop: whoever tunes in comes in halfway, and what was missed is missed.
-#[derive(Default)] pub struct Radio { tracks: HashMap<String, Track>, ads: Vec<String>, pub at: usize, pub off: bool, hiss: f32, /** what is on, and since which second */ on: Option<(String, f64)>, skip: [f64; 7] }
+#[derive(Default)] pub struct Radio { tracks: HashMap<String, Track>, ads: Vec<String>, pub at: usize, pub off: bool, hiss: f32, /** what is on, and since which second */ on: Option<(String, f64)>, skip: [f64; 8] }
 impl Radio {
-    fn load(dir: &str) -> Radio { let mut r = Radio { hiss: 0.0, ..Default::default() }; for f in ["music", "talk"] { let v: serde_json::Value = std::fs::read(format!("{dir}/radio/{f}/index.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default(); for (k, q) in v.as_object().into_iter().flatten() { let s = |n: &str| q[n].as_str().unwrap_or("").to_string(); r.tracks.insert(k.clone(), Track { file: format!("radio/{}", s("file")), title: s("title"), artist: s("artist"), secs: q["seconds"].as_f64().unwrap_or(30.0) }); } } r.ads = r.tracks.keys().filter(|k| k.starts_with("ad-")).cloned().collect(); r.ads.sort(); r }
+    fn load(dir: &str) -> Radio { let mut r = Radio { hiss: 0.0, ..Default::default() }; for f in ["music", "talk"] { let v: serde_json::Value = std::fs::read(format!("{dir}/radio/{f}/index.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default(); for (k, q) in v.as_object().into_iter().flatten() { let s = |n: &str| q[n].as_str().unwrap_or("").to_string(); r.tracks.insert(k.clone(), Track { file: format!("radio/{}", s("file")), title: s("title"), artist: s("artist"), secs: q["seconds"].as_f64().unwrap_or(30.0) }); } } r.tracks.insert("itnig".into(), Track { file: "radio/itnig.mp3".into(), title: "Itnig Podcast".into(), artist: String::new(), secs: 300.0 }); r.ads = r.tracks.keys().filter(|k| k.starts_with("ad-")).cloned().collect(); r.ads.sort(); r }
     /// What a station plays at a moment, and how far into it.
     fn playing(&self, k: usize, t: f64) -> Option<(String, f64)> {
         let s = &DIAL[k]; if self.ads.is_empty() { return None; } let mut t = t + self.skip[k] + 41.0 * k as f64; let round = 900.0; let mut turn = (t / round).floor(); t -= turn * round; turn = turn.rem_euclid(1e6); // the programme starts over every quarter of an hour
@@ -223,6 +224,7 @@ impl Game {
         let v = match self.mode { Mode::Ride => 0.20 + clamp(self.bike.v.abs() / 11.0, 0.0, 1.0) * 0.55 + if self.bike.air > 0.15 { 0.12 } else { 0.0 }, Mode::Foot => if self.deep.is_some() { 0.10 + clamp(self.me.v / 5.0, 0.0, 1.0) * 0.3 } else { 0.06 + clamp(self.me.v / 5.5, 0.0, 1.0) * 0.5 }, Mode::Fly => 0.28 + clamp(self.bird.v / 26.0, 0.0, 1.0) * 0.45, Mode::Sail => 0.25 + clamp(self.car.v.abs() / 14.0, 0.0, 1.0) * 0.35, Mode::Drive => 0.3 + clamp(self.car.v.abs() / 22.0, 0.0, 1.0) * 0.5 }; let task = self.dare.is_some() || self.carry.as_ref().is_some_and(|c| c.has); q.chase = damp(q.chase, task as i32 as f32, 1.5, dt); q.heat = clamp(v + q.chase * 0.28, 0.0, 1.0);
         if self.mode == Mode::Drive && !q.radio.off { s.score(0.0, 0.0, 0); let r = &mut q.radio; r.hiss = (r.hiss - dt).max(0.0); if r.hiss > 0.0 { return; } let now = self.air_time(); let k = r.at; if r.on.is_none() { r.on = r.playing(k, now); } if let Some((id, from)) = r.on.clone() { let Some(t) = r.tracks.get(&id) else { return }; let talk = t.artist.is_empty(); let open = if self.car.v.abs() > 18.0 { 1.12 } else { 1.0 }; if !s.play(&t.file, from as f32, false, Ear::Car, Put::at(if talk { 0.62 } else { 0.46 } * open).send(0.0), 0.12) { let past = r.playing(k, now).filter(|n| n.0 == id).map_or(0.0, |n| t.secs - n.1); r.skip[k] += past.clamp(0.0, 20.0) + 0.02; r.on = r.playing(k, now).map(|n| if n.1 < 4.0 { (n.0, 0.0) } else { n }); } } return; }
         q.radio.on = None; let busy = self.talk.is_some() || self.fun.play.is_some(); let still = 1.0 - clamp(street * 2.2, 0.0, 1.0); let p = &mut q.show; p.left -= dt; if q.heat > 0.62 && p.what != 0 { p.what = 0; p.left = 70.0; } // haste brings the band back
+        if self.visit.room.as_ref().is_some_and(|r| r.club) { s.score(0.0, 0.0, 0); s.play("radio/music/dancing.mp3", 0.0, true, Ear::Plain, Put::at(0.62).send(0.25), 0.3); return; }
         if p.left < 0.0 { p.n += 1; (p.what, p.left) = match p.n % 4 { 1 | 3 => (0, 150.0), 2 => (2, 400.0), _ => (1, 35.0) }; if p.what == 2 { p.piece += 1; } } let mood = score::mood(w.h, self.deep.is_some(), self.rain, self.clock.sunset());
         if busy { s.score(if self.talk.is_some() { 0.16 } else { 0.0 }, 0.05, mood); return; } let level = still * if self.me.on == Where::Room && self.mode == Mode::Foot { 0.7 } else { 1.0 };
         match p.what { 0 => s.score(0.62 * level, q.heat, mood), 2 => { s.score(0.0, 0.0, mood); let f = if !(7.0..21.0).contains(&w.h) { "1-jazz" } else { ["bach4", "oriental-bossa", "bach5", "bach6"][p.piece % 4] }; if !s.play(&format!("radio/music/{f}.mp3"), 0.0, false, Ear::Plain, Put::at(0.17 * level.max(0.02)).low(if self.deep.is_some() { 2600.0 } else { 20000.0 }).send(0.08), 1.6) { p.left = 0.0; } } _ => s.score(0.0, 0.0, mood) }

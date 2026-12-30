@@ -3,12 +3,13 @@
     curl -A osm-extract --data-urlencode data@volta-rs/bake/below.overpassql https://overpass-api.de/api/interpreter -o ways.json
     python3 volta-rs/bake/below.py ways.json
 
-(c) OpenStreetMap contributors, ODbL. Run again when streets.json or land.json changes: the answer names streets and nodes by their number.
+(c) OpenStreetMap contributors, ODbL. Run again when streets.json or ground.json changes: the answer names streets and nodes by their number.
 Every road gets a height every 4 m: under all that crosses above it, level with the streets it meets, and nowhere steeper than need be."""
 import array, base64, heapq, json, math, os, re, struct, sys, zlib
 from collections import defaultdict
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+JS = os.environ.get('VOLTA_JS', ROOT)   # the browser game: this repository, or a newer copy of it
 LAT0, LON0, KX, KZ = 41.3870, 2.1700, 83641.0, 111061.0
 STEP, DEEP, SLAB, STEEP = 4.0, 6.1, 5.3, .075      # metres between two heights; how deep a road lies under what crosses it; the least that can be roofed; slope
 TYPICAL = dict(motorway=11, trunk=11, primary=8, secondary=7, tertiary=6.5, unclassified=6, residential=5.5, living_street=5, busway=6)
@@ -18,12 +19,12 @@ def num(v, d=0):
     m = re.match(r'-?[\d.]+', v or ''); return float(m[0]) if m else d
 
 # ---------- what the game knows
-b = b''.join(base64.b64decode(s) for s in json.load(open(ROOT + '/public/data/streets.json'))); n = struct.unpack('<I', b[4:8])[0]; head = json.loads(b[8:8 + n])
+b = b''.join(base64.b64decode(s) for s in json.load(open(JS + '/public/data/streets.json'))); n = struct.unpack('<I', b[4:8])[0]; head = json.loads(b[8:8 + n])
 def get(k):
     t, off, m = head['sections'][k]; a = array.array(dict(float32='f', int32='i', uint32='I', uint8='B', int16='h')[t]); a.frombytes(b[8 + n + off:8 + n + off + m * a.itemsize]); return a
 nodes = get('nodes'); nodes = [(nodes[i], nodes[i + 1]) for i in range(0, len(nodes), 2)]; e = get('edges'); at, xy = get('edge.at'), get('edge.xy'); fast, layer = get('nobike'), get('layer')
 edges = [dict(net=i, a=e[i * 8], b=e[i * 8 + 1], rank=e[i * 8 + 3], one=e[i * 8 + 4], w=e[i * 8 + 5] / 10, layer=layer[i], fast=fast[i], tunnel=False, pts=[(xy[k * 2], xy[k * 2 + 1]) for k in range(at[i], at[i + 1])]) for i in range(len(e) // 8)]; NET = len(edges)
-f = json.load(open(ROOT + '/public/data/land.json')); q = array.array('H', zlib.decompress(base64.b64decode(f['h']))); nx, nz = f['nx'], f['nz']
+f = json.load(open(JS + '/public/data/land.json')); q = array.array('H', zlib.decompress(base64.b64decode(f['h']))); nx, nz = f['nx'], f['nz']
 for k in range(1, len(q)): q[k] = (q[k] + (q[k - 1] if k % nx else q[k - nx])) & 65535
 def land(x, z):
     u = min(max((x - f['x0']) / f['step'], 0), nx - 1.001); v = min(max((z - f['z0']) / f['step'], 0), nz - 1.001); i, j = int(u), int(v); p, r = u - i, v - j; k = j * nx + i; a, c = q[k], q[k + nx + 1]
@@ -139,25 +140,9 @@ for p in D:
     if p[2] in more: more |= {D[k][2] for k in close(D, G, p, 24) if edges[D[k][2]]['fast'] and beside(p, D[k])}
 print(len(more) - len(work), 'more roads lie against those'); work = sorted(more)
 
-# ---------- the ground under wide roads: the hills come in steps of 8 m, which a ring road does not have
-wide = [i for i, d in enumerate(edges) if not d['tunnel'] and d['fast'] and d['rank'] < 4]; D = dots(wide); G = cells(D); Z = [land(p[0], p[1]) for p in D]
-mates = [[(j, 1 / (1 + (dist(p, D[j]) / 6) ** 2)) for j in close(D, G, p, 18) if abs(p[3][0] * D[j][3][0] + p[3][1] * D[j][3][1]) > .8] for p in D]
-for r in range(6): Z = [sum(Z[j] * w for j, w in l) / sum(w for _, w in l) for l in mates]
-best = {}
-for k, p in enumerate(D):
-    r = edges[p[2]]['w'] / 2 + 9
-    for i in range(int((p[0] - r - 14 - f['x0']) // 8), int((p[0] + r + 14 - f['x0']) // 8) + 2):
-        for j in range(int((p[1] - r - 14 - f['z0']) // 8), int((p[1] + r + 14 - f['z0']) // 8) + 2):
-            if not (0 <= i < nx and 0 <= j < nz): continue
-            d = dist(p, (f['x0'] + i * 8, f['z0'] + j * 8)); h = min(1, max(0, 1 - (d - r) / 14))
-            if h <= 0: continue
-            w = 1 / (4 + d * d) ** 2; b = best.setdefault(j * nx + i, [0, 0, 0]); b[0] += w; b[1] += w * Z[k]; b[2] = max(b[2], h)
-patch = []
-for k, (w, v, h) in sorted(best.items()):
-    if q[k] <= 20 * 64 + 20: continue   # the sea and the shore stay
-    m = round(min(1.5, max(-1.5, v / w - (q[k] / 64 - 20))) * h * 64)
-    if m: q[k] += m; patch.append((k, m))
-print(len(patch), 'spots of the ground moved, most', max(abs(m) for _, m in patch) / 64, 'm, usually', sorted(abs(m) for _, m in patch)[len(patch) // 2] / 64)
+# ---------- the ground, as bake/ground.mjs has made it even
+g = json.load(open(ROOT + '/volta-rs/data/ground.json')); assert (g['nx'], g['nz']) == (nx, nz), 'run bake/ground.mjs first'
+for k, m in enumerate(array.array('h', zlib.decompress(base64.b64decode(g['d'])))): q[k] += m
 
 # ---------- heights
 P, L, C, link, tag, spot, hold = [], [], [], [], [], {}, set(); lines = {}
@@ -250,6 +235,10 @@ for turn in range(7):
             for x, sx in lines[i]:
                 if abs(sx - s) <= r + STEP and x not in hold: C[x] = min(C[x], top - DEEP)
     flat = {x for x in roof if L[x] - Y[x] < SLAB - .6 and tag[x] is not None}   # no room to go under: they stay level, as before
+    for i, s, j, s2, a in cross:   # a street of the surface would fall into the open way down: that road stays level too
+        if i not in lines or edges[i]['tunnel']: continue
+        x = min(lines[i], key=lambda q: abs(q[1] - s))[0]; o = height(j, s2) if j in lines else L[x]
+        if x not in roof and .9 < L[x] - Y[x] < SLAB and o - Y[x] > .9: flat |= {y for y, _ in lines[i] if y in roof}
     for x in flat: C[x] = L[x]; roof.pop(x)
     # a road that a neighbour pulls out of line is let go
     new = {i for i in work for (x, s0), (y, s1) in zip(lines[i], lines[i][1:]) if abs(Y[x] - Y[y]) > .17 * max(s1 - s0, 2) + .1} | ({e for i, s, j, s2, a in pairs if height(j, s2) < height(i, s) + DEEP - .4 for e in (i, j)} if turn > 0 else set()); new -= loose; loose |= new; gone = 0
@@ -265,14 +254,14 @@ for turn in range(7):
 out = []; names = sorted({d['name'] for d in edges[NET:]}); new = [list(map(lambda v: round(v, 2), p)) for p in nodes[OLD:]]; tight = 0
 for i in work:
     d = edges[i]; row = lines[i]; deep = [L[x] - Y[x] for x, _ in row]
-    if d['net'] >= 0 and max(deep) < .04: continue
+    if d['net'] >= 0 and max(deep) < .15: continue
     cover = [int(v > SLAB - .65 and (d['tunnel'] or x in roof)) for (x, _), v in zip(row, deep)]
     if d['tunnel'] and not any(cover): tight += 1
     o = dict(e=d['net'], y=[round(Y[x], 2) for x, _ in row], xy=[round(v, 2) for x, _ in row for v in P[x]], cover=''.join(map(str, cover)))
     if d['net'] < 0: o.update(a=d['a'], b=d['b'], name=names.index(d['name']), rank=d['rank'], one=d['one'], w=round(d['w'], 1), speed=d['speed'])
     else: o['w'] = d['w']
     out.append(o)
-os.makedirs(ROOT + '/volta-rs/data', exist_ok=True); json.dump(dict(about='Roads below the street. (c) OpenStreetMap contributors, ODbL. Written by volta-rs/bake/below.py', net=NET, nodes=OLD, names=names, new=new, land=[v for p in patch for v in p], roads=out), open(ROOT + '/volta-rs/data/below.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+os.makedirs(ROOT + '/volta-rs/data', exist_ok=True); json.dump(dict(about='Roads below the street. (c) OpenStreetMap contributors, ODbL. Written by volta-rs/bake/below.py', net=NET, nodes=OLD, names=names, new=new, roads=out), open(ROOT + '/volta-rs/data/below.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 grade = sorted(abs(p - r) / max(dist(o['xy'][k * 2:k * 2 + 2], o['xy'][k * 2 + 2:k * 2 + 4]), 1) for o in out for k, (p, r) in enumerate(zip(o['y'], o['y'][1:])))
 print(len(out), 'roads,', sum(o['e'] < 0 for o in out), 'of them tunnels,', tight, 'too short for a roof; slope: middle %.3f, 99 of 100 under %.3f, most %.3f' % (grade[len(grade) // 2], grade[len(grade) * 99 // 100], grade[-1]), '; deepest', round(max(land(*o['xy'][k * 2:k * 2 + 2]) - y for o in out for k, y in enumerate(o['y'])), 1), 'm')
 

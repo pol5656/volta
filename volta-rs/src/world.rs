@@ -46,7 +46,12 @@ impl Land {
         for k in 1..q.len() { q[k] = q[k].wrapping_add(if k % nx > 0 { q[k - 1] } else { q[k - nx] }); }
         Ok(Land { x0: n("x0") as f32, z0: n("z0") as f32, step: n("step") as f32, nx, nz, h: q.iter().map(|&v| v as f32 / 64.0 - 20.0).collect(), low: Default::default() })
     }
-    pub fn shift(&mut self, k: usize, by: f32) { if let Some(h) = self.h.get_mut(k) { *h += by; } }
+    /// Takes the humps out of the streets: data/ground.json, by bake/ground.mjs.
+    pub fn even(&mut self, path: &str) -> Result<(), String> {
+        let f: serde_json::Value = serde_json::from_slice(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?).map_err(|e| format!("{path}: {e}"))?; let mut d = Vec::new();
+        flate2::read::ZlibDecoder::new(&b64(f["d"].as_str().unwrap_or(""))[..]).read_to_end(&mut d).map_err(|e| format!("{path}: {e}"))?; if d.len() != self.h.len() * 2 { return Err(format!("{path} belongs to another land. Run: node volta-rs/bake/ground.mjs")); }
+        for (h, m) in self.h.iter_mut().zip(d.chunks_exact(2)) { *h += i16::from_le_bytes([m[0], m[1]]) as f32 / 64.0; } Ok(())
+    }
     pub fn node(&self, i: i32, j: i32) -> f32 { self.h[j.clamp(0, self.nz as i32 - 1) as usize * self.nx + i.clamp(0, self.nx as i32 - 1) as usize] }
     /// Each square is two flat triangles, cut from north-west to south-east, as in heightOf().
     pub fn height(&self, x: f32, z: f32) -> f32 {

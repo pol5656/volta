@@ -35,7 +35,7 @@ use std::time::Instant;
 use winit::{application::ApplicationHandler, event::*, event_loop::ActiveEventLoop, keyboard::{KeyCode, PhysicalKey}, window::{CursorGrabMode, Fullscreen, Window, WindowAttributes}};
 
 const HELP: &str = "volta-rs [options]
-  --data DIR        the game's data (default: public/data of this repository)
+  --data DIR        the game's data (default: assets/data if baked, or public/data of this repository)
   --size 1600x900   size of the window or picture
   --at X,Z,YAW      where to start (yaw in degrees)   --start N  one of the starts of the game
   --time T          HH:MM, or morning, noon, golden or night (default: the hour it is in Barcelona)
@@ -113,7 +113,7 @@ impl ApplicationHandler for App {
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect(); let has = |k: &str| args.iter().any(|a| a == k); let val = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
     if has("--help") || has("-h") { println!("{HELP}"); return Ok(()); }
-    let root = env!("CARGO_MANIFEST_DIR"); let dir = val("--data").unwrap_or(format!("{root}/../public/data"));
+    let root = env!("CARGO_MANIFEST_DIR"); let dir = val("--data").unwrap_or_else(|| { let own = format!("{root}/assets/data"); if std::path::Path::new(&own).join("streets.json").exists() { own } else { format!("{root}/../public/data") } });
     let size = val("--size").and_then(|s| { let (a, b) = s.split_once('x')?; Some([a.parse().ok()?, b.parse().ok()?]) }).unwrap_or([1600, 900]);
     let mut game = Game::load(&dir, &format!("{root}/assets"))?;
     if let Some(n) = val("--start").and_then(|n| n.parse::<usize>().ok()) { game.start(n); }
