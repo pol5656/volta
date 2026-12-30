@@ -82,6 +82,7 @@ pub fn lawns(v: &Value, m: &mut Maker, out: &mut Built) {
     }
 }
 
+fn len(a: [f32; 2], b: [f32; 2]) -> f32 { (a[0] - b[0]).hypot(a[1] - b[1]) }
 /// Garden walls, fences, hedges, and the low wall with railings round a school, which leaves its gate open.
 pub fn walls(c: &Ctx, v: &Value, key: Key, m: &mut Maker, out: &mut Built) {
     let mut fine: Vec<u32> = Vec::new(); let o = [key.0 as f32 * CELL, key.1 as f32 * CELL];
@@ -89,7 +90,7 @@ pub fn walls(c: &Ctx, v: &Value, key: Key, m: &mut Maker, out: &mut Built) {
         let kind = n(q, 0) as i32; let r = ring(q, 1); let sd = (r[0][0] * 5.0) as i32; let gate = if kind == 3 { (0..r.len() - 1).flat_map(|i| [0.25, 0.5, 0.75].map(|t| [0, 1].map(|k| r[i][k] + (r[i + 1][k] - r[i][k]) * t))).filter_map(|p| c.net.nearest(p[0], p[1], 40.0, 9).map(|q| (p, (q.at.x - p[0]).hypot(q.at.z - p[1])))).min_by(|a, b| a.1.total_cmp(&b.1)).map(|q| q.0) } else { None };
         for w in r.windows(2) { let l = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]); let k = (l / 3.0).ceil().max(1.0) as usize; if l < 0.2 { continue; } let d = [(w[1][0] - w[0][0]) / l, (w[1][1] - w[0][1]) / l];
             for i in 0..k { let p = |j: usize| { let t = j as f32 / k as f32; [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t] }; let (a, b) = (p(i), p(i + 1)); let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
-                let on = surface(&out.rasters, mid[0], mid[1]); if on == 0 || gate.is_some_and(|g| (g[0] - mid[0]).hypot(g[1] - mid[1]) < 3.4) || (kind == 3 && [-0.5, 0.5].iter().any(|s| out.roofs.iter().any(|r| r.1.len() > 2 && (r.1[0][0] - mid[0]).abs() < 120.0 && (r.1[0][1] - mid[1]).abs() < 120.0 && inside(&r.1, mid[0] - d[1] * s, mid[1] + d[0] * s)))) { continue; }
+                let on = surface(&out.rasters, mid[0], mid[1]); if on == 0 || c.wells.iter().any(|w| (w.x - mid[0]).abs() < 12.0 && w.takes(mid[0], mid[1], len(a, b) * 0.5)) || gate.is_some_and(|g| (g[0] - mid[0]).hypot(g[1] - mid[1]) < 3.4) || (kind == 3 && [-0.5, 0.5].iter().any(|s| out.roofs.iter().any(|r| r.1.len() > 2 && (r.1[0][0] - mid[0]).abs() < 120.0 && (r.1[0][1] - mid[1]).abs() < 120.0 && inside(&r.1, mid[0] - d[1] * s, mid[1] + d[0] * s)))) { continue; }
                 out.solid.push([a[0], a[1], b[0], b[1]]); let (ga, gb) = (c.land.height(a[0], a[1]), c.land.height(b[0], b[1])); let nr = [d[1], -d[0]]; let len = l / k as f32;
                 let mut face = |s: f32, y0: f32, y1: f32, col: [f32; 3], fl: u32, soft: bool| { let e = out.walls.0.len() as u32; let f = if s < 0.0 { -1.0 } else { 1.0 }; for (p, g, u, y) in [(a, ga, 0.0, y0), (b, gb, len, y0), (b, gb, len, y1), (a, ga, 0.0, y1)] { out.walls.0.push(W { pos: [p[0] + nr[0] * s - o[0], g + y, p[1] + nr[1] * s - o[1]], nm: nm([nr[0] * f, 0.0, nr[1] * f], 0), uv: [u + i as f32 * len, y - y0], size: [if soft { len } else { 60.0 }, if soft { y1 - y0 } else { 6.0 }], col: rgba(col, fl as f32 / 255.0 + 0.001), par: 0 }); } fine.extend([e, e + 1, e + 2, e, e + 2, e + 3]); };
                 let plaster = [[0.52, 0.47, 0.38], [0.45, 0.40, 0.33], [0.60, 0.56, 0.47], [0.38, 0.22, 0.15]][(hash(sd, 3) * 3.99) as usize]; let iron = [0.03, 0.045, 0.035]; let fl = if hash(sd, 4) < 0.4 { ASHLAR } else { PLASTER };

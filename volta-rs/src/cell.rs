@@ -26,7 +26,7 @@ impl Names {
     pub fn new(list: Vec<String>) -> Names { let by = list.iter().enumerate().map(|(i, n)| (n.clone(), i as u16)).collect(); Names { list, by } }
     pub fn of(&self, n: &str) -> Option<u16> { self.by.get(n).copied() }
 }
-pub struct Ctx { pub dir: String, pub net: std::sync::Arc<Net>, pub land: std::sync::Arc<Land>, pub hidden: HashMap<String, HashSet<u32>>, pub extra: HashMap<String, Value>, pub tram: Value, pub trails: std::sync::Arc<crate::trail::Trails>, /** the outlines of the landmarks */ pub halls: Vec<([f32; 4], Vec<[f32; 2]>)>, pub names: Names, pub woods: std::sync::Arc<crate::wood::Woods>, pub trees: Vec<String>, pub plants: Vec<Option<String>> }
+pub struct Ctx { pub dir: String, pub net: std::sync::Arc<Net>, pub land: std::sync::Arc<Land>, pub hidden: HashMap<String, HashSet<u32>>, pub extra: HashMap<String, Value>, pub tram: Value, /** the ways down to the metro */ pub wells: Vec<crate::metro::Well>, pub trails: std::sync::Arc<crate::trail::Trails>, /** the outlines of the landmarks */ pub halls: Vec<([f32; 4], Vec<[f32; 2]>)>, pub names: Names, pub woods: std::sync::Arc<crate::wood::Woods>, pub trees: Vec<String>, pub plants: Vec<Option<String>> }
 
 const ASPHALT: u32 = 13; const PANOT: u32 = 14; const GRASS: u32 = 15; const GRAVEL: u32 = 16; const SAND: u32 = 17; const STONE: u32 = 18; const PAINT: u32 = 19; const SOIL: u32 = 20; const ROOF: u32 = 21; const POOL: u32 = 8;
 pub const CARS: [(&str, u32, f32, f32); 7] = [("car_hatch", 22, 4.15, 0.9), ("car_suv", 18, 4.5, 0.94), ("car_saloon", 11, 4.7, 0.93), ("white_van", 8, 5.55, 1.02), ("taxi_bcn", 4, 4.65, 0.92), ("car_small", 17, 3.85, 0.88), ("car_electric", 12, 4.7, 0.94)];
@@ -133,7 +133,8 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let p = Pack::read(&format!("{}/cells/{name}.json", c.dir)).ok()?;
     let street: Value = std::fs::read(format!("{}/cells/{name}.street.json", c.dir)).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or(Value::Null);
     let (ox, oz) = (key.0 as f32 * CELL, key.1 as f32 * CELL);
-    let mut m = Maker { woods: &c.woods, holes: c.land.low.holes(ox - 40.0, oz - 40.0, ox + CELL + 40.0, oz + CELL + 40.0), land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
+    let wells: Vec<&crate::metro::Well> = c.wells.iter().filter(|w| (w.x - ox - CELL / 2.0).abs() < CELL / 2.0 + 12.0 && (w.z - oz - CELL / 2.0).abs() < CELL / 2.0 + 12.0).collect(); let low = c.land.low.holes(ox - 40.0, oz - 40.0, ox + CELL + 40.0, oz + CELL + 40.0); let mut open = low.clone(); open.extend(wells.iter().filter(|w| w.open()).map(|w| w.hole()));
+    let mut m = Maker { woods: &c.woods, holes: open, land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
     let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, skin: c.woods.skin(key, &c.land), y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), homes: Vec::new(), fronts: Vec::new() };
     ground(&p, &mut m, &mut out);
     paint(c, &p, &mut m, key, &out.rasters);
@@ -153,7 +154,10 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let open = |x: f32, z: f32| -> bool { let Some(q) = c.net.nearest(x, z, 34.0, 9) else { return false }; let (dx, dz) = (q.at.x - x, q.at.z - z); let l = dx.hypot(dz); let n = (l / 0.4) as i32; !(1..n).any(|k| { let t = k as f32 / n as f32; let (px, pz) = (x + dx * t, z + dz * t); let mut hit = false; near.near(px, pz, 0.21, |w| hit |= crate::world::seg_dist(px, pz, [w[0], w[1]], [w[2], w[3]]).0 < 0.21 && (w[0] - w[2]).hypot(w[1] - w[3]) > 1.0); hit }) };
     let tables: Vec<u16> = c.names.list.iter().enumerate().filter(|n| n.1.starts_with("terrassa") || n.1.as_str() == "cadira").map(|n| n.0 as u16).collect();
     let grown: Vec<u16> = c.trees.iter().filter_map(|t| c.names.of(t)).collect(); out.puts.retain(|p| { let q = p.inst.pos; !(grown.contains(&p.model) && c.trails.blocks(key, q[0], q[2])) && !railed(q[0], q[2], 1.9) && !within(q[0], q[2]) && (!tables.contains(&p.model) || open(q[0], q[2])) }); out.posts.retain(|p| !within(p[0], p[1]) && !railed(p[0], p[1], 1.9)); out.lamps.retain(|p| !within(p[0], p[2]) && !railed(p[0], p[2], 1.9));
-    below(c, key, &m.holes, &mut out);
+    below(c, key, &low, &mut out);
+    // the entrances of the metro, and nothing else where they are
+    if !wells.is_empty() { let takes = |x: f32, z: f32, r: f32| wells.iter().any(|w| w.takes(x, z, r)); out.puts.retain(|p| !takes(p.inst.pos[0], p.inst.pos[2], 0.3)); out.posts.retain(|p| !takes(p[0], p[1], 0.2)); out.lamps.retain(|p| !takes(p[0], p[2], 0.2)); }
+    for w in wells.iter().filter(|w| (w.x / CELL).floor() as i32 == key.0 && (w.z / CELL).floor() as i32 == key.1) { let plain = rgba([1.0; 3], 0.5); for n in match w.kind { 0 => &["metro_entrada", "metro_well"][..], 1 => &["metro_entrada", "metro_steps"], 2 => &["metro_lift"], _ => &["metro_totem"] } { if let Some(model) = c.names.of(n) { out.puts.push(Put { model, inst: Inst { pos: [w.x, w.over(&c.land), w.z], yaw: w.yaw, sx: 1.0, sy: 1.0, tint: plain, phase: 10.0 + w.rise } }); } } out.solid.extend(w.walls()); }
     for v in &m.v { out.y[0] = out.y[0].min(v.pos[1]); out.y[1] = out.y[1].max(v.pos[1]); }
     for v in &out.skin.0 { out.y[1] = out.y[1].max(v.pos[1]); }
     for v in &out.walls.0 { out.y[1] = out.y[1].max(v.pos[1]); }
@@ -252,6 +256,8 @@ fn houses(c: &Ctx, p: &Pack, name: &str, more: &Value, m: &mut Maker, out: &mut 
     let mut fine: Vec<u32> = Vec::new();
     for i in (0..known.min(own)).chain(known..h.len()) {
         let q = &all[i]; if q.rings.is_empty() || q.h < 1.5 { continue; }
+        // the map draws some parapets of the metro as little houses
+        if area(&q.rings[0]).abs() < 90.0 && c.wells.iter().any(|w| w.open() && w.x > q.lo[0] - 9.0 && w.x < q.hi[0] + 9.0 && w.z > q.lo[1] - 9.0 && w.z < q.hi[1] + 9.0) { continue; }
         if q.y0 < 2.0 { out.homes.push(q.rings.iter().map(|r| r.iter().map(|p| [p[0], p[1]]).collect()).collect()); for r in &q.rings { for k in 0..r.len() { let (a, b) = (r[k], r[(k + 1) % r.len()]); out.solid.push([a[0], a[1], b[0], b[1]]); } } }
         if hidden.is_some_and(|s| s.contains(&(i as u32))) { continue; }
         let r0 = &q.rings[0]; let ar = area(r0); if ar.abs() < 6.0 { continue; }
@@ -363,7 +369,7 @@ fn things(c: &Ctx, p: &Pack, street: &Value, more: &Value, key: Key, out: &mut B
     for q in crate::extra::list(more, "tree") { let (x, z) = (q[0].as_f64().unwrap_or(0.0) as f32, q[1].as_f64().unwrap_or(0.0) as f32); if had.iter().any(|p| (p[0] - x).abs() < 3.5 && (p[1] - z).abs() < 3.5) || [(0.0, 0.0), (1.5, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.0, -1.5)].iter().any(|o| !matches!(surface(&out.rasters, x + o.0, z + o.1), 1 | 2)) { continue; } let h = |k| hash((x * 7.0) as i32 + k * 31, (z * 7.0) as i32); let s = 0.55 + 0.4 * h(1); put(out, few[(h(2) * 9.99) as usize], x, KERB, z, h(3) * 6.283, s, s, rgba([0.44, 0.48, 0.46], 0.5)); out.posts.push([x, z, 0.16]); }
     let l = &street["layout"]; let list = |v: &Value| if v.is_null() { Vec::new() } else { loosen(v, key) };
     for q in list(&l["street_lamp"]) { let name = if (q[0] > -380.0 && q[0] < 1400.0) && (q[2] > -250.0 && q[2] < 1250.0) { "fanal_antic" } else { "fanal_eixample" }; put(out, name, q[0], q[1], q[2], q[3], 1.0, 1.0, plain); out.lamps.push([q[0], c.land.height(q[0], q[2]) + if name == "fanal_antic" { 3.6 } else { 6.6 }, q[2]]); out.posts.push([q[0], q[2], 0.12]); }
-    for (k, model, r) in [("litter_bin", "paperera", 0.24), ("bollard", "pilona", 0.1), ("bus_stop", "parada_bus", 0.0), ("tube_entrance", "metro_entrada", 0.0), ("road_works", "road_works", 1.5)] { for q in list(&l[k]) { put(out, model, q[0], q[1], q[2], q[3], 1.0, 1.0, plain); if r > 0.0 { out.posts.push([q[0], q[2], r]); } } }
+    for (k, model, r) in [("litter_bin", "paperera", 0.24), ("bollard", "pilona", 0.1), ("bus_stop", "parada_bus", 0.0), ("road_works", "road_works", 1.5)] { for q in list(&l[k]) { put(out, model, q[0], q[1], q[2], q[3], 1.0, 1.0, plain); if r > 0.0 { out.posts.push([q[0], q[2], r]); } } }
     for q in list(&l["park_bench"]) { put(out, if hash((q[0] * 10.0) as i32, (q[2] * 10.0) as i32) < 0.16 { "cadira" } else { "banc_fusta" }, q[0], q[1], q[2], q[3], 1.0, 1.0, plain); }
     for q in list(&l["traffic_light"]) { put(out, "semafor", q[0], q[1], q[2], q[3], 1.0, 1.0, plain); out.posts.push([q[0], q[2], 0.1]); }
     if let Some(t) = l["things"].as_object() { for (k, v) in t { let name = if c.names.of(k).is_some() { k.clone() } else { format!("{k}/0") }; for q in list(v) { put(out, &name, q[0], q[1], q[2], q[3], 1.0, 1.0, plain); if !matches!(k.as_str(), "fallen_leaves" | "gutter_litter" | "steam_vent" | "swing") { out.posts.push([q[0], q[2], 0.3]); } } } }

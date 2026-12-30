@@ -95,6 +95,10 @@ Press E at the door of any landmark that is a building: the Sagrada Família (th
 
 The metro stairs lead to a hall with ticket machines, gates and the stairs to each platform. A ticket lasts 75 minutes on everything. Without one, Space jumps over a gate, unless an inspector is about.
 
+`bake/doors.py` writes `data/doors.json` from the city's layout: where each metro entrance is, which way its steps go down, and whether it is stairs, an escalator, a lift or only a sign. `metro.rs` draws what is below the street; walking down to the foot of the steps leads into the hall. After pulling this, run `node volta-rs/bake/bake.mjs small` again: bikes, scooters and their riders are now baked apart.
+
+`riders.rs` seats people of the cast on bikes and scooters. Whoever is hit falls, the machine tips over, and the rider gets up and walks on. `fest.rs` holds the performers of the activities (rap, violin, skaters, bands, devils, kings) with what they carry, and the stalls of Sant Jordi: on 23 April from 9:00 to 21:30 there are roses on pavements all over the city, and books by the doors of the bookshops.
+
 Trams T1 to T6 run on the operator's own timetable ([TRAM open data](https://opendata.tram.cat)), on rails from OpenStreetMap. Inspectors get on now and then and work their way through the cars: get off in time, or pay 150 points. `bake/tram.py` writes `data/tram.json`; the timetable covers about a month from the day it was fetched, and other days follow the last whole week of it.
 
 ## Houses, churches and the hillside track

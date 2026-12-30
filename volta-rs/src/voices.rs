@@ -44,7 +44,7 @@ pub fn shout(id: u8, r: f32) -> Option<L> {
         on::FIRE => &[("Bona revetlla!", "¡Feliz verbena!", "Happy Sant Joan!"), ("Salta la foguera!", "¡Salta la hoguera!", "Jump the fire!"), ("Qui té coca?", "¿Quién tiene coca?", "Who’s got the cake?")],
         on::KINGS => &[("Ja venen! Ja venen!", "¡Ya vienen! ¡Ya vienen!", "They’re coming!"), ("Melcior, aquí!", "¡Melchor, aquí!", "Melchior, over here!"), ("Caramels!", "¡Caramelos!", "Sweets!")],
         on::DEVILS => &[("Foc! Foc!", "¡Fuego! ¡Fuego!", "Fire! Fire!"), ("Tapa’t el cap!", "¡Cúbrete la cabeza!", "Cover your head!"), ("Una altra carretilla!", "¡Otra carretilla!", "Another one!")],
-        on::ROSES => &[("Bon Sant Jordi!", "¡Feliz Sant Jordi!", "Happy Sant Jordi!"), ("Una rosa, maca?", "¿Una rosa, guapa?", "A rose, dear?"), ("Me’l signa, si us plau?", "¿Me lo firma, por favor?", "Would you sign it, please?")],
+        on::ROSES | on::STALL => &[("Bon Sant Jordi!", "¡Feliz Sant Jordi!", "Happy Sant Jordi!"), ("Una rosa, maca?", "¿Una rosa, guapa?", "A rose, dear?"), ("Me’l signa, si us plau?", "¿Me lo firma, por favor?", "Would you sign it, please?")],
         on::FAIR => &[("Mira quin caganer!", "¡Mira qué caganer!", "Look at that caganer!"), ("Ens falta molsa.", "Nos falta musgo.", "We need more moss."), ("Caga, tió!", "¡Caga, tió!", "Come on, tió!")],
         on::PETANCA => &[("Uf, per un pèl!", "¡Uf, por un pelo!", "Oh, by a hair!"), ("Aquesta és bona.", "Esta es buena.", "That’s a good one."), ("Mesurem-ho.", "Medimos.", "Let’s measure it.")],
         on::BALL => &[("Aquí, aquí!", "¡Aquí, aquí!", "Here, here!"), ("De primera!", "¡De primera!", "First touch!"), ("Que no caigui!", "¡Que no caiga!", "Keep it up!")],

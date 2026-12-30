@@ -126,6 +126,15 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
 fn grains(p: vec2<f32>) -> f32 { let q = vec2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8); return clamp(.5 + 1.5 * (vnoise(p * 31.) * .6 + vnoise(q * 67.) * .4 - .5), 0., 1.); }
 fn wide(p: vec3<f32>) -> vec2<f32> { let a = dpdx(p); let b = dpdy(p); return vec2(max(length(a.xz), length(b.xz)), length(a) + length(b)); }
 @fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && g.air.w > .5) { discard; } if (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy)) { discard; } let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
+/// Down in the entrance of a station: tiles and stone under its own lamps, which no light of the sky replaces.
+fn lamplit(i: VO, n: vec3<f32>, w: vec2<f32>) -> S {
+  var s: S; s.c = i.col.rgb; s.n = n; s.gloss = .12; s.metal = 0.; s.ao = 1.; s.thin = 0.; s.dim = smoothstep(-.6, -2.6, i.l.y); let p = i.l;
+  if (i.col.a < .6) { let q = vec2((p.x + p.z) / .20, p.y / .10); let b = vec2(q.x + .5 * (floor(q.y) % 2.), q.y); let e = abs(fract(b) - .5); let k = fade(w, .12); s.c *= (1. + (h21(floor(b)) - .5) * .16 * k) * (1. - .45 * max(step(.475, e.x), step(.455, e.y)) * k); s.gloss = .45; }
+  else if (i.col.a < .9) { let q = p.xz / .4; let e = abs(fract(q) - .5); let k = fade(w, .25); s.c *= (1. + (h21(floor(q)) - .5) * .14 * k) * (1. - .35 * step(.485, max(e.x, e.y)) * k); s.gloss = .5; }
+  else { s.c *= .92 + .16 * vnoise(p.xz * 9. + p.y * 5.); }
+  var l = 0.; for (var k = 0; k < 5; k++) { let q = array<vec2<f32>, 5>(vec2(-.35, 4.), vec2(-1., 6.), vec2(-1., 8.), vec2(-1., 10.), vec2(-1., 11.8))[k]; let d = vec3(p.x * .6, p.y - q.x, p.z - q.y); let dd = dot(d, d); l += (.55 + .45 * abs(n.y)) / (dd + .9); }
+  s.glow = s.c * vec3(1., .93, .80) * (l * mix(1.5, .62, g.m.y) + .06 * smoothstep(0., -1.2, p.y)) / max(g.m.w, .1); s.ao = mix(1., .35, smoothstep(-.3, -2.4, p.y)); return s;
+}
 @fragment fn fs_model(i: VO, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
   if (i.mat == 10u) {
@@ -136,6 +145,7 @@ fn wide(p: vec3<f32>) -> vec2<f32> { let a = dpdx(p); let b = dpdy(p); return ve
     let hair = i.col.a > 100.; let t = textureSampleGrad(tBody, sLeaf, i.uv, i32(i.col.a - select(0., 128., hair) + .5), gx * .6, gy * .6); if (t.a < select(.13, .4, hair)) { discard; } let k = select(clamp((t.a - .25) / .749, 0., 1.), 1., hair); // the rim of a gap in the hair is hair too
     return light(material(0u, t.rgb * mix(vec3(1.), i.col.rgb, k), 1., i.r, n, w), i.r, n, i.p);
   }
+  if (i.mat == 31u) { return light(lamplit(i, n, w), i.r, n, i.p); }
   if (i.mat == 12u) { let q = i.r + g.cam.xyz; let edge = abs(dot(normalize(i.n), normalize(i.r))); if (edge < .5 && clump(q, 2.6) * .7 + clump(q, 7.) * .3 > .22 + edge * 1.3) { discard; } }
   return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p);
 }
@@ -228,7 +238,7 @@ fn below_far(up: f32, fl: u32, n: vec3<f32>) -> S { let mat = fl & 15u; let lit 
 fn i_wide(r: vec3<f32>) -> vec2<f32> { return wide(r); }
 @fragment fn fs_wall(i: WO, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> {
   let px = length(vec2(length(dpdx(i.uv)), length(dpdy(i.uv)))) * .7; var n = normalize(i.n); var s: S;
-  if ((i.fl & 64u) > 0u) { let k = clamp(1.4 - px / .05, 0., 1.); let bar = max(step(abs(fract(i.uv.x / .11) - .5) * .11, .009), max(step(i.uv.y, .05), step(.93, i.uv.y))); if (k > .15) { if (max(bar, step(abs(i.uv.y - .5 - .12 * cos(i.uv.x * 28.6)), .012)) < .5) { discard; } } else if (h21(floor(i.p.xy)) > mix(.24, .07, clamp((px - .05) / .12, 0., 1.))) { discard; } if (dot(n, i.r) > 0.) { n = -n; } s.c = mix(i.col, vec3(.16, .17, .15), .6 * clamp((px - .04) / .1, 0., 1.)); s.n = n; s.gloss = .15; s.ao = .9; return light(s, i.r, n, i.p); }
+  if ((i.fl & 64u) > 0u) { let tall = select(clamp(i.size.y, 1., 3.), 1., i.size.x == 1.); let up = i.uv.y / tall; let k = clamp(1.4 - px / .05, 0., 1.); let bar = max(step(abs(fract(i.uv.x / .11) - .5) * .11, .009), max(step(up, .05), step(.95, up))); if (k > .15) { if (max(bar, step(abs(up - .5 - .12 / tall * cos(i.uv.x * 28.6)), .012 / tall)) < .5) { discard; } } else if (h21(floor(i.p.xy)) > mix(.24, .07, clamp((px - .05) / .12, 0., 1.))) { discard; } if (dot(n, i.r) > 0.) { n = -n; } s.c = mix(i.col, vec3(.16, .17, .15), .6 * clamp((px - .04) / .1, 0., 1.)); s.n = n; s.gloss = .15; s.ao = .9; return light(s, i.r, n, i.p); }
   if ((i.fl & 15u) >= 9u) { if (dot(n, i.r) > 0.) { n = -n; } du = dpdx(i.uv); dv = dpdy(i.uv); s = below(i.uv, i.size, i.fl, i.par, i.r, n, px); return light(s, i.r, n, i.p); }
   if (dot(n, i.r) > 0.) { n = -n; s.c = i.col * .8; s.n = n; s.ao = .8; return light(s, i.r, n, i.p); }
   var across = vec3(1., 0., 0.); if (abs(n.y) < .9) { across = normalize(cross(vec3(0., 1., 0.), n)); } along = across * select(-1., 1., dot(dpdx(i.r), across) * dpdx(i.uv.x) + dot(dpdy(i.r), across) * dpdy(i.uv.x) >= 0.); let v = normalize(i.r); let vn = max(-dot(v, n), .12); eye_ = vec2(dot(v, along), v.y) / vn; let sn = max(dot(g.sun.xyz, n), .08); sun_ = vec2(dot(g.sun.xyz, along), g.sun.y) / sn; du = dpdx(i.uv); dv = dpdy(i.uv); s = front_(i.uv, i.size, i.col, i.par, i.fl, i.r, n, px); return light(s, i.r, n, i.p);
