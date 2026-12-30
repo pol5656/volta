@@ -8,7 +8,8 @@ const canvas=()=>({width:1,height:1,style:{},getContext:()=>any(),addEventListen
 globalThis.document={createElement:canvas,createElementNS:canvas,addEventListener(){},querySelector:()=>null,getElementById:()=>null,documentElement:{style:{},classList:{add(){}}},body:{appendChild(){}},fonts:{load:async()=>{},ready:Promise.resolve(),add(){}},head:{appendChild(){}}};
 globalThis.OffscreenCanvas=function(){return canvas()};
 globalThis.Image=class{width=1;height=1;async decode(){}addEventListener(){}set src(v){this._s=v;this.onload&&setTimeout(()=>this.onload())}};
-globalThis.Worker=class{postMessage(){}addEventListener(){}terminate(){}};
+// newer versions of the browser game unpack people's pictures in a worker: that one runs here, the others stay silent
+globalThis.Worker=class{constructor(u){if(/pixels-worker\.js$/.test(String(u)))this.job=new Function('postMessage',fs.readFileSync(fileURLToPath(u),'utf8').replace(/^onmessage = /m,'return ')+'\n')(data=>this.onmessage?.({data}))}postMessage(data){this.job?.({data})}addEventListener(){}terminate(){}};
 globalThis.requestAnimationFrame=f=>setTimeout(f,0);
 globalThis.fetch=async u=>{u=String(u?.url??u);const p=root+'public/'+u.replace(/^http:\/\/x\//,'').replace(/^\.?\//,'');if(/^https?:/.test(p.slice(root.length+7)))throw Error('offline');try{return new Response(fs.readFileSync(p))}catch{return new Response('',{status:404})}};
 import {createRequire} from 'node:module';const sharp=createRequire(root+'package.json')('sharp');

@@ -87,7 +87,7 @@ VOLTA_JS=../volta-original node volta-rs/bake/bake.mjs
 cargo run --release --manifest-path volta-rs/Cargo.toml
 ```
 
-The third step downloads the original game: some interiors and buildings come from its code and are not in this repository. It is only read. The fourth converts the models and takes about 800 MB; repeat it only when they change. In PowerShell, the fourth step is `$env:VOLTA_JS="../volta-original"; node volta-rs/bake/bake.mjs`.
+The third step downloads the original game: some interiors and buildings come from its code and are not in this repository. It is only read. The fourth converts the models and takes about 1 GB; repeat it only when they change. In PowerShell, the fourth step is `$env:VOLTA_JS="../volta-original"; node volta-rs/bake/bake.mjs`.
 
 ## Controls
 
