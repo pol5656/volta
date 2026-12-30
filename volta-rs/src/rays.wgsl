@@ -29,7 +29,7 @@ struct PO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @locatio
 @vertex fn vs_seen_model(v: IV, i: II) -> PO { let q = place(v, i); var o: PO; o.p = q.p; o.r = q.r; o.n = q.n; o.uv = q.uv; o.mat = q.mat; o.kind = select(select(2u, 1u, i.phase == 0.), 4u, i.phase < 0.); return o; }
 @vertex fn vs_seen_wall(v: WV, i: II) -> PO { var o: PO; o.r = v.pos + (i.at - g.cam.xyz); o.p = g.vp * vec4(o.r, 1.); o.n = v.nm.xyz; o.uv = v.uv; o.mat = 0u; o.kind = select(1u, 9u, (u32(v.col.a * 255. + .5) & 64u) > 0u); return o; }
 @fragment fn fs_seen(i: PO) -> @location(0) vec4<u32> {
-  if (i.kind == 9u) { discard; } // railings let the light through
+  if (i.kind == 9u || (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy))) { discard; } // railings let the light through
   var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } var k = i.kind;
   if (i.mat == 10u) { if (textureSampleLevel(tLeaf, sLeaf, i.uv, 1.).a < .36) { discard; } n = vec3(0., 1., 0.); k = 3u; }
   return vec4(enc(n), bitcast<u32>(length(i.r)), k, 0u);

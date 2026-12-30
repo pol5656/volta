@@ -55,9 +55,10 @@ fn aces(x0: vec3<f32>) -> vec3<f32> { let l = max(x0.r, max(x0.g, x0.b)); let x 
 struct S { c: vec3<f32>, n: vec3<f32>, gloss: f32, metal: f32, glow: vec3<f32>, ao: f32, thin: f32, /** how much of the sun is kept off by what is drawn but not built */ dim: f32 };
 fn light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
   if (g.air.x > .5) { // below: rows of lamps, and no sky
-    let d = length(r); let v = -r / max(d, .001); var c = s.c * (1. - s.metal * .6) * vec3(1., .965, .89) * (.44 + .2 * s.n.y + .05 * s.n.x) * s.ao; let k = i32(g.n.x);
-    for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); let l = q / sqrt(max(dd, .01)); c += s.c * vec3(1., .95, .86) * 3.2 * max(dot(s.n, l) * .8 + .2, 0.) / (dd + 5.); if (s.gloss > .05) { let h = normalize(v + l); c += vec3(1., .96, .9) * s.gloss * s.gloss * pow(max(dot(s.n, h), 0.), 60.) * 9. / (dd + 6.); } }
-    let fr = .04 + s.gloss * .5 * pow(1. - max(dot(s.n, v), 0.), 4.); c += vec3(.5, .48, .44) * fr * s.gloss + s.glow; return vec4(aces(c * mix(.12, 1., exp(-max(d - 30., 0.) * .012)) * 1.25), 1.);
+    let room = g.air.x > 1.5;
+    let d = length(r); let v = -r / max(d, .001); var c = s.c * (1. - s.metal * .6) * vec3(1., .965, .89) * select(.44 + .2 * s.n.y + .05 * s.n.x, .30 + .10 * s.n.y + .055 * s.n.x + .03 * s.n.z, room) * s.ao; let k = i32(g.n.x);
+    for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); let l = q / sqrt(max(dd, .01)); c += s.c * select(vec3(1., .95, .86) * 3.2, vec3(1., .90, .74) * 7.5, room) * max(dot(s.n, l) * .8 + .2, 0.) / (dd + select(5., 14., room)); if (s.gloss > .05) { let h = normalize(v + l); c += vec3(1., .96, .9) * s.gloss * s.gloss * pow(max(dot(s.n, h), 0.), 60.) * 9. / (dd + 6.); } }
+    let fr = .04 + s.gloss * .5 * pow(1. - max(dot(s.n, v), 0.), 4.); c += vec3(.5, .48, .44) * fr * s.gloss + s.glow; return vec4(aces(c * mix(.12, 1., exp(-max(d - 30., 0.) * select(.012, .004, room))) * 1.25), 1.);
   }
   let d = length(r); let v = -r / max(d, .001); let nl = dot(s.n, g.sun.xyz); var sh = 0.; if (nl > 0. || s.thin > 0.) { sh = shade(r, face, at) * (1. - s.dim); } let traced = g.rt.x > .5; let leaf = dot(face, face) < .5;
   var amb = open_light(s.n); var known = 0.; var shut = 1.; // shut: how much less light arrives here than in the open
@@ -72,6 +73,9 @@ fn light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
 
 // ---------- what things are made of
 fn fade(w: vec2<f32>, size: f32) -> f32 { return clamp(1.6 - max(w.x, w.y) / size * 2.2, 0., 1.); }
+/// Leaves in clumps, the same on every side of a crown; and the light that falls on them from every way.
+fn clump(q: vec3<f32>, k: f32) -> f32 { return .5 * (vnoise(q.xz * k) + vnoise(vec2(q.x * .8 + q.z * .6, q.y) * k + 7.)); }
+fn lumpy(q: vec3<f32>, n: vec3<f32>, k: f32, by: f32) -> vec3<f32> { let e = .35; let a = clump(q, k); return normalize(n + vec3(a - clump(q + vec3(e, 0., 0.), k), a - clump(q + vec3(0., e, 0.), k), a - clump(q + vec3(0., 0., e), k)) * by * 3.); }
 fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: vec2<f32>) -> S {
   var s: S; s.c = base; s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = 1.; s.thin = 0.; let p = r.xz + g.cam.xz; let night = g.m.y;
   switch (mat) {
@@ -85,14 +89,19 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
     case 8u: { let t = g.m.x; let q = p * .35; let e = .35; let k = vnoise(q + t * .35) + .5 * vnoise(q * 2.7 - t * .5); let kx = vnoise(q + vec2(e, 0.) + t * .35) + .5 * vnoise((q + vec2(e, 0.)) * 2.7 - t * .5); let kz = vnoise(q + vec2(0., e) + t * .35) + .5 * vnoise((q + vec2(0., e)) * 2.7 - t * .5); let f = .13 / (1. + length(r) * .012); s.n = normalize(vec3((k - kx) * f / e, 1., (k - kz) * f / e)); s.c = vec3(.012, .045, .055); s.gloss = 1.; }
     case 9u: { s.gloss = .75; }
     case 11u: { s.c = mix(vec3(.19, .165, .125), vec3(.33, .31, .25), smoothstep(.45, .6, vnoise(vec2(p.x + p.y, r.y + g.cam.y) * 5.))) * (.5 + base); s.ao = a; }
-    case 12u: { let q = p + vec2(r.y + g.cam.y, (r.y + g.cam.y) * .7); s.c *= .55 + .55 * vnoise(q * 1.1) + .5 * vnoise(q * 3.3); s.ao = a; s.thin = .4; }
+    case 12u: { let q = r + g.cam.xyz; let f = fade(w2, .5); s.c *= .4 + .55 * clump(q, 1.1) + .5 * clump(q, 3.3) + (clump(q, 9.) - .4) * .8 * f; s.n = lumpy(q, n, 1.3, .9); s.ao = a; s.thin = .3; }
     case 13u: { let f = fade(w2, .012); let big = vnoise(p / 11.) * .55 + vnoise(p / 2.7) * .3 + vnoise(p * 1.9) * .15; s.c = vec3(.118, .116, .113) * (.78 + .36 * big + (vnoise(p * 46.) - .5) * .55 * f); s.c *= 1. - .16 * smoothstep(.62, .7, vnoise(p * .17 + 40.)); s.gloss = .05; }
     case 14u: { // panot: the four-petal tile of the Eixample, twenty centimetres to a side
       let q = vec2(p.x + p.y, p.x - p.y) * .70710678 / .2; let id = floor(q); let f = fract(q) - .5; let near = fade(w2, .1); let mid = fade(w2, .45); let joint = max(abs(f.x), abs(f.y));
       let petal = length(abs(f) - vec2(.2, 0.)) ; let petal2 = length(abs(f) - vec2(0., .2)); let ring = smoothstep(.03, .0, abs(min(petal, petal2) - .13)) + smoothstep(.05, .02, length(f)); let c = vec3(.30, .285, .255) * (.85 + .3 * vnoise(p * .4)) * (1. + (h21(id) - .5) * .16 * mid);
       s.c = c * (1. - .42 * smoothstep(.465, .49, joint) * mid * .8 - .26 * ring * near); }
-    case 15u: { s.c = mix(vec3(.075, .105, .028), vec3(.14, .15, .05), vnoise(p * .7)) * (.7 + .6 * vnoise(p * 6.)); }
+    case 15u: { let big = vnoise(p * .7); let fine = vnoise(p * 6.); s.c = mix(vec3(.075, .105, .028), vec3(.14, .15, .05), big) * (.7 + .6 * fine);
+      if (base.r + base.g > .02) { // the floor of a wood: needles and leaves, and dry grass where light comes in
+        let speck = mix(.5, h21(floor(p * 22.)), fade(w2, .05)); let litter = mix(vec3(.115, .075, .042), vec3(.17, .115, .065), vnoise(p * 1.9)) * (.62 + .75 * speck); let dry = mix(vec3(.17, .155, .062), vec3(.085, .11, .035), smoothstep(.35, .65, vnoise(p * .23))) * (.7 + .3 * fine + .3 * speck);
+        let k = smoothstep(.25, .75, vnoise(p * .42 + 9.) * .7 + base.r * .55); s.c = mix(s.c, mix(dry, litter, k * base.r), clamp(base.r + base.g, 0., 1.)); } }
+    case 26u: { let q = r + g.cam.xyz; let f = fade(w2, 1.2); s.c = base * mix(1., .4 + .65 * clump(q, 1.3) + .6 * clump(q, 3.9), f); s.n = lumpy(q, n, .75, 1.); s.thin = .25; }
     case 16u: { s.c = vec3(.36, .29, .19) * (.8 + .25 * vnoise(p * .8) + .3 * (h21(floor(p * 30.)) - .5) * fade(w2, .05)); }
+    case 27u: { s.c *= .80 + .28 * vnoise(p * .55) + .16 * vnoise(p * 3.) + .30 * (h21(floor(p * 24.)) - .5) * fade(w2, .05); }
     case 17u: { s.c = vec3(.50, .41, .27) * (.85 + .2 * vnoise(p * .5) + .12 * vnoise(p * 5.)); }
     case 18u: { s.c *= .8 + .4 * vnoise(p * 4.); }
     case 19u: { s.c *= .62 + .45 * vnoise(p * 3.1) ; }
@@ -108,13 +117,14 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
   return s;
 }
 fn wide(p: vec3<f32>) -> vec2<f32> { let a = dpdx(p); let b = dpdy(p); return vec2(max(length(a.xz), length(b.xz)), length(a) + length(b)); }
-@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && g.air.w > .5) { discard; } let w = wide(i.r); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
+@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && g.air.w > .5) { discard; } if (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy)) { discard; } let w = wide(i.r); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
 @fragment fn fs_model(i: VO, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   let w = wide(i.r); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
   if (i.mat == 10u) {
     let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7, gy * .7); if (t.a < .36) { discard; }
     var s: S; s.c = t.rgb * i.col.rgb * 2.; s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = .25 + .75 * i.col.a; s.thin = 1.; return light(s, i.r, vec3(0.), i.p);
   }
+  if (i.mat == 12u) { let q = i.r + g.cam.xyz; let edge = abs(dot(normalize(i.n), normalize(i.r))); if (edge < .5 && clump(q, 2.6) * .7 + clump(q, 7.) * .3 > .22 + edge * 1.3) { discard; } }
   return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p);
 }
 
@@ -206,7 +216,7 @@ fn below_far(up: f32, fl: u32, n: vec3<f32>) -> S { let mat = fl & 15u; let lit 
 fn i_wide(r: vec3<f32>) -> vec2<f32> { return wide(r); }
 @fragment fn fs_wall(i: WO, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> {
   let px = length(vec2(length(dpdx(i.uv)), length(dpdy(i.uv)))) * .7; var n = normalize(i.n); var s: S;
-  if ((i.fl & 64u) > 0u) { let k = clamp(1.4 - px / .05, 0., 1.); let bar = max(step(abs(fract(i.uv.x / .11) - .5) * .11, .009), max(step(i.uv.y, .05), step(.93, i.uv.y))); if (k > .15) { if (max(bar, step(abs(i.uv.y - .5 - .12 * cos(i.uv.x * 28.6)), .012)) < .5) { discard; } } else if (h21(floor(i.p.xy)) > .34) { discard; } if (dot(n, i.r) > 0.) { n = -n; } s.c = i.col; s.n = n; s.gloss = .15; s.ao = .9; return light(s, i.r, n, i.p); }
+  if ((i.fl & 64u) > 0u) { let k = clamp(1.4 - px / .05, 0., 1.); let bar = max(step(abs(fract(i.uv.x / .11) - .5) * .11, .009), max(step(i.uv.y, .05), step(.93, i.uv.y))); if (k > .15) { if (max(bar, step(abs(i.uv.y - .5 - .12 * cos(i.uv.x * 28.6)), .012)) < .5) { discard; } } else if (h21(floor(i.p.xy)) > mix(.24, .07, clamp((px - .05) / .12, 0., 1.))) { discard; } if (dot(n, i.r) > 0.) { n = -n; } s.c = mix(i.col, vec3(.16, .17, .15), .6 * clamp((px - .04) / .1, 0., 1.)); s.n = n; s.gloss = .15; s.ao = .9; return light(s, i.r, n, i.p); }
   if ((i.fl & 15u) >= 9u) { if (dot(n, i.r) > 0.) { n = -n; } du = dpdx(i.uv); dv = dpdy(i.uv); s = below(i.uv, i.size, i.fl, i.par, i.r, n, px); return light(s, i.r, n, i.p); }
   if (dot(n, i.r) > 0.) { n = -n; s.c = i.col * .8; s.n = n; s.ao = .8; return light(s, i.r, n, i.p); }
   var across = vec3(1., 0., 0.); if (abs(n.y) < .9) { across = normalize(cross(vec3(0., 1., 0.), n)); } along = across * select(-1., 1., dot(dpdx(i.r), across) * dpdx(i.uv.x) + dot(dpdy(i.r), across) * dpdy(i.uv.x) >= 0.); let v = normalize(i.r); let vn = max(-dot(v, n), .12); eye_ = vec2(dot(v, along), v.y) / vn; let sn = max(dot(g.sun.xyz, n), .08); sun_ = vec2(dot(g.sun.xyz, along), g.sun.y) / sn; du = dpdx(i.uv); dv = dpdy(i.uv); s = front_(i.uv, i.size, i.col, i.par, i.fl, i.r, n, px); return light(s, i.r, n, i.p);

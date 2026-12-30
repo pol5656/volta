@@ -197,9 +197,9 @@ pub fn seg_dist(x: f32, z: f32, a: [f32; 2], b: [f32; 2]) -> (f32, f32, f32) {
 }
 
 /// The streets with what stands in the window of cells: walls, posts and what lies underfoot.
-pub struct Streets { pub net: std::sync::Arc<Net>, pub walls: Grid<[f32; 4]>, pub posts: Grid<[f32; 3]>, pub rasters: HashMap<Key, Vec<i8>>, pub low: std::sync::Arc<crate::below::Below> }
+pub struct Streets { pub net: std::sync::Arc<Net>, pub walls: Grid<[f32; 4]>, pub posts: Grid<[f32; 3]>, pub rasters: HashMap<Key, Vec<i8>>, /** tram platforms: a spot on the rails, which way they run, the side one waits on */ pub halts: HashMap<(i32, i32), Vec<[f32; 5]>>, pub low: std::sync::Arc<crate::below::Below>, pub woods: std::sync::Arc<crate::wood::Woods> }
 impl Streets {
-    pub fn new(net: std::sync::Arc<Net>) -> Self { Streets { net, walls: Grid::new(12.0), posts: Grid::new(12.0), rasters: HashMap::new(), low: Default::default() } }
+    pub fn new(net: std::sync::Arc<Net>) -> Self { Streets { net, walls: Grid::new(12.0), posts: Grid::new(12.0), rasters: HashMap::new(), halts: HashMap::new(), low: Default::default(), woods: Default::default() } }
     /// 0 road, 1 pavement, 2 grass, 3 gravel, 4 sand, -1 nothing.
     pub fn surface(&self, x: f32, z: f32) -> i8 {
         if self.low.under() { return 0; }
@@ -209,7 +209,7 @@ impl Streets {
         r[(((z - tz * t) * 2.0) as usize).min(511) * 512 + (((x - tx * t) * 2.0) as usize).min(511)]
     }
     /// How high the ground lies above the land: the road is the land itself.
-    pub fn step(&self, x: f32, z: f32) -> f32 { if self.surface(x, z) == 0 { 0.0 } else { KERB } }
+    pub fn step(&self, x: f32, z: f32) -> f32 { if let Some(l) = self.halts.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32)) { if l.iter().any(|h| { let (dx, dz) = (x - h[0], z - h[1]); (dx * h[2] + dz * h[3]).abs() < 16.0 && (1.53..4.03).contains(&((-dx * h[3] + dz * h[2]) * h[4])) }) { return crate::tram::DECK; } } if self.surface(x, z) == 0 { 0.0 } else { KERB } }
     pub fn resolve(&self, p: &mut [f32; 2], r: f32) -> Option<Hit> {
         if self.low.under() { return self.low.hold(p, r); }
         let mut hit = self.low.fence(p, r);
@@ -222,11 +222,12 @@ impl Streets {
         }
         if hit.is_none() {
             let (x, z) = (p[0], p[1]);
-            self.posts.near(x, z, r, |q| {
+            let mut trunk = |q: [f32; 3]| {
                 let (dx, dz) = (p[0] - q[0], p[1] - q[1]);
                 let (d, m) = (dx.hypot(dz), r * 0.7 + q[2]);
                 if d < m && d > 1e-4 { p[0] += dx / d * (m - d); p[1] += dz / d * (m - d); hit = Some(Hit { nx: dx / d, nz: dz / d }); }
-            });
+            };
+            self.posts.near(x, z, r, &mut trunk); self.woods.near(x, z, 3.0, |t| trunk([t.x, t.z, 0.1 + t.h * 0.012]));
         }
         hit
     }

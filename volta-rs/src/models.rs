@@ -50,7 +50,7 @@ impl Library {
 /// A round crown on a stick, for trees too far away to count leaves.
 pub fn blob_tree() -> (Vec<V>, Vec<u32>) {
     let (mut v, mut ix) = (Vec::new(), Vec::new());
-    let (rings, seg) = (4, 7);
+    let (rings, seg) = (6, 9);
     for r in 0..=rings {
         let a = r as f32 / rings as f32 * std::f32::consts::PI;
         for s in 0..seg {

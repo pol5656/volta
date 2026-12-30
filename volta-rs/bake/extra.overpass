@@ -1,0 +1,11 @@
+/* What bake/extra.py, bake/tram.py and bake/trail.py read, one answer a file (overpass-api.de, `out geom`). {b} is south,west,north,east. Data © OpenStreetMap contributors, ODbL.
+   Area of the city: 41.340,2.050,41.470,2.235. The buildings come in 5 x 5 tiles of it: b00.json (south west) to b44.json. Tiles without houses may be missing. */
+
+/* b*.json, a tile each */
+[out:json][timeout:120][bbox:{b}];(way[building];relation[building][type=multipolygon];);out tags geom qt;
+
+/* x_land.json, the whole area */
+[out:json][timeout:170][bbox:{b}];(way[leisure~"garden|pitch|park|playground|swimming_pool"];way[barrier~"wall|fence|hedge|retaining_wall"];way[landuse~"grass|cemetery"];way[amenity~"school|college|university|place_of_worship"];relation[amenity~"school|college|university"];);out tags geom qt;
+
+/* x_tram.json, the whole area: for bake/tram.py and bake/trail.py */
+[out:json][timeout:150][bbox:{b}];(way[railway=tram];node[railway=tram_stop];relation[route=tram];node[railway=subway_entrance];way[name~"Aig.es"][highway];node[tourism=viewpoint];);out tags geom qt;

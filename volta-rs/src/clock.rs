@@ -26,6 +26,7 @@ impl Clock {
     /// The day a timetable or a night out counts to: it ends at four in the morning.
     pub fn service(&self) -> i64 { ((self.local() - 14400.0) / 86400.0).floor() as i64 }
     pub fn weekday(&self) -> i64 { weekday(self.service()) }
+    pub fn hour_of(&self, t: f64) -> String { hm(t) }
     pub fn text(&self) -> String { hm(self.t) }
     pub fn date(&self) -> String { let d = self.today(); let (_, m, q) = date(d); crate::t!("{0} {1} {2}", crate::lang::tr(DAYS[weekday(d) as usize]), q, crate::lang::tr(MONTHS[m as usize - 1])) }
     /// What is celebrated today, or nothing.

@@ -39,7 +39,7 @@ impl Crowd {
 }
 
 struct Mesh { vb: wgpu::Buffer, ib: wgpu::Buffer, n: u32, corners: u32 }
-struct CellGpu { ground: Mesh, walls: Mesh, coarse: u32, at: wgpu::Buffer, lo: Vec3, hi: Vec3, place: Inst, facts: [Vec<u32>; 2], bodies: [Option<Body>; 2], tried: bool }
+struct CellGpu { ground: Mesh, skin: Mesh, walls: Mesh, coarse: u32, at: wgpu::Buffer, lo: Vec3, hi: Vec3, place: Inst, facts: [Vec<u32>; 2], bodies: [Option<Body>; 2], tried: bool }
 pub struct MarkGpu { mesh: Mesh, at: wgpu::Buffer, place: Inst, body: Option<Body>, pub lo: Vec3, pub hi: Vec3 }
 
 pub struct Gpu {
@@ -132,7 +132,7 @@ impl Gpu {
     pub fn set_land(&mut self, v: &[V], i: &[u32], runs: Vec<(Option<Key>, u32, u32)>) { self.land = Some((mesh(&self.device, v, i), runs)); }
     pub fn add_cell(&mut self, b: &mut Built) {
         let at = [b.key.0 as f32 * CELL, 0.0, b.key.1 as f32 * CELL];
-        let c = CellGpu { ground: mesh(&self.device, &b.ground.0, &b.ground.1), walls: mesh(&self.device, &b.walls.0, &b.walls.1), coarse: b.walls.1.len() as u32 - b.fine, at: self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::bytes_of(&origin(at)), usage: wgpu::BufferUsages::VERTEX }), lo: Vec3::new(at[0] - 30.0, b.y[0] - 4.0, at[2] - 30.0), hi: Vec3::new(at[0] + CELL + 30.0, b.y[1] + 1.0, at[2] + CELL + 30.0), place: origin(at), facts: if self.scene.is_some() { std::mem::take(&mut b.facts) } else { Default::default() }, bodies: [None, None], tried: false };
+        let c = CellGpu { ground: mesh(&self.device, &b.ground.0, &b.ground.1), skin: mesh(&self.device, &b.skin.0, &b.skin.1), walls: mesh(&self.device, &b.walls.0, &b.walls.1), coarse: b.walls.1.len() as u32 - b.fine, at: self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::bytes_of(&origin(at)), usage: wgpu::BufferUsages::VERTEX }), lo: Vec3::new(at[0] - 30.0, b.y[0] - 4.0, at[2] - 30.0), hi: Vec3::new(at[0] + CELL + 30.0, b.y[1] + 1.0, at[2] + CELL + 30.0), place: origin(at), facts: if self.scene.is_some() { std::mem::take(&mut b.facts) } else { Default::default() }, bodies: [None, None], tried: false };
         self.cells.insert(b.key, c);
     }
     /// The rider's own bike: its joints are bent on the processor, so it is sent anew every frame. Give no corners to leave it out.
@@ -198,7 +198,7 @@ impl Gpu {
             p.set_pipeline(&self.seen_model); for (_, q) in self.marks.iter().filter(|m| !deep || *m.0 >= 1 << 40) { if !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.mesh.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.mesh.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.mesh.n, 0, 0..1); }
             if let Some(h) = self.hero.as_ref().filter(|h| h.n > 0) { p.set_vertex_buffer(0, h.vb.slice(..)); p.set_vertex_buffer(1, self.hero_at.slice(..)); p.set_index_buffer(h.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..h.n, 0, 0..1); }
             p.set_vertex_buffer(0, self.lib.vb.slice(..)); p.set_vertex_buffer(1, self.inst.slice(..)); p.set_index_buffer(self.lib.ib.slice(..), wgpu::IndexFormat::Uint32); for &(m, a, b) in &runs[0] { let r = self.ranges[m]; p.draw_indexed(r.io..r.io + r.n, r.vo as i32, a..b); }
-            for q in &near { if q.ground.n == 0 { continue; } p.set_vertex_buffer(0, q.ground.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.ground.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.ground.n, 0, 0..1); } }
+            for q in &near { for m in [&q.ground, &q.skin] { if m.n == 0 { continue; } p.set_vertex_buffer(0, m.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(m.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..m.n, 0, 0..1); } } }
             g.run(&mut enc, &self.lay, &self.bind, now);
         }
         {
@@ -210,7 +210,7 @@ impl Gpu {
             p.set_pipeline(&self.model); for (_, q) in self.marks.iter().filter(|m| !deep || *m.0 >= 1 << 40) { if !seen(&s, q.lo - c.pos, q.hi - c.pos) { continue; } p.set_vertex_buffer(0, q.mesh.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.mesh.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.mesh.n, 0, 0..1); tri(q.mesh.n); }
             if let Some(h) = self.hero.as_ref().filter(|h| h.n > 0) { p.set_vertex_buffer(0, h.vb.slice(..)); p.set_vertex_buffer(1, self.hero_at.slice(..)); p.set_index_buffer(h.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..h.n, 0, 0..1); }
             p.set_vertex_buffer(0, self.lib.vb.slice(..)); p.set_vertex_buffer(1, self.inst.slice(..)); p.set_index_buffer(self.lib.ib.slice(..), wgpu::IndexFormat::Uint32); for &(m, a, b) in &runs[0] { let r = self.ranges[m]; p.draw_indexed(r.io..r.io + r.n, r.vo as i32, a..b); tri(r.n * (b - a)); }
-            p.set_pipeline(&self.solid); for (_, q) in &near { if q.ground.n == 0 { continue; } p.set_vertex_buffer(0, q.ground.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(q.ground.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..q.ground.n, 0, 0..1); tri(q.ground.n); }
+            p.set_pipeline(&self.solid); for (_, q) in &near { for m in [&q.skin, &q.ground] { if m.n == 0 { continue; } p.set_vertex_buffer(0, m.vb.slice(..)); p.set_vertex_buffer(1, q.at.slice(..)); p.set_index_buffer(m.ib.slice(..), wgpu::IndexFormat::Uint32); p.draw_indexed(0..m.n, 0, 0..1); tri(m.n); } }
             let square = |k: &Key| { let lo = Vec3::new(k.0 as f32 * CELL, -20.0, k.1 as f32 * CELL); (lo - c.pos, lo + Vec3::new(CELL, 620.0, CELL) - c.pos) };
             if let Some((b, runs)) = self.town.as_ref().filter(|_| !deep) { p.set_pipeline(&self.boxes); p.set_vertex_buffer(0, b.slice(..)); for (k, a, e) in runs { let (lo, hi) = square(k); if self.cells.contains_key(k) || !seen(&s, lo, hi) { continue; } p.draw(0..30, *a..*e); tri((e - a) * 30); } }
             if let Some((m, runs)) = self.land.as_ref().filter(|_| !deep) { p.set_pipeline(&self.solid); p.set_vertex_buffer(0, m.vb.slice(..)); p.set_vertex_buffer(1, self.zero.slice(..)); p.set_index_buffer(m.ib.slice(..), wgpu::IndexFormat::Uint32); for (k, a, e) in runs { if let Some(k) = k { let (lo, hi) = square(k); if self.cells.contains_key(k) || !seen(&s, lo, hi) { continue; } } p.draw_indexed(*a..*e, 0, 0..1); tri(e - a); } }

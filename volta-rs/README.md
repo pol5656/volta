@@ -65,7 +65,7 @@ Catalan by default, Spanish and English with I or `--lang ca|es|en`. The code is
 
 ## What is here, and what is not
 
-Here: the whole city with its hills, 152 landmarks, streets, trees, furniture and parked cars, the far city and the mountains, traffic that obeys the lights, the ride itself (`src/bike.js` and the camera of `src/feel.js`), walking, metro, trains and buses to ride, cars to drive, the harbour and its boats, Bicing docks, the pigeon, missions, errands, dares, 197 job interviews, a short film, rain, sound and music, saved progress, names over the shops, rooms behind the windows, and light traced with rays.
+Here: the whole city with its hills, 152 landmarks, streets, trees, furniture and parked cars, the far city and the mountains, traffic that obeys the lights, the ride itself (`src/bike.js` and the camera of `src/feel.js`), walking, metro, trains, trams and buses to ride, cars to drive, the harbour and its boats, Bicing docks, the pigeon, missions, errands, dares, 197 job interviews, a short film, rain, sound and music, saved progress, names over the shops, rooms behind the windows, and light traced with rays.
 
 Simpler than in the browser: the film is a cut of its own, shot in the engine; interviews take place in one kind of room, with murmurs for voices; there are fewer dares; the pigeon flies through landmarks; liveries and small labels painted on a canvas by the models are one plain colour.
 
@@ -78,6 +78,22 @@ On foot the camera turns freely round the player, who walks the way the keys poi
 ## The map
 
 `chart.rs` and `chart.wgsl` draw one map twice: small, turned with the camera and tilted, in the corner, and flat over the whole picture. The ground is a sheet of 4 m squares, houses and streets are the game's own. The way to the marked place, or to the errand at hand, follows the streets, and one-way streets when driving.
+
+## Going in
+
+Press E at the door of any landmark that is a building: the Sagrada Família (the browser game's own interior), the houses by Gaudí and his neighbours, churches, museums, markets, theatres, shopping centres and stations, each with its opening hours. Some have a roof or a viewpoint to go up to. The rooms are laid out after the kind of building, with the best known parts in place; only the Sagrada Família is modelled in detail. The stadiums can be entered by day, and Camp Nou fills up on the evenings of a match (kick-off at 20:30, on days the game makes up).
+
+## Metro halls, tram and inspectors
+
+The metro stairs lead to a hall with ticket machines, gates and the stairs to each platform. A ticket lasts 75 minutes on everything. Without one, Space jumps over a gate, unless an inspector is about.
+
+Trams T1 to T6 run on the operator's own timetable ([TRAM open data](https://opendata.tram.cat)), on rails from OpenStreetMap. Inspectors get on now and then and work their way through the cars: get off in time, or pay 150 points. `bake/tram.py` writes `data/tram.json`; the timetable covers about a month from the day it was fetched, and other days follow the last whole week of it.
+
+## Houses, churches and the hillside track
+
+`bake/extra.py` compares the city's own files with OpenStreetMap and writes what they leave out to `data/extra.json`: 3865 houses, 110 churches, school yards, gardens, pitches, pools, walls and 14 821 trees. `bake/trail.py` does the same for the Carretera de les Aigües (`data/trail.json`). `bake/extra.overpass` holds the queries. All of it is © OpenStreetMap contributors, ODbL.
+
+After pulling these changes run `node volta-rs/bake/bake.mjs` again: the plants are new.
 
 ## Ring roads and tunnels
 

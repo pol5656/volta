@@ -17,9 +17,14 @@ mod rays;
 mod render;
 mod sound;
 mod town;
+mod trail;
+mod tram;
 mod transit;
 mod under;
 mod voices;
+mod extra;
+mod rooms;
+mod wood;
 mod world;
 
 use game::Game;

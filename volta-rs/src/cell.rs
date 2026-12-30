@@ -16,7 +16,7 @@ pub struct Put { pub model: u16, pub inst: Inst }
 pub struct Built {
     pub key: Key, pub ground: (Vec<V>, Vec<u32>), pub walls: (Vec<W>, Vec<u32>), /// what the ground and the houses are made of, for the rays
     pub facts: [Vec<u32>; 2], /// how many of the wall indices are balconies, at the end
-    pub fine: u32, pub y: [f32; 2], pub puts: Vec<Put>, pub solid: Vec<[f32; 4]>, pub posts: Vec<[f32; 3]>, pub rasters: Vec<(Key, Vec<i8>)>, pub lamps: Vec<[f32; 3]>,
+    pub fine: u32, /** the skin over the crowns of the woods */ pub skin: (Vec<V>, Vec<u32>), pub y: [f32; 2], pub puts: Vec<Put>, pub solid: Vec<[f32; 4]>, pub posts: Vec<[f32; 3]>, pub rasters: Vec<(Key, Vec<i8>)>, pub lamps: Vec<[f32; 3]>,
     /// roofs a bird can stand on (height, outline), and shop fronts that can carry a name (middle of the board, outward, width)
     pub roofs: Vec<(f32, Vec<[f32; 2]>)>, pub fronts: Vec<([f32; 3], [f32; 2], f32)>,
 }
@@ -26,7 +26,7 @@ impl Names {
     pub fn new(list: Vec<String>) -> Names { let by = list.iter().enumerate().map(|(i, n)| (n.clone(), i as u16)).collect(); Names { list, by } }
     pub fn of(&self, n: &str) -> Option<u16> { self.by.get(n).copied() }
 }
-pub struct Ctx { pub dir: String, pub net: std::sync::Arc<Net>, pub land: std::sync::Arc<Land>, pub hidden: HashMap<String, HashSet<u32>>, pub names: Names, pub trees: Vec<String>, pub plants: Vec<Option<String>> }
+pub struct Ctx { pub dir: String, pub net: std::sync::Arc<Net>, pub land: std::sync::Arc<Land>, pub hidden: HashMap<String, HashSet<u32>>, pub extra: HashMap<String, Value>, pub tram: Value, pub trails: std::sync::Arc<crate::trail::Trails>, /** the outlines of the landmarks */ pub halls: Vec<([f32; 4], Vec<[f32; 2]>)>, pub names: Names, pub woods: std::sync::Arc<crate::wood::Woods>, pub trees: Vec<String>, pub plants: Vec<Option<String>> }
 
 const ASPHALT: u32 = 13; const PANOT: u32 = 14; const GRASS: u32 = 15; const GRAVEL: u32 = 16; const SAND: u32 = 17; const STONE: u32 = 18; const PAINT: u32 = 19; const SOIL: u32 = 20; const ROOF: u32 = 21; const POOL: u32 = 8;
 pub const CARS: [(&str, u32, f32, f32); 7] = [("car_hatch", 22, 4.15, 0.9), ("car_suv", 18, 4.5, 0.94), ("car_saloon", 11, 4.7, 0.93), ("white_van", 8, 5.55, 1.02), ("taxi_bcn", 4, 4.65, 0.92), ("car_small", 17, 3.85, 0.88), ("car_electric", 12, 4.7, 0.94)];
@@ -42,11 +42,13 @@ pub fn inside(ring: &[[f32; 2]], x: f32, z: f32) -> bool {
 }
 fn area(ring: &[[f32; 2]]) -> f32 { let n = ring.len(); (0..n).map(|i| { let (a, b) = (ring[i], ring[(i + 1) % n]); a[0] * b[1] - b[0] * a[1] }).sum::<f32>() / 2.0 }
 
-struct Maker<'a> { holes: Vec<[[f32; 2]; 4]>, land: &'a Land, ox: f32, oz: f32, v: Vec<V>, i: Vec<u32>, weld: HashMap<(i32, i32, i32, u32), u32> }
+pub struct Maker<'a> { woods: &'a crate::wood::Woods, holes: Vec<[[f32; 2]; 4]>, pub land: &'a Land, pub ox: f32, pub oz: f32, pub v: Vec<V>, pub i: Vec<u32>, weld: HashMap<(i32, i32, i32, u32), u32> }
 impl Maker<'_> {
     fn corner(&mut self, p: [f32; 2], up: f32, mat: u32, col: u32) -> u32 {
         let k = ((p[0] * 200.0).round() as i32, (p[1] * 200.0).round() as i32, (up * 1000.0) as i32, mat ^ col << 5);
         if let Some(&i) = self.weld.get(&k) { return i; }
+        // grass under trees is needles, leaves and bare earth
+        let col = if mat == GRASS { let (g, t) = self.woods.floor(p[0], p[1]); let q = match g { 1 => [0.95, 0.0, t], 2 => [0.45, 0.5, t], 3 => [0.0, 0.9, 0.0], 5 | 6 => [0.2, 0.8, 0.0], _ => [0.0; 3] }; rgba(q, 1.0) } else { col };
         let i = self.v.len() as u32;
         self.v.push(V { pos: [p[0] - self.ox, self.land.height(p[0], p[1]) + up, p[1] - self.oz], nm: nm(self.land.normal(p[0], p[1]), mat), col, uv: 0 });
         self.weld.insert(k, i);
@@ -59,7 +61,7 @@ impl Maker<'_> {
     }
     /// Lays a flat triangle over the hills, cut where the land bends, so that it touches the ground everywhere.
     /// Where a road lies open below, the ground is cut away.
-    fn drape(&mut self, t: [[f32; 2]; 3], up: f32, mat: u32, col: u32) {
+    pub fn drape(&mut self, t: [[f32; 2]; 3], up: f32, mat: u32, col: u32) {
         let near: Vec<[[f32; 2]; 4]> = self.holes.iter().filter(|q| !apart(&t, *q)).copied().collect(); if near.is_empty() { return self.lay(t, up, mat, col); }
         for p in pierce(t.to_vec(), &near) { for k in 1..p.len() - 1 { self.lay([p[0], p[k], p[k + 1]], up, mat, col); } }
     }
@@ -82,13 +84,13 @@ impl Maker<'_> {
             }
         }
     }
-    fn quad(&mut self, x: f32, z: f32, d: [f32; 2], len: f32, wid: f32, up: f32, mat: u32, col: u32) {
+    pub fn quad(&mut self, x: f32, z: f32, d: [f32; 2], len: f32, wid: f32, up: f32, mat: u32, col: u32) {
         let (l, w) = (len / 2.0, wid / 2.0);
         let q = [(-l, -w), (l, -w), (l, w), (-l, w)].map(|(a, b)| [x + d[0] * a - d[1] * b, z + d[1] * a + d[0] * b]);
         self.drape([q[0], q[1], q[2]], up, mat, col); self.drape([q[0], q[2], q[3]], up, mat, col);
     }
     /// An upright strip along a line, from height a to height b above the land.
-    fn strip(&mut self, line: &[[f32; 2]], a: f32, b: f32, mat: u32, col: u32) {
+    pub fn strip(&mut self, line: &[[f32; 2]], a: f32, b: f32, mat: u32, col: u32) {
         for q in line.windows(2) {
             let (dx, dz) = (q[1][0] - q[0][0], q[1][1] - q[0][1]); let l = dx.hypot(dz); if l < 0.01 { continue; }
             let n = (l / 6.0).ceil() as usize; let nn = nm([-dz / l, 0.1, dx / l], mat);
@@ -108,7 +110,7 @@ fn clip(q: &[[f32; 2]], f: impl Fn([f32; 2]) -> f32) -> Vec<[f32; 2]> {
 }
 
 /// What lies underfoot, two dots a metre: the triangles of a tile painted kind by kind, the road last.
-fn fill(r: &mut [i8], t: [[f32; 2]; 3], q: i8) {
+pub fn fill(r: &mut [i8], t: [[f32; 2]; 3], q: i8) {
     let y0 = t.iter().map(|p| p[1]).fold(f32::MAX, f32::min).max(0.0); let y1 = t.iter().map(|p| p[1]).fold(f32::MIN, f32::max).min(512.0);
     for y in (y0 - 0.5).ceil().max(0.0) as i32..=((y1 - 0.5).floor() as i32).min(511) {
         let c = y as f32 + 0.5; let (mut a, mut b) = (f32::MAX, f32::MIN);
@@ -131,14 +133,29 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let p = Pack::read(&format!("{}/cells/{name}.json", c.dir)).ok()?;
     let street: Value = std::fs::read(format!("{}/cells/{name}.street.json", c.dir)).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or(Value::Null);
     let (ox, oz) = (key.0 as f32 * CELL, key.1 as f32 * CELL);
-    let mut m = Maker { holes: c.land.low.holes(ox - 40.0, oz - 40.0, ox + CELL + 40.0, oz + CELL + 40.0), land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
-    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), fronts: Vec::new() };
+    let mut m = Maker { woods: &c.woods, holes: c.land.low.holes(ox - 40.0, oz - 40.0, ox + CELL + 40.0, oz + CELL + 40.0), land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
+    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, skin: c.woods.skin(key, &c.land), y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), fronts: Vec::new() };
     ground(&p, &mut m, &mut out);
     paint(c, &p, &mut m, key, &out.rasters);
-    houses(c, &p, &name, &mut m, &mut out);
-    things(c, &p, &street, key, &mut out);
+    let none = Value::Null; let more = c.extra.get(&name).unwrap_or(&none); crate::extra::lawns(more, &mut m, &mut out);
+    for q in crate::extra::list(more, "church") { crate::extra::church(c, q, &m, &mut out); }
+    let shut = houses(c, &p, &name, more, &mut m, &mut out);
+    crate::extra::walls(c, more, key, &mut m, &mut out);
+    let iron = &c.tram["cells"][&name]; let mut masts = Vec::new(); crate::tram::lay(c, iron, key, &mut m, &out.rasters, &mut masts);
+    c.trails.lay(c, key, &mut m, &mut out);
+    things(c, &p, &street, more, key, &mut out);
+    let mut line: crate::world::Grid<[f32; 4]> = crate::world::Grid::new(16.0); for (_, l) in crate::tram::rails(iron) { for q in l.windows(2) { let w = [q[0][0], q[0][1], q[1][0], q[1][1]]; line.add(key, w, w[0], w[1], w[2], w[3]); } } let halts: Vec<[f32; 5]> = crate::extra::list(iron, "halt").iter().map(|h| [0, 1, 2, 3, 4].map(|k| h[k].as_f64().unwrap_or(0.0) as f32)).collect();
+    let railed = |x: f32, z: f32, r: f32| { let mut hit = false; line.near(x, z, r, |w| hit |= crate::world::seg_dist(x, z, [w[0], w[1]], [w[2], w[3]]).0 < r); hit || halts.iter().any(|h| { let (dx, dz) = (x - h[0], z - h[1]); (dx * h[2] + dz * h[3]).abs() < 16.8 && (1.2..4.4).contains(&((-dx * h[3] + dz * h[2]) * h[4])) }) };
+    // nothing of the street stands in a house or in a yard with no way in, wherever the lists put it
+    let halls: Vec<&([f32; 4], Vec<[f32; 2]>)> = c.halls.iter().filter(|h| h.0[2] > ox && h.0[0] < ox + CELL && h.0[3] > oz && h.0[1] < oz + CELL).collect();
+    let within = |x: f32, z: f32| shut(x, z) || halls.iter().any(|h| x > h.0[0] && x < h.0[2] && z > h.0[1] && z < h.0[3] && inside(&h.1, x, z));
+    let mut near: crate::world::Grid<[f32; 4]> = crate::world::Grid::new(16.0); for w in &out.solid { near.add(key, *w, w[0], w[1], w[2], w[3]); }
+    let open = |x: f32, z: f32| -> bool { let Some(q) = c.net.nearest(x, z, 34.0, 9) else { return false }; let (dx, dz) = (q.at.x - x, q.at.z - z); let l = dx.hypot(dz); let n = (l / 0.4) as i32; !(1..n).any(|k| { let t = k as f32 / n as f32; let (px, pz) = (x + dx * t, z + dz * t); let mut hit = false; near.near(px, pz, 0.21, |w| hit |= crate::world::seg_dist(px, pz, [w[0], w[1]], [w[2], w[3]]).0 < 0.21 && (w[0] - w[2]).hypot(w[1] - w[3]) > 1.0); hit }) };
+    let tables: Vec<u16> = c.names.list.iter().enumerate().filter(|n| n.1.starts_with("terrassa") || n.1.as_str() == "cadira").map(|n| n.0 as u16).collect();
+    let grown: Vec<u16> = c.trees.iter().filter_map(|t| c.names.of(t)).collect(); out.puts.retain(|p| { let q = p.inst.pos; !(grown.contains(&p.model) && c.trails.blocks(key, q[0], q[2])) && !railed(q[0], q[2], 1.9) && !within(q[0], q[2]) && (!tables.contains(&p.model) || open(q[0], q[2])) }); out.posts.retain(|p| !within(p[0], p[1]) && !railed(p[0], p[1], 1.9)); out.lamps.retain(|p| !within(p[0], p[2]) && !railed(p[0], p[2], 1.9));
     below(c, key, &m.holes, &mut out);
     for v in &m.v { out.y[0] = out.y[0].min(v.pos[1]); out.y[1] = out.y[1].max(v.pos[1]); }
+    for v in &out.skin.0 { out.y[1] = out.y[1].max(v.pos[1]); }
     for v in &out.walls.0 { out.y[1] = out.y[1].max(v.pos[1]); }
     crate::rays::facts(&m.v, &m.i, &mut out.facts[0]); crate::rays::wall_facts(&out.walls.0, &out.walls.1[..out.walls.1.len() - out.fine as usize], &mut out.facts[1]);
     out.ground = (m.v, m.i);
@@ -193,7 +210,7 @@ fn ground(p: &Pack, m: &mut Maker, out: &mut Built) {
         if [(0.0, 0.0), (8.0, 0.0), (0.0, 8.0), (8.0, 8.0)].iter().all(|(a, b)| m.land.height(x + a, z + b).abs() < 0.02) && surface(&out.rasters, x + 4.0, z + 4.0) < 0 { continue; } // the sea
         let q = [[x, z], [x + 8.0, z], [x + 8.0, z + 8.0], [x, z + 8.0]]; for p in pierce(q.to_vec(), &m.holes.iter().filter(|h| !apart(&q, *h)).copied().collect::<Vec<_>>()) { m.fan(&p, -0.3, SOIL, col); } } }
 }
-fn surface(r: &[(Key, Vec<i8>)], x: f32, z: f32) -> i8 { let (tx, tz) = ((x / 256.0).floor(), (z / 256.0).floor()); r.iter().find(|q| q.0 == (tx as i32, tz as i32)).map_or(-1, |q| q.1[(((z - tz * 256.0) * 2.0) as usize).min(511) * 512 + (((x - tx * 256.0) * 2.0) as usize).min(511)]) }
+pub fn surface(r: &[(Key, Vec<i8>)], x: f32, z: f32) -> i8 { let (tx, tz) = ((x / 256.0).floor(), (z / 256.0).floor()); r.iter().find(|q| q.0 == (tx as i32, tz as i32)).map_or(-1, |q| q.1[(((z - tz * 256.0) * 2.0) as usize).min(511) * 512 + (((x - tx * 256.0) * 2.0) as usize).min(511)]) }
 
 /// Lane lines, zebras with their stop lines.
 fn paint(c: &Ctx, p: &Pack, m: &mut Maker, key: Key, r: &[(Key, Vec<i8>)]) {
@@ -223,16 +240,17 @@ fn paint(c: &Ctx, p: &Pack, m: &mut Maker, key: Key, r: &[(Key, Vec<i8>)]) {
 
 struct House { rings: Vec<Vec<[f32; 2]>>, h: f32, y0: f32, lo: [f32; 2], hi: [f32; 2] }
 
-fn houses(c: &Ctx, p: &Pack, name: &str, m: &mut Maker, out: &mut Built) {
-    let ring = p.lines("ring"); let rings: Vec<u32> = p.get("rings"); let (h, mh, rh): (Vec<f32>, Vec<f32>, Vec<f32>) = (p.get("h"), p.get("mh"), p.get("rh"));
-    let (mat, roof, usage): (Vec<u8>, Vec<u8>, Vec<u8>) = (p.get("mat"), p.get("roof"), p.get("use")); let col: Vec<i32> = p.get("col"); let rcol: Vec<i32> = p.get("rcol"); let (seed, year): (Vec<u16>, Vec<u16>) = (p.get("seed"), p.get("year"));
-    let own = p.head["own"].as_u64().unwrap_or(u64::MAX) as usize; let hidden = c.hidden.get(name);
-    let all: Vec<House> = (0..h.len()).map(|i| { let rings: Vec<Vec<[f32; 2]>> = (rings[i]..rings[i + 1]).map(|k| { let mut r = ring.of(k as usize); if r.len() > 1 && r[0] == r[r.len() - 1] { r.pop(); } r }).filter(|r| r.len() > 2).collect(); let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]); for q in rings.iter().take(1).flatten() { for k in 0..2 { lo[k] = lo[k].min(q[k]); hi[k] = hi[k].max(q[k]); } } House { rings, h: h[i], y0: mh[i], lo, hi } }).collect();
+fn houses(c: &Ctx, p: &Pack, name: &str, more: &Value, m: &mut Maker, out: &mut Built) -> impl Fn(f32, f32) -> bool {
+    let ring = p.lines("ring"); let rings: Vec<u32> = p.get("rings"); let (mut h, mut mh, mut rh): (Vec<f32>, Vec<f32>, Vec<f32>) = (p.get("h"), p.get("mh"), p.get("rh"));
+    let (mut mat, mut roof, mut usage): (Vec<u8>, Vec<u8>, Vec<u8>) = (p.get("mat"), p.get("roof"), p.get("use")); let mut col: Vec<i32> = p.get("col"); let mut rcol: Vec<i32> = p.get("rcol"); let (mut seed, mut year): (Vec<u16>, Vec<u16>) = (p.get("seed"), p.get("year"));
+    let own = p.head["own"].as_u64().unwrap_or(u64::MAX) as usize; let gone: HashSet<u32> = c.hidden.get(name).into_iter().flatten().copied().chain(crate::extra::list(more, "hide").iter().filter_map(|v| v.as_u64()).map(|v| v as u32)).collect(); let hidden = Some(&gone); let known = h.len();
+    let mut all: Vec<House> = (0..h.len()).map(|i| { let rings: Vec<Vec<[f32; 2]>> = (rings[i]..rings[i + 1]).map(|k| { let mut r = ring.of(k as usize); if r.len() > 1 && r[0] == r[r.len() - 1] { r.pop(); } r }).filter(|r| r.len() > 2).collect(); let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]); for q in rings.iter().take(1).flatten() { for k in 0..2 { lo[k] = lo[k].min(q[k]); hi[k] = hi[k].max(q[k]); } } House { rings, h: h[i], y0: mh[i], lo, hi } }).collect();
+    for q in crate::extra::list(more, "house") { let r = crate::extra::ring(q, 3); if r.len() < 3 { continue; } let f = |k: usize| q[k].as_f64().unwrap_or(0.0); let sd = (r[0][0].abs() * 10.0) as u32 as u16; let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]); for q in &r { for k in 0..2 { lo[k] = lo[k].min(q[k]); hi[k] = hi[k].max(q[k]); } } h.push(f(0) as f32); mh.push(0.0); rh.push(0.0); mat.push(f(1) as u8); roof.push(0); usage.push(f(2) as u8); col.push(-1); rcol.push(if f(1) == 5.0 { 0x9b9a95 } else { -1 }); seed.push(sd); year.push(1985); all.push(House { rings: vec![r], h: f(0) as f32, y0: 0.0, lo, hi }); }
     let mut at: HashMap<(i32, i32), Vec<u32>> = HashMap::new();
     for (i, q) in all.iter().enumerate() { if q.rings.is_empty() || hidden.is_some_and(|s| s.contains(&(i as u32))) { continue; } for a in (q.lo[0] / 16.0).floor() as i32..=(q.hi[0] / 16.0).floor() as i32 { for b in (q.lo[1] / 16.0).floor() as i32..=(q.hi[1] / 16.0).floor() as i32 { at.entry((a, b)).or_default().push(i as u32); } } }
     let behind = |x: f32, z: f32, me: usize| -> f32 { let mut top = 0.0f32; for &i in at.get(&((x / 16.0).floor() as i32, (z / 16.0).floor() as i32)).into_iter().flatten() { let q = &all[i as usize]; if i as usize == me || q.y0 > 1.0 || q.h <= top || x < q.lo[0] || x > q.hi[0] || z < q.lo[1] || z > q.hi[1] { continue; } if inside(&q.rings[0], x, z) && !q.rings[1..].iter().any(|r| inside(r, x, z)) { top = q.h; } } top };
     let mut fine: Vec<u32> = Vec::new();
-    for i in 0..h.len().min(own) {
+    for i in (0..known.min(own)).chain(known..h.len()) {
         let q = &all[i]; if q.rings.is_empty() || q.h < 1.5 { continue; }
         if q.y0 < 2.0 { for r in &q.rings { for k in 0..r.len() { let (a, b) = (r[k], r[(k + 1) % r.len()]); out.solid.push([a[0], a[1], b[0], b[1]]); } } }
         if hidden.is_some_and(|s| s.contains(&(i as u32))) { continue; }
@@ -303,8 +321,9 @@ fn houses(c: &Ctx, p: &Pack, name: &str, m: &mut Maker, out: &mut Built) {
         }
     }
     out.fine = fine.len() as u32; out.walls.1.extend(fine);
+    move |x: f32, z: f32| at.get(&((x / 16.0).floor() as i32, (z / 16.0).floor() as i32)).into_iter().flatten().any(|&i| { let q = &all[i as usize]; q.y0 < 2.0 && x >= q.lo[0] && x <= q.hi[0] && z >= q.lo[1] && z <= q.hi[1] && inside(&q.rings[0], x, z) && !q.rings[1..].iter().any(|r| inside(r, x, z)) })
 }
-fn block(m: &mut Maker, x: f32, z: f32, d: [f32; 2], w: f32, l: f32, y0: f32, y1: f32, col: u32) {
+pub fn block(m: &mut Maker, x: f32, z: f32, d: [f32; 2], w: f32, l: f32, y0: f32, y1: f32, col: u32) {
     let q = [(-w, -l), (w, -l), (w, l), (-w, l)].map(|(a, b)| [x + d[0] * a - d[1] * b - m.ox, z + d[1] * a + d[0] * b - m.oz]);
     let mut f = |c: [([f32; 2], f32); 4], n: [f32; 3]| { let o = m.v.len() as u32; for (q, y) in c { m.v.push(V { pos: [q[0], y, q[1]], nm: nm(n, 1), col, uv: 0 }); } m.i.extend([o, o + 1, o + 2, o, o + 2, o + 3]); };
     f([(q[0], y1), (q[1], y1), (q[2], y1), (q[3], y1)], [0.0, 1.0, 0.0]);
@@ -329,7 +348,7 @@ fn below(c: &Ctx, key: Key, holes: &[[[f32; 2]; 4]], out: &mut Built) {
                 let (p, q) = (r.rim(at, 1.0), r.rim(at, -1.0)); let y = r.y[at] + HIGH; let (tp, tq) = (land.height(p[0], p[1]) + 0.85, land.height(q[0], q[1]) + 0.85); let n = [dx * way, 0.0, dz * way]; put([(p, y, [0.0, 0.0]), (q, y, [r.w, 0.0]), (q, tq.max(y), [r.w, tq - y]), (p, tp.max(y), [0.0, tp - y])], n, 11, false, [1.0; 2], 1); let o = |p: [f32; 2]| [p[0] - dx * way * 0.24, p[1] - dz * way * 0.24]; let (po, qo) = (o(p), o(q)); put([(p, tp, [0.0, 0.0]), (q, tq, [r.w, 0.0]), (qo, tq, [r.w, 0.24]), (po, tp, [0.0, 0.24])], [0.0, 1.0, 0.0], 11, false, [1.0; 2], 0); put([(po, tp - 1.0, [0.0, 0.0]), (qo, tq - 1.0, [r.w, 0.0]), (qo, tq, [r.w, 1.0]), (po, tp, [0.0, 1.0])], [-n[0], 0.0, -n[2]], 11, false, [1.0; 2], 0); } }
         for y in [y0, y1] { out.y[0] = out.y[0].min(y); } }
 }
-fn things(c: &Ctx, p: &Pack, street: &Value, key: Key, out: &mut Built) {
+fn things(c: &Ctx, p: &Pack, street: &Value, more: &Value, key: Key, out: &mut Built) {
     let pts: Vec<f32> = p.get("pts"); let n = &c.net;
     let put = |out: &mut Built, name: &str, x: f32, up: f32, z: f32, yaw: f32, sx: f32, sy: f32, tint: u32| { if let Some(k) = c.names.of(name) { out.puts.push(Put { model: k, inst: Inst { pos: [x, c.land.height(x, z) + up, z], yaw, sx, sy, tint, phase: hash((x * 10.0) as i32, (z * 10.0) as i32) } }); } };
     let plain = rgba([1.0; 3], 0.5);
@@ -339,6 +358,9 @@ fn things(c: &Ctx, p: &Pack, street: &Value, key: Key, out: &mut Built) {
         let Some(kind) = c.trees.get(g[0] as usize) else { continue }; put(out, kind, x, KERB, z, h * 6.283, sx, sy, rgba([0.86 + 0.3 * t, 0.93 + 0.13 * t, 0.95 - 0.03 * t].map(|v| v * 0.5), 0.5)); out.posts.push([x, z, 0.16 * sx.max(0.6)]);
         if g[3] == 1 || g[3] == 2 { let a = n.nearest(x, z, 20.0, 7).map_or(0.0, |q| q.at.dx.atan2(-q.at.dz)); put(out, &format!("tree_pit/{}", g[3] - 1), x, KERB, z, a, 1.0, 1.0, plain); } }
     for a in b64(street["green"]["plants"].as_str().unwrap_or("")).chunks_exact(11) { let u = |k: usize| (a[k] as u32 | (a[k + 1] as u32) << 8 | (a[k + 2] as u32) << 16) as f32 / 100.0 - 2000.0; let Some(Some(k)) = c.plants.get(a[0] as usize) else { continue }; let s = a[9] as f32 / 100.0; put(out, k, u(1) + key.0 as f32 * CELL, KERB + a[7] as f32 / 60.0, u(4) + key.1 as f32 * CELL, a[8] as f32 / 256.0 * 6.283, s, s, plain); }
+    // yards and gardens the lists of the city know nothing of
+    let few = ["holm_oak/0", "nettle_tree/0", "stone_pine/0", "orange_tree/0", "pagoda_tree/0", "jacaranda/0", "cypress/0", "olive_tree/0", "tipuana/0", "lime_tree/0"]; let had: Vec<[f32; 2]> = out.posts.iter().map(|p| [p[0], p[1]]).collect();
+    for q in crate::extra::list(more, "tree") { let (x, z) = (q[0].as_f64().unwrap_or(0.0) as f32, q[1].as_f64().unwrap_or(0.0) as f32); if had.iter().any(|p| (p[0] - x).abs() < 3.5 && (p[1] - z).abs() < 3.5) || [(0.0, 0.0), (1.5, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.0, -1.5)].iter().any(|o| !matches!(surface(&out.rasters, x + o.0, z + o.1), 1 | 2)) { continue; } let h = |k| hash((x * 7.0) as i32 + k * 31, (z * 7.0) as i32); let s = 0.55 + 0.4 * h(1); put(out, few[(h(2) * 9.99) as usize], x, KERB, z, h(3) * 6.283, s, s, rgba([0.44, 0.48, 0.46], 0.5)); out.posts.push([x, z, 0.16]); }
     let l = &street["layout"]; let list = |v: &Value| if v.is_null() { Vec::new() } else { loosen(v, key) };
     for q in list(&l["street_lamp"]) { let name = if (q[0] > -380.0 && q[0] < 1400.0) && (q[2] > -250.0 && q[2] < 1250.0) { "fanal_antic" } else { "fanal_eixample" }; put(out, name, q[0], q[1], q[2], q[3], 1.0, 1.0, plain); out.lamps.push([q[0], c.land.height(q[0], q[2]) + if name == "fanal_antic" { 3.6 } else { 6.6 }, q[2]]); out.posts.push([q[0], q[2], 0.12]); }
     for (k, model, r) in [("litter_bin", "paperera", 0.24), ("bollard", "pilona", 0.1), ("bus_stop", "parada_bus", 0.0), ("tube_entrance", "metro_entrada", 0.0), ("road_works", "road_works", 1.5)] { for q in list(&l[k]) { put(out, model, q[0], q[1], q[2], q[3], 1.0, 1.0, plain); if r > 0.0 { out.posts.push([q[0], q[2], r]); } } }

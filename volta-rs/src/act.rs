@@ -27,7 +27,7 @@ impl Stage { pub fn new(rigs: Rigs, parts: HashMap<u16, ((Vec<V>, Vec<u32>), Vec
 impl Game {
     pub fn on_street(&self) -> bool { self.mode == Mode::Foot && self.me.on == Where::Street }
     /// The camera goes round the player on foot, and leaves them as they stand.
-    pub fn orbits(&self) -> bool { self.bike.view == 1 && self.mode == Mode::Foot && matches!(self.me.on, Where::Street | Where::Hall(..)) && self.follow().is_none() }
+    pub fn orbits(&self) -> bool { self.bike.view == 1 && self.mode == Mode::Foot && matches!(self.me.on, Where::Street | Where::Hall(..) | Where::Room | Where::Perch) && self.follow().is_none() }
 
     // ---------- walking
     /// How far this step goes. Behind the shoulder one walks the way the camera looks and the body turns to go there; with one's own eyes one also steps sideways.
@@ -101,7 +101,7 @@ impl Game {
     }
     /// The cars about, for bodies to fall against.
     fn cars_about(&mut self) {
-        let mut l = std::mem::take(&mut self.act.blocks); l.clear(); let [x, z] = self.at; for c in &self.life.cars { let k = &KINDS[c.kind]; if k.id == "cyclist" || (c.x - x).hypot(c.z - z) > 60.0 || c.deep() != self.streets.low.under() { continue; } l.push(Block { x: c.x, z: c.z, yaw: c.yaw, long: k.len / 2.0, wide: k.half, tall: if k.id.contains("van") { 2.1 } else if k.id == "moto_scooter" { 1.0 } else { 1.45 }, y: self.land.floor(c.x, c.z) }); } for (_, _, o) in &self.buses { if (o.x - x).hypot(o.z - z) < 60.0 { l.push(Block { x: o.x, z: o.z, yaw: o.yaw, long: 6.0, wide: 1.27, tall: 3.2, y: self.land.open(o.x, o.z) }); } }
+        let mut l = std::mem::take(&mut self.act.blocks); l.clear(); let [x, z] = self.at; for c in &self.life.cars { let k = &KINDS[c.kind]; if k.id == "cyclist" || (c.x - x).hypot(c.z - z) > 60.0 || c.deep() != self.streets.low.under() { continue; } l.push(Block { x: c.x, z: c.z, yaw: c.yaw, long: k.len / 2.0, wide: k.half, tall: if k.id.contains("van") { 2.1 } else if k.id == "moto_scooter" { 1.0 } else { 1.45 }, y: self.land.floor(c.x, c.z) }); } for (_, _, o) in &self.buses { if (o.x - x).hypot(o.z - z) < 60.0 { l.push(Block { x: o.x, z: o.z, yaw: o.yaw, long: 6.0, wide: 1.27, tall: 3.2, y: self.land.open(o.x, o.z) }); } } for (_, _, _, q) in &self.trains { for (k, o) in q.iter().enumerate() { if (o.x - x).hypot(o.z - z) < 60.0 { l.push(Block { x: o.x, z: o.z, yaw: o.yaw, long: [4.2, 2.6, 2.4, 2.6, 4.2][k], wide: 1.32, tall: 3.3, y: o.y }); } } }
         if self.mode == Mode::Drive { let c = &self.car; let k = &KINDS[c.kind]; l.push(Block { x: c.x, z: c.z, yaw: c.yaw, long: k.len / 2.0, wide: k.half, tall: if k.id.contains("van") { 2.1 } else { 1.45 }, y: self.land.floor(c.x, c.z) }); } self.act.blocks = l;
     }
     /// Everything that hits something in this step.
