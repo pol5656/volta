@@ -46,10 +46,11 @@ fn car(half: f32, doors: &[(f32, f32)], cab: bool, open: f32) -> Car {
 }
 /// Puts the tram among the trains.
 pub fn meshes(lib: &mut Library) -> Series {
-    let kinds: [(&str, f32, &[(f32, f32)], bool); 3] = [("cab", 4.2, &[(-1.45, 0.42), (2.55, 0.65)], true), ("hang", 2.6, &[(0.0, 0.65)], false), ("mid", 2.4, &[], false)]; let mut s = Series { at: vec![4.2, 11.0, 16.0, 21.0, 27.8], kinds: ["cab", "hang", "mid", "hang", "cab"].map(String::from).to_vec(), length: 32.0, w: W, floor: FLOOR, mesh: Default::default(), doors: Default::default(), half: Default::default() };
+    let kinds: [(&str, f32, &[(f32, f32)], bool); 3] = [("cab", 4.2, &[(-1.45, 0.42), (2.55, 0.65)], true), ("hang", 2.6, &[(0.0, 0.65)], false), ("mid", 2.4, &[], false)]; let mut s = Series { at: vec![4.2, 11.0, 16.0, 21.0, 27.8], kinds: ["cab", "hang", "mid", "hang", "cab"].map(String::from).to_vec(), length: 32.0, w: W, floor: FLOOR, mesh: Default::default(), doors: Default::default(), half: Default::default(), seats: Vec::new() };
     for (k, half, doors, cab) in kinds { let mut m = [0; 4]; for (n, open) in [0.0f32, -1.0, 1.0].into_iter().enumerate() { let c = car(half, doors, cab, open); let name = format!("train:tram/{k}/{n}"); lib.add(&name, &c.v, &c.i); m[n] = lib.find(&name).unwrap_or(0); }
         let (v, i) = crate::game::boxes(&[([0.0, 0.3, 0.0], [W, 0.13, half], 9, GREEN), ([0.0, 0.75, 0.0], [W, 0.32, half], 9, WHITE), ([0.0, 1.76, 0.0], [W - 0.02, 0.69, half], 4, DARK), ([0.0, 2.88, 0.0], [W, 0.43, half - if cab { 0.6 } else { 0.0 }], 9, WHITE)]); let name = format!("train:tram/{k}/far"); lib.add(&name, &v, &i); m[3] = lib.find(&name).unwrap_or(0);
         s.mesh.insert(k.into(), m); s.doors.insert(k.into(), doors.iter().map(|d| d.0).collect()); s.half.insert(k.into(), half); }
+    for (i, k) in s.kinds.iter().enumerate() { let (_, half, doors, cab) = *kinds.iter().find(|q| q.0 == k).unwrap(); let g = if cab && i > 0 { -1.0 } else { 1.0 }; let (front, back) = (if cab { -half + 2.0 } else { -half + 0.12 }, half - 0.12); let mut z = front + 0.3; while z < back - 0.6 { if doors.iter().all(|(m, w)| z + 0.55 < m - w - 0.25 || z - 0.05 > m + w + 0.25) { for x in [-1.02f32, -0.58, 0.58, 1.02] { s.seats.push([s.at[i] + g * (z + 0.24), g * x, if g < 0.0 { std::f32::consts::PI } else { 0.0 }]); } } z += 0.92; } }
     s
 }
 pub fn stock(s: &mut Stock, tram: Series) { s.add("tram", tram, &["T1", "T2", "T3", "T4", "T5", "T6"]); }

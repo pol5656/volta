@@ -33,7 +33,7 @@ The real time in Barcelona.	L’hora real de Barcelona.	La hora real de Barcelon
 E: board, or up to the street	E: pujar al tren, o sortir al carrer	E: subir al tren, o salir a la calle
 The graphics card could not keep up. L changes it.	La targeta gràfica no hi arribava. Amb L ho pots canviar.	La tarjeta gráfica no daba abasto. Con L puedes cambiarlo.
 Tunnel	Túnel	Túnel
-Radio: {}	Ràdio: {}	Radio: {}
+Radio off	Ràdio apagada	Radio apagada
 Rain	Plou	Llueve
 Dry again	Ja no plou	Ya no llueve
 Sound: off	So: apagat	Sonido: apagado
@@ -42,7 +42,7 @@ Sound: on	So: encès	Sonido: encendido
 borrow this car	agafar aquest cotxe prestat	tomar prestado este coche
 drive this car	conduir aquest cotxe	conducir este coche
 W A S D drive, Space is the handbrake	W A S D per conduir, Espai és el fre de mà	W A S D para conducir, Espacio es el freno de mano
-Shift for more. E gets out. {}	Majúscules per anar més de pressa. E per baixar. {}	Mayúsculas para ir más rápido. E para bajar. {}
+Shift for more. E gets out. X tunes the radio. {}	Majúscules per anar més de pressa. E per baixar. X sintonitza la ràdio. {}	Mayúsculas para ir más rápido. E para bajar. X sintoniza la radio. {}
 Too fast to get out	Vas massa de pressa per baixar	Vas demasiado rápido para bajar
 No quay to step onto here	Aquí no hi ha cap moll on baixar	Aquí no hay ningún muelle donde bajar
 Bring her alongside first.	Primer arrima-hi la barca.	Primero arrima la barca.

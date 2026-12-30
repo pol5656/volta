@@ -13,9 +13,11 @@ mod lang;
 mod life;
 mod models;
 mod pack;
+mod dress;
 mod rays;
 mod render;
 mod sound;
+mod score;
 mod town;
 mod trail;
 mod tram;
@@ -48,7 +50,8 @@ const HELP: &str = "volta-rs [options]
                     --do 'foot; key E; hold W 3; wait 2; metro Diagonal' first: a list of steps (see quest.rs, Game::perform)
   --bench SECONDS   ride without a window and report the time a frame takes
   --demo SECONDS    ride by itself in the window, then close and report the frames
-  --sim SECONDS     ride without drawing and report where the bike went";
+  --sim SECONDS     ride without drawing and report where the bike went
+  --tape FILE.wav   with --sim, --shot or --bench: keep what would have been heard";
 
 struct Screen { window: Arc<Window>, surface: wgpu::Surface<'static>, config: wgpu::SurfaceConfiguration }
 struct App { game: Game, screen: Option<Screen>, instance: wgpu::Instance, vsync: bool, pace: Option<std::time::Duration>, size: [u32; 2], prev: Instant, drag: bool, /* the mouse belongs to the camera */ grab: bool, again: bool, mouse: [f64; 2], error: Option<String>, demo: Option<f32>, times: Vec<f32> }
@@ -121,16 +124,17 @@ fn run() -> Result<(), String> {
     if has("--rain") || has("--dry") { game.sky = Some(has("--rain")); game.rain = has("--rain") as i32 as f32; game.snap_light(); }
     if let Some(v) = val("--view") { game.bike.view = (v != "0") as u8; }
     if let Some(l) = val("--light") { game.level = Some(["off", "low", "high"].iter().position(|n| *n == l).ok_or(format!("no such light: {l}"))? as u8); } game.rays = !has("--norays"); game.inspect = has("--inspect");
-    let checking = ["--sim", "--bench", "--shot", "--demo"].iter().any(|k| has(k)); let placed = has("--at") || has("--start"); if !checking { if !has("--fresh") { let at = (game.bike.x, game.bike.z, game.bike.yaw); game.restore(); if placed { game.go_to(at.0, at.1, at.2); } } if has("--mute") { game.volume = 0.0; } match sound::Sound::open(&dir, game.volume) { Ok(s) => game.sound = Some(s), Err(e) => eprintln!("no sound: {e}") } }
+    let checking = ["--sim", "--bench", "--shot", "--demo"].iter().any(|k| has(k)); let placed = has("--at") || has("--start"); if !checking { if !has("--fresh") { let at = (game.bike.x, game.bike.z, game.bike.yaw); game.restore(); if placed { game.go_to(at.0, at.1, at.2); } } if has("--mute") { game.volume = 0.0; } match sound::Sound::open(&dir, &format!("{root}/assets"), game.volume) { Ok(s) => game.sound = Some(s), Err(e) => eprintln!("no sound: {e}") } }
     let secs = |k: &str| val(k).map(|s| s.parse::<f32>().map_err(|_| format!("{k} wants a number of seconds"))).transpose();
-    if let Some(s) = secs("--sim")? { return game.simulate(s); }
+    let tape = val("--tape"); if tape.is_some() && checking { game.sound = Some(sound::Sound::record(&dir, &format!("{root}/assets"))?); } let keep = |g: &Game| match (&tape, &g.sound) { (Some(f), Some(s)) => s.write(f), _ => Ok(()) };
+    if let Some(s) = secs("--sim")? { game.simulate(s)?; return keep(&game); }
     let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor { backends: wgpu::Backends::PRIMARY, ..Default::default() });
     let bench = secs("--bench")?;
     if val("--shot").is_some() || bench.is_some() {
         let a = game.open(&instance, None, size)?; println!("{} ({:?}), {}x{}", a.get_info().name, a.get_info().backend, size[0], size[1]); game.wait_for_city(); if has("--map") { game.press(KeyCode::KeyM); }
         if let Some(d) = val("--do") { game.perform(&d)?; } if let Some(s) = bench { game.bench(s)?; }
-        if let Some(f) = val("--shot") { game.shot(&f, secs("--after")?.unwrap_or(0.0), val("--fly").and_then(|s| { let n: Vec<f32> = s.split(',').filter_map(|v| v.parse().ok()).collect(); (n.len() == 5).then(|| [n[0], n[1], n[2], n[3], n[4]]) }))?; }
-        let m = lang::missed(); if !m.is_empty() { println!("not translated: {}", m.join(" | ")); }
+        if let Some(f) = val("--shot") { game.shot(&f, secs("--after")?.unwrap_or(0.0), val("--fly").and_then(|s| { if let Some(k) = s.strip_prefix("face,") { return game.facing(k.parse().unwrap_or(0)); } let n: Vec<f32> = s.split(',').filter_map(|v| v.parse().ok()).collect(); (n.len() == 5).then(|| [n[0], n[1], n[2], n[3], n[4]]) }))?; }
+        keep(&game)?; let m = lang::missed(); if !m.is_empty() { println!("not translated: {}", m.join(" | ")); }
         return Ok(());
     }
     let mut app = App { game, screen: None, instance, vsync: !has("--novsync"), pace: None, size, prev: Instant::now(), drag: false, grab: false, again: false, mouse: [0.0; 2], error: None, demo: secs("--demo")?, times: Vec::new() };

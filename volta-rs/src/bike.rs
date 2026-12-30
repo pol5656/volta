@@ -32,7 +32,7 @@ pub struct Bike {
     pub stuck: f32, pub jolt: f32,
     // feel state (src/feel.js, the parts the camera reads)
     lean_s: [f32; 2], dip: [f32; 2], head: f32, acc: f32, pv: f32,
-    foot: f32, still: f32, cadence: f32, pub hit: f32, gear: u8, ease: f32, lift: f32, tilt: f32,
+    foot: f32, still: f32, pub cadence: f32, pub hit: f32, gear: u8, ease: f32, lift: f32, tilt: f32,
     walk: bool, from_rest: bool, rest: f32, brake_held: f32,
     // chase camera state (feel.js chase)
     back: Option<(f32, f32, f32, f32, f32)>, // x, z, a, d, y

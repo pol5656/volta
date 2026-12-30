@@ -15,6 +15,7 @@ pub fn source(rays: bool) -> String {
 /// Two numbers for every triangle of an ordinary shape: its colour, and its own normal with the material.
 pub fn facts(v: &[V], i: &[u32], out: &mut Vec<u32>) {
     use glam::Vec3; for t in i.chunks_exact(3) { let q = [0, 1, 2].map(|k| &v[t[k] as usize]); let p = q.map(|q| Vec3::from(q.pos)); let mut n = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or_zero(); let own = [0, 8, 16].map(|s| (q[0].nm >> s) as u8 as i8 as f32); if n == Vec3::ZERO { n = Vec3::Y; } if n.dot(Vec3::from(own)) < 0.0 { n = -n; }
+        if q[0].nm >> 24 == 30 { let c = match q[0].col & 255 { 0 | 1 => [0.42, 0.27, 0.19], 2 => [0.06, 0.04, 0.03], 5 => [0.09, 0.10, 0.14], _ => [0.30, 0.29, 0.30] }; out.extend([crate::models::rgba(c, 1.0), nm(n.to_array(), 0)]); continue; }
         out.push((0..4).map(|k| (q.iter().map(|q| q.col >> (k * 8) & 255).sum::<u32>() / 3) << (k * 8)).sum()); out.push(nm(n.to_array(), q[0].nm >> 24)); }
 }
 /// Eight numbers for every triangle of a wall, enough to draw its windows again: see `meet`.

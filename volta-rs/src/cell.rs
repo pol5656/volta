@@ -16,7 +16,7 @@ pub struct Put { pub model: u16, pub inst: Inst }
 pub struct Built {
     pub key: Key, pub ground: (Vec<V>, Vec<u32>), pub walls: (Vec<W>, Vec<u32>), /// what the ground and the houses are made of, for the rays
     pub facts: [Vec<u32>; 2], /// how many of the wall indices are balconies, at the end
-    pub fine: u32, /** the skin over the crowns of the woods */ pub skin: (Vec<V>, Vec<u32>), pub y: [f32; 2], pub puts: Vec<Put>, pub solid: Vec<[f32; 4]>, pub posts: Vec<[f32; 3]>, pub rasters: Vec<(Key, Vec<i8>)>, pub lamps: Vec<[f32; 3]>,
+    pub fine: u32, /** the skin over the crowns of the woods */ pub skin: (Vec<V>, Vec<u32>), pub y: [f32; 2], pub puts: Vec<Put>, pub solid: Vec<[f32; 4]>, pub posts: Vec<[f32; 3]>, /** the houses that stand on the ground: outline, then yards */ pub homes: Vec<Vec<Vec<[f32; 2]>>>, pub rasters: Vec<(Key, Vec<i8>)>, pub lamps: Vec<[f32; 3]>,
     /// roofs a bird can stand on (height, outline), and shop fronts that can carry a name (middle of the board, outward, width)
     pub roofs: Vec<(f32, Vec<[f32; 2]>)>, pub fronts: Vec<([f32; 3], [f32; 2], f32)>,
 }
@@ -134,7 +134,7 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let street: Value = std::fs::read(format!("{}/cells/{name}.street.json", c.dir)).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or(Value::Null);
     let (ox, oz) = (key.0 as f32 * CELL, key.1 as f32 * CELL);
     let mut m = Maker { woods: &c.woods, holes: c.land.low.holes(ox - 40.0, oz - 40.0, ox + CELL + 40.0, oz + CELL + 40.0), land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
-    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, skin: c.woods.skin(key, &c.land), y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), fronts: Vec::new() };
+    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, skin: c.woods.skin(key, &c.land), y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), homes: Vec::new(), fronts: Vec::new() };
     ground(&p, &mut m, &mut out);
     paint(c, &p, &mut m, key, &out.rasters);
     let none = Value::Null; let more = c.extra.get(&name).unwrap_or(&none); crate::extra::lawns(more, &mut m, &mut out);
@@ -252,7 +252,7 @@ fn houses(c: &Ctx, p: &Pack, name: &str, more: &Value, m: &mut Maker, out: &mut 
     let mut fine: Vec<u32> = Vec::new();
     for i in (0..known.min(own)).chain(known..h.len()) {
         let q = &all[i]; if q.rings.is_empty() || q.h < 1.5 { continue; }
-        if q.y0 < 2.0 { for r in &q.rings { for k in 0..r.len() { let (a, b) = (r[k], r[(k + 1) % r.len()]); out.solid.push([a[0], a[1], b[0], b[1]]); } } }
+        if q.y0 < 2.0 { out.homes.push(q.rings.iter().map(|r| r.iter().map(|p| [p[0], p[1]]).collect()).collect()); for r in &q.rings { for k in 0..r.len() { let (a, b) = (r[k], r[(k + 1) % r.len()]); out.solid.push([a[0], a[1], b[0], b[1]]); } } }
         if hidden.is_some_and(|s| s.contains(&(i as u32))) { continue; }
         let r0 = &q.rings[0]; let ar = area(r0); if ar.abs() < 6.0 { continue; }
         let sd = seed[i] as i32; let mt = (mat[i] as usize).min(8);
@@ -335,7 +335,7 @@ fn below(c: &Ctx, key: Key, holes: &[[[f32; 2]; 4]], out: &mut Built) {
     use crate::below::HIGH; let (low, land) = (&c.land.low, &c.land); let (ox, oz) = (key.0 as f32 * CELL, key.1 as f32 * CELL); let gone = |x: f32, z: f32| holes.iter().any(|q| inside(q, x, z)); if !holes.is_empty() { out.puts.retain(|p| !gone(p.inst.pos[0], p.inst.pos[2])); out.posts.retain(|p| !gone(p[0], p[1])); out.lamps.retain(|p| !gone(p[0], p[2])); }
     let l = &mut out.walls; let mut put = |q: [([f32; 2], f32, [f32; 2]); 4], n: [f32; 3], mat: u32, lit: bool, size: [f32; 2], par: u32| { let o = l.0.len() as u32; let col = rgba([0.68, 0.67, 0.64], (mat | if lit { STREET } else { 0 }) as f32 / 255.0 + 0.001); for (p, y, uv) in q { l.0.push(W { pos: [p[0] - ox, y, p[1] - oz], nm: nm(n, 0), uv, size, col, par }); } l.1.extend([o, o + 1, o + 2, o, o + 2, o + 3]); };
     for &(i, k) in low.here(key) { let ri = i; let r = &low.roads[i as usize]; let k = k as usize; let (a, b) = (k, k + 1); let (roof, lit) = (r.roof[k], r.lit[k]); let (l0, r0, l1, r1) = (r.rim(a, 1.0), r.rim(a, -1.0), r.rim(b, 1.0), r.rim(b, -1.0)); let (y0, y1) = (r.y[a], r.y[b]); let (s0, s1) = (r.s[a], r.s[b]); let h = r.w * 0.5; let (dx, dz) = ((r.pts[b][0] - r.pts[a][0]) / (s1 - s0).max(1e-3), (r.pts[b][1] - r.pts[a][1]) / (s1 - s0).max(1e-3));
-        let lanes = ((r.w - 1.6) / 3.3).round().max(1.0) as u32; let lift = 0.004 * (i % 5) as f32; let past = |p: [f32; 2], way: f32, end: bool| if end { [p[0] + dx * way * 0.2, p[1] + dz * way * 0.2] } else { p }; let (first, last) = (k == 0, b + 1 == r.pts.len()); put([(past(l0, -1.0, first), y0 + lift, [s0, h]), (past(l1, 1.0, last), y1 + lift, [s1, h]), (past(r1, 1.0, last), y1 + lift, [s1, -h]), (past(r0, -1.0, first), y0 + lift, [s0, -h])], [0.0, 1.0, 0.0], 12, lit, [r.w, 9.0], lanes | (r.one as u32) << 8);
+        let lanes = ((r.w - 1.6) / 3.3).round().max(1.0) as u32; let lift = 0.004 * (i % 5) as f32; let past = |p: [f32; 2], way: f32, end: bool| if end { [p[0] + dx * way * 0.2, p[1] + dz * way * 0.2] } else { p }; let (first, last) = (k == 0, b + 1 == r.pts.len()); { let lap = 1.0 + 0.24 / r.w; let (l0, r0, l1, r1) = (r.rim(a, lap), r.rim(a, -lap), r.rim(b, lap), r.rim(b, -lap)); let h = h * lap; put([(past(l0, -1.0, first), y0 + lift, [s0, h]), (past(l1, 1.0, last), y1 + lift, [s1, h]), (past(r1, 1.0, last), y1 + lift, [s1, -h]), (past(r0, -1.0, first), y0 + lift, [s0, -h])], [0.0, 1.0, 0.0], 12, lit, [r.w, 9.0], lanes | (r.one as u32) << 8); }
         // a road that opens into another has no wall there
         let free = |p: [f32; 2], y: f32| { let mut f = true; low.each(p[0], p[1], 0.0, |o| if o.road != i && o.inner && o.margin > 0.3 && (o.y - y).abs() < 2.8 && o.deep > 0.25 { f = false; }); f }; let cut = |p: [f32; 2]| { let mut f = false; low.each(p[0], p[1], 0.0, |o| if o.road != i && !o.roof && o.margin > 0.3 { f = true; }); f };
         for (side, p, q) in [(1.0f32, l0, l1), (-1.0, r0, r1)] { let mid = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0]; let n = [-dz * -side, 0.0, dx * -side]; let out2 = [-n[0], -n[2]]; if !free([mid[0] + out2[0] * 0.15, mid[1] + out2[1] * 0.15], (y0 + y1) / 2.0) { continue; } let top = |p: [f32; 2], y: f32, deep: f32| if roof { y + HIGH } else { land.height(p[0], p[1]) + if deep > 0.7 { 0.85 } else { 0.0 } }; let (t0, t1) = (top(p, y0, r.deep[a]), top(q, y1, r.deep[b])); if t0 - y0 < 0.02 && t1 - y1 < 0.02 { continue; }

@@ -11,6 +11,8 @@ struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam
 @group(0) @binding(4) var sLeaf: sampler;
 @group(0) @binding(5) var tWall: texture_2d_array<f32>;
 @group(0) @binding(6) var sWall: sampler;
+@group(0) @binding(7) var tLook: texture_2d<f32>;
+@group(0) @binding(8) var tBody: texture_2d_array<f32>;
 @group(1) @binding(0) var<uniform> pass_: vec4<u32>;
 
 fn h21(p: vec2<f32>) -> f32 { var q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -29,6 +31,7 @@ fn place(v: IV, i: II) -> VO {
   o.r = turn(p, i.yaw) + (i.at - g.cam.xyz); o.p = g.vp * vec4(o.r, 1.); o.n = turn(v.nm.xyz, i.yaw); o.l = p;
   var c = v.col.rgb * v.col.rgb; let t = i.tint.rgb * i.tint.rgb;
   if (mat == 9u) { c *= t; } else if (mat == 10u || mat == 12u) { c *= t * 2.; }
+  if (mat == 30u) { let own = u32(v.col.b * 255. + .5) + 256u * u32(v.col.a * 255. + .5); let row = select(u32(i.tint.r * 255. + .5) + 256u * u32(i.tint.g * 255. + .5), own, own > 0u); c = textureLoad(tLook, vec2<i32>(i32(v.col.r * 255. + .5), i32(max(row, 1u)) - 1), 0).rgb; c *= c; o.col = vec4(c, v.col.g * 255. + select(0., 128., u32(v.col.r * 255. + .5) == 2u)); o.uv = v.uv; o.mat = mat; return o; }
   o.col = vec4(c, v.col.a); o.uv = v.uv; o.mat = mat; return o;
 }
 @vertex fn vs_model(v: IV, i: II) -> VO { return place(v, i); }
@@ -95,13 +98,16 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
       let q = vec2(p.x + p.y, p.x - p.y) * .70710678 / .2; let id = floor(q); let f = fract(q) - .5; let near = fade(w2, .1); let mid = fade(w2, .45); let joint = max(abs(f.x), abs(f.y));
       let petal = length(abs(f) - vec2(.2, 0.)) ; let petal2 = length(abs(f) - vec2(0., .2)); let ring = smoothstep(.03, .0, abs(min(petal, petal2) - .13)) + smoothstep(.05, .02, length(f)); let c = vec3(.30, .285, .255) * (.85 + .3 * vnoise(p * .4)) * (1. + (h21(id) - .5) * .16 * mid);
       s.c = c * (1. - .42 * smoothstep(.465, .49, joint) * mid * .8 - .26 * ring * near); }
-    case 15u: { let big = vnoise(p * .7); let fine = vnoise(p * 6.); s.c = mix(vec3(.075, .105, .028), vec3(.14, .15, .05), big) * (.7 + .6 * fine);
+    case 15u: { let big = vnoise(p * .7); let fine = vnoise(p * 6.); s.c = mix(vec3(.075, .105, .028), vec3(.14, .15, .05), big) * (.82 + .36 * fine);
+      // the blades: a photograph of a lawn laid twice, turned and at two sizes, so that the eye finds no squares; far off its smaller copies are plain
+      let q = vec2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8); let e = mat2x2(.8, .6, -.6, .8); let t = textureSampleGrad(tWall, sWall, p / 1.7, 3, du / 1.7, dv / 1.7); let t2 = textureSampleGrad(tWall, sWall, q / 4.3, 3, e * du / 4.3, e * dv / 4.3);
+      let near = fade(w2, .05); s.c *= mix(vec3(1.), t.rgb * 3., 1.15) * mix(vec3(1.), t2.rgb * 3., .6); s.c = max(s.c, vec3(.004)); s.ao = mix(1., .7 + .5 * t.a, near); s.thin = .12 * near;
       if (base.r + base.g > .02) { // the floor of a wood: needles and leaves, and dry grass where light comes in
         let speck = mix(.5, h21(floor(p * 22.)), fade(w2, .05)); let litter = mix(vec3(.115, .075, .042), vec3(.17, .115, .065), vnoise(p * 1.9)) * (.62 + .75 * speck); let dry = mix(vec3(.17, .155, .062), vec3(.085, .11, .035), smoothstep(.35, .65, vnoise(p * .23))) * (.7 + .3 * fine + .3 * speck);
         let k = smoothstep(.25, .75, vnoise(p * .42 + 9.) * .7 + base.r * .55); s.c = mix(s.c, mix(dry, litter, k * base.r), clamp(base.r + base.g, 0., 1.)); } }
     case 26u: { let q = r + g.cam.xyz; let f = fade(w2, 1.2); s.c = base * mix(1., .4 + .65 * clump(q, 1.3) + .6 * clump(q, 3.9), f); s.n = lumpy(q, n, .75, 1.); s.thin = .25; }
-    case 16u: { s.c = vec3(.36, .29, .19) * (.8 + .25 * vnoise(p * .8) + .3 * (h21(floor(p * 30.)) - .5) * fade(w2, .05)); }
-    case 27u: { s.c *= .80 + .28 * vnoise(p * .55) + .16 * vnoise(p * 3.) + .30 * (h21(floor(p * 24.)) - .5) * fade(w2, .05); }
+    case 16u: { s.c = vec3(.36, .29, .19) * (.8 + .25 * vnoise(p * .8) + .34 * (grains(p) - .5) * fade(w2, .05)); }
+    case 27u: { s.c *= .80 + .28 * vnoise(p * .55) + .16 * vnoise(p * 3.) + .34 * (grains(p) - .5) * fade(w2, .05); }
     case 17u: { s.c = vec3(.50, .41, .27) * (.85 + .2 * vnoise(p * .5) + .12 * vnoise(p * 5.)); }
     case 18u: { s.c *= .8 + .4 * vnoise(p * 4.); }
     case 19u: { s.c *= .62 + .45 * vnoise(p * 3.1) ; }
@@ -116,13 +122,19 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
   if (g.air.y > .01 && n.y > .7 && (mat == 13u || mat == 14u || mat == 21u || mat == 1u)) { let pud = smoothstep(.56, .68, vnoise(p * .31) * .7 + vnoise(p * 1.7) * .3); let k = g.air.y; s.c *= 1. - .5 * k; s.gloss = max(s.gloss, k * mix(.3, .97, pud * step(12.5, f32(mat)))); s.n = normalize(mix(s.n, vec3(0., 1., 0.), pud * k)); }
   return s;
 }
+/// Small stones with round edges, two sizes of them.
+fn grains(p: vec2<f32>) -> f32 { let q = vec2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8); return clamp(.5 + 1.5 * (vnoise(p * 31.) * .6 + vnoise(q * 67.) * .4 - .5), 0., 1.); }
 fn wide(p: vec3<f32>) -> vec2<f32> { let a = dpdx(p); let b = dpdy(p); return vec2(max(length(a.xz), length(b.xz)), length(a) + length(b)); }
-@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && g.air.w > .5) { discard; } if (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy)) { discard; } let w = wide(i.r); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
+@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && g.air.w > .5) { discard; } if (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy)) { discard; } let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
 @fragment fn fs_model(i: VO, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
-  let w = wide(i.r); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
+  let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
   if (i.mat == 10u) {
     let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7, gy * .7); if (t.a < .36) { discard; }
     var s: S; s.c = t.rgb * i.col.rgb * 2.; s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = .25 + .75 * i.col.a; s.thin = 1.; return light(s, i.r, vec3(0.), i.p);
+  }
+  if (i.mat == 30u) { // somebody: their own picture, coloured by what they wear
+    let hair = i.col.a > 100.; let t = textureSampleGrad(tBody, sLeaf, i.uv, i32(i.col.a - select(0., 128., hair) + .5), gx * .6, gy * .6); if (t.a < select(.13, .4, hair)) { discard; } let k = select(clamp((t.a - .25) / .749, 0., 1.), 1., hair); // the rim of a gap in the hair is hair too
+    return light(material(0u, t.rgb * mix(vec3(1.), i.col.rgb, k), 1., i.r, n, w), i.r, n, i.p);
   }
   if (i.mat == 12u) { let q = i.r + g.cam.xyz; let edge = abs(dot(normalize(i.n), normalize(i.r))); if (edge < .5 && clump(q, 2.6) * .7 + clump(q, 7.) * .3 > .22 + edge * 1.3) { discard; } }
   return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p);

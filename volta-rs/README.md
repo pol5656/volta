@@ -34,7 +34,8 @@ Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` o
 | Wheel, V | nearer or further, own eyes |
 | T, `,` and `.`, G | later in the day, an hour back or on, the next day |
 | U | back to the real time in Barcelona |
-| K, O, X | rain, sound, another piece on the car radio (at the wheel) |
+| K, O | rain, sound |
+| X, Y | the next station of the car radio, the radio on and off (at the wheel) |
 | L | traced light: off, low, high |
 | M | map: click marks a place and the way there, right click takes you there, the wheel zooms, 1 to 8 hide and show signs |
 | N, B | next and previous start |
@@ -93,7 +94,7 @@ Trams T1 to T6 run on the operator's own timetable ([TRAM open data](https://ope
 
 `bake/extra.py` compares the city's own files with OpenStreetMap and writes what they leave out to `data/extra.json`: 3865 houses, 110 churches, school yards, gardens, pitches, pools, walls and 14 821 trees. `bake/trail.py` does the same for the Carretera de les Aigües (`data/trail.json`). `bake/extra.overpass` holds the queries. All of it is © OpenStreetMap contributors, ODbL.
 
-After pulling these changes run `node volta-rs/bake/bake.mjs` again: the plants are new.
+After pulling these changes run `node volta-rs/bake/bake.mjs` again: the plants are new. For the new grass and sounds alone, `node volta-rs/bake/bake.mjs walls` and `node volta-rs/bake/bake.mjs sounds` are enough.
 
 ## Ring roads and tunnels
 
@@ -121,6 +122,7 @@ Rays need Vulkan ray queries (`VK_KHR_ray_query`). Where they are missing, and a
 target/release/volta-rs --sim 60 --start 3          # rides without drawing
 target/release/volta-rs --bench 20 --start 1        # time of a frame, without a window
 target/release/volta-rs --demo 10 --novsync         # the same in the window
+target/release/volta-rs --sim 30 --start 3 --tape a.wav   # what would have been heard, as a file
 target/release/volta-rs --shot a.png --start 2 --time golden --after 10
 target/release/volta-rs --shot b.png --time 9:00 --day monday --do 'foot; metro Diagonal; key 1; until board; key E; wait 9; say'
 cargo test --release                                # the calendar, the timetables, and a way through every tunnel
@@ -133,7 +135,7 @@ cargo test --release                                # the calendar, the timetabl
 - `cell.rs` builds a square of 512 m on another thread: ground laid over the hills, houses, what stands in the street, what is solid. It goes to the graphics card once.
 - `game.rs` keeps 5 × 5 of them round the rider and chooses each frame what is near enough to draw, and how finely.
 - `town.rs` is everything beyond: a box a house, the ground, the hills. `render.rs` and `shader.wgsl` draw. `life.rs` moves the traffic.
-- `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` all that is heard.
+- `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` the mixing desk (stereo, echo, voices, tapes), `ears.rs` what is heard and which music suits it, `score.rs` the band that plays by itself and follows the game. The sounds are those of `src/sound/cook.js` and a few more, baked by `bake/sounds.mjs`.
 - `me.rs`, `go.rs` and `quest.rs` are parts of `game.rs`: on foot and aboard; cars, boats and the pigeon; missions, interviews, the film and the saved progress.
 - `rays.rs` and `rays.wgsl` trace the light: a small picture of what is seen, one to three rays a dot, 48 frames gathered together (9 near the rider), four rounds of smoothing. The rays meet simplified shapes: far versions of things, one blob a tree crown, houses without balconies. `--inspect` shows what they see.
 - `body.rs` holds skeletons, falls and loose things, `act.rs` what the player and the street do to each other, `ui.rs` everything written over the picture.

@@ -16,8 +16,8 @@ const PELVIS: usize = 0; const CHEST: usize = 3; const NECK: usize = 4; const HE
 /// Every joint in the world.
 #[derive(Clone, Copy)] pub struct Joints { pub p: [Vec3; B], pub q: [Quat; B] }
 type Clips = HashMap<String, Vec<Pose>>;
-pub struct Rig { parts: [[usize; 4]; 2], rest: [Vec3; B], pub h: f32, clips: Arc<Clips> }
-pub struct Rigs { v: Vec<V>, i: Vec<u32>, w: Vec<[u8; 8]>, pub rigs: Vec<Rig>, parents: [usize; B] }
+pub struct Rig { pub name: String, pub speed: f32, looks: Vec<u8>, parts: [[usize; 4]; 3], rest: [Vec3; B], pub h: f32, clips: Arc<Clips> }
+pub struct Rigs { v: Vec<V>, i: Vec<u32>, w: Vec<[u8; 8]>, pub rigs: Vec<Rig>, parents: [usize; B], pub sheets: usize }
 
 impl Pose {
     pub fn mix(&self, o: &Pose, k: f32) -> Pose { if k <= 0.0 { return *self; } if k >= 1.0 { return *o; } Pose { hip: self.hip.lerp(o.hip, k), q: std::array::from_fn(|i| self.q[i].lerp(o.q[i], k)) } }
@@ -30,21 +30,23 @@ impl Pose {
 #[derive(Clone, Copy, Default)] pub struct Doing { pub v: f32, pub go: f32, pub run: f32, pub phase: f32, pub t: f32, pub gest: Option<(&'static str, f32)>, pub look: f32, pub nod: f32, pub squat: f32, pub air: f32, pub rise: f32, pub lean: f32 }
 
 impl Rigs {
-    pub fn load(assets: &str, names: &[String]) -> Result<Rigs, String> {
+    pub fn load(assets: &str) -> Result<Rigs, String> {
         let path = format!("{assets}/rigs.bin"); let b = std::fs::read(&path).map_err(|e| format!("{path}: {e}. Run: node volta-rs/bake/bake.mjs rigs"))?; let hl = u32::from_le_bytes(b[0..4].try_into().unwrap()) as usize; let head: serde_json::Value = serde_json::from_slice(&b[4..4 + hl]).map_err(|e| e.to_string())?; let n = |k: &str| head[k].as_u64().unwrap_or(0) as usize; let at = 4 + hl;
         let v: Vec<V> = bytemuck::pod_collect_to_vec(&b[at..at + n("vertices") * 24]); let i: Vec<u32> = bytemuck::pod_collect_to_vec(&b[at + n("vertices") * 24..at + n("vertices") * 24 + n("indices") * 4]); let w = std::fs::read(format!("{assets}/rigs-weights.bin")).map_err(|e| format!("rigs-weights.bin: {e}"))?; let w: Vec<[u8; 8]> = w.chunks_exact(8).map(|c| c.try_into().unwrap()).collect(); if w.len() != v.len() { return Err("rigs.bin and rigs-weights.bin do not belong together".into()); }
-        let f = |v: &serde_json::Value| v.as_f64().unwrap_or(0.0) as f32; let p3 = |v: &serde_json::Value| Vec3::new(f(&v[0]), f(&v[1]), f(&v[2])); let mut by: HashMap<String, Rig> = HashMap::new(); let mut last: Arc<Clips> = Arc::default();
+        let f = |v: &serde_json::Value| v.as_f64().unwrap_or(0.0) as f32; let p3 = |v: &serde_json::Value| Vec3::new(f(&v[0]), f(&v[1]), f(&v[2])); let mut rigs = Vec::new(); let mut last: Arc<Clips> = Arc::default();
         for r in head["rigs"].as_array().into_iter().flatten() { if let Some(c) = r["clips"].as_object() { last = Arc::new(c.iter().map(|(k, l)| (k.clone(), l.as_array().into_iter().flatten().map(|q| Pose { hip: p3(q), q: std::array::from_fn(|j| Quat::from_xyzw(f(&q[3 + j * 4]), f(&q[4 + j * 4]), f(&q[5 + j * 4]), f(&q[6 + j * 4])).normalize()) }).collect())).collect()); }
-            by.insert(r["name"].as_str().unwrap_or("").into(), Rig { parts: std::array::from_fn(|k| std::array::from_fn(|j| r["parts"][k][j].as_u64().unwrap_or(0) as usize)), rest: std::array::from_fn(|j| p3(&r["J"][j])), h: f(&r["H"]), clips: last.clone() }); }
-        let rigs = names.iter().map(|n| by.remove(n).ok_or(format!("rigs.bin lacks {n}"))).collect::<Result<_, _>>()?; let parents = std::array::from_fn(|k| head["parents"][k].as_i64().unwrap_or(0).max(0) as usize); Ok(Rigs { v, i, w, rigs, parents })
+            rigs.push(Rig { name: r["name"].as_str().unwrap_or("").into(), speed: f(&r["speed"]), looks: r["looks"].as_array().into_iter().flatten().map(|v| v.as_u64().unwrap_or(0) as u8).collect(), parts: std::array::from_fn(|k| std::array::from_fn(|j| r["parts"][k][j].as_u64().unwrap_or(0) as usize)), rest: std::array::from_fn(|j| p3(&r["J"][j])), h: f(&r["H"]), clips: last.clone() }); }
+        if head["sheets"].is_null() || rigs.iter().any(|r: &Rig| r.looks.len() != crate::dress::LOOKS * 33) { return Err(format!("{path} is from an older game. Run: node volta-rs/bake/bake.mjs rigs")); } let parents = std::array::from_fn(|k| head["parents"][k].as_i64().unwrap_or(0).max(0) as usize); Ok(Rigs { v, i, w, rigs, parents, sheets: n("sheets") })
     }
+    /// Every look of everybody, a row each: eleven colours, four bytes.
+    pub fn looks(&self) -> Vec<u8> { self.rigs.iter().flat_map(|r| r.looks.chunks_exact(3).flat_map(|c| [c[0], c[1], c[2], 255])).collect() }
     fn clip(&self, who: usize, name: &str, t: f32) -> Pose { let c = &self.rigs[who].clips; let l = c.get(name).or_else(|| c.get("idle")).unwrap(); let n = l.len(); let t = t.rem_euclid(1.0) * n as f32; let k = t as usize % n; l[k].mix(&l[(k + 1) % n], t.fract()) }
     pub fn leg(&self, who: usize) -> f32 { let r = &self.rigs[who].rest; r[THIGH_L].y - r[FOOT_L].y }
     /// Metres that one turn of the walk covers.
     pub fn stride(&self, who: usize, v: f32) -> f32 { let v = v.abs(); (if v > 2.1 { 0.62 + 0.62 * v } else { 1.36 * (v.max(0.3) / 1.32).sqrt() }) * self.rigs[who].h / 1.75 }
     pub fn pose(&self, who: usize, d: &Doing) -> Pose {
         let mut p = self.clip(who, "idle", d.t * 0.045); if d.go > 0.01 { let mut w = self.clip(who, "walk", d.phase); if d.run > 0.01 { w = w.mix(&self.clip(who, "run", d.phase), d.run); } p = p.mix(&w, d.go); }
-        if let Some((g, k)) = d.gest { let (name, sp) = match g { "talk" => ("talk", 0.28), "dance" => ("talk", 0.5), g => (g, 0.05) }; let mut q = self.clip(who, name, d.t * sp); if g != "sit" && d.go > 0.05 { let legs = p; for b in [0, THIGH_L, SHIN_L, FOOT_L, 17, THIGH_R, SHIN_R, FOOT_R, 21] { q.q[b] = legs.q[b]; } q.hip = legs.hip; } p = p.mix(&q, k);
+        if let Some((g, k)) = d.gest { let (name, sp) = match g { "talk" => ("talk", 0.28), "dance" => ("talk", 0.5), g => (g, 0.05) }; let seated = g.starts_with("sit"); let mut q = self.clip(who, if seated { "sit" } else { name }, d.t * sp); if seated && g.len() > 3 { let up = self.clip(who, &g[3..], d.t * if g == "sittalk" { 0.28 } else { 0.05 }); for b in 1..B { if !(14..22).contains(&b) { q.q[b] = up.q[b]; } } if g == "sitphone" { q.bend(NECK, -0.25, 0.0, 0.0); } } if !seated && d.go > 0.05 { let legs = p; for b in [0, THIGH_L, SHIN_L, FOOT_L, 17, THIGH_R, SHIN_R, FOOT_R, 21] { q.q[b] = legs.q[b]; } q.hip = legs.hip; } p = p.mix(&q, k);
             match g { "wave" => { p.bend(FORE_R, 0.0, 0.0, (d.t * 9.0).sin() * 0.45 * k); } "dance" => { let b = d.t * TAU * 1.05; p.squat(k * (0.10 + 0.10 * (b * 2.0).sin()), self.leg(who)); p.bend(1, 0.0, b.sin() * 0.35 * k, (b + 0.6).sin() * 0.12 * k); p.bend(ARM_L, 0.9 * k + 0.5 * b.sin() * k, 0.0, -0.5 * k); p.bend(ARM_R, 0.9 * k - 0.5 * b.sin() * k, 0.0, 0.5 * k); p.bend(FORE_L, 0.9 * k, 0.0, 0.0); p.bend(FORE_R, 0.9 * k, 0.0, 0.0); p.bend(HEAD, 0.12 * (b * 2.0).sin() * k, 0.0, 0.0); } "clap" => { for (a, f, s) in [(ARM_L, FORE_L, 1.0f32), (ARM_R, FORE_R, -1.0)] { p.bend(a, 0.75 * k, 0.0, 0.0); p.bend(f, 1.0 * k, -s * (0.55 + 0.25 * (d.t * 16.0).sin()) * k, 0.0); } } "shove" => { let e = (k * PI).sin(); p.bend(1, -0.35 * e, 0.0, 0.0); for a in [ARM_L, ARM_R] { p.bend(a, 1.35 * e, 0.0, 0.0); } } _ => {} } }
         if d.lean.abs() > 0.004 { p.q[0] = Quat::from_rotation_z(d.lean) * p.q[0]; } if d.squat > 0.003 { p.squat(d.squat, self.leg(who)); }
         if d.air > 0.003 { let (a, up) = (d.air, d.rise.clamp(-1.0, 1.0)); let k = 0.6 + 0.4 * up; p.bend(THIGH_L, 0.95 * a * k, 0.0, 0.0); p.bend(SHIN_L, -1.35 * a * k, 0.0, 0.0); p.bend(THIGH_R, 0.25 * a, 0.0, 0.0); p.bend(SHIN_R, -0.8 * a * k, 0.0, 0.0); p.bend(FOOT_L, -0.35 * a, 0.0, 0.0); p.bend(FOOT_R, -0.45 * a, 0.0, 0.0); let s = 0.75 + 0.35 * -up; p.bend(ARM_L, 0.35 * a, 0.0, -s * a); p.bend(ARM_R, 0.35 * a, 0.0, s * a); p.bend(FORE_L, 0.6 * a, 0.0, 0.0); p.bend(FORE_R, 0.6 * a, 0.0, 0.0); p.bend(1, -0.12 * a, 0.0, 0.0); }
@@ -53,10 +55,10 @@ impl Rigs {
     /// Where every joint is: somebody whose feet are at `at`, facing `yaw`.
     pub fn joints(&self, who: usize, p: &Pose, at: Vec3, yaw: f32) -> Joints { let r = Quat::from_rotation_y(-yaw); let rest = &self.rigs[who].rest; let mut j = Joints { p: [Vec3::ZERO; B], q: [Quat::IDENTITY; B] }; j.p[0] = at + r * p.hip; j.q[0] = r * p.q[0].normalize(); for b in 1..B { let a = self.parents[b]; j.q[b] = j.q[a] * p.q[b].normalize(); j.p[b] = j.p[a] + j.q[a] * (rest[b] - rest[a]); } j }
     fn local(&self, j: &Joints, at: Vec3, yaw: f32) -> Pose { let r = Quat::from_rotation_y(yaw); Pose { hip: r * (j.p[0] - at), q: std::array::from_fn(|b| if b == 0 { r * j.q[0] } else { j.q[self.parents[b]].inverse() * j.q[b] }) } }
-    /// Bends the skin over the bones and adds it to a mesh whose corners are measured from `from`. fine: with fingers and folds, for whoever is very close.
-    pub fn skin(&self, who: usize, j: &Joints, from: Vec3, fine: bool, v: &mut Vec<V>, i: &mut Vec<u32>) {
-        let r = &self.rigs[who]; let m: [(Mat3, Vec3); B] = std::array::from_fn(|b| { let q = Mat3::from_quat(j.q[b]); (q, j.p[b] - from - q * r.rest[b]) }); let [vo, n, io, c] = r.parts[!fine as usize]; let o = v.len() as u32;
-        v.extend(self.v[vo..vo + n].iter().zip(&self.w[vo..vo + n]).map(|(q, w)| { let p = Vec3::from(q.pos); let d = Vec3::new((q.nm as u8 as i8) as f32, ((q.nm >> 8) as u8 as i8) as f32, ((q.nm >> 16) as u8 as i8) as f32); let (mut a, mut e, mut s) = (Vec3::ZERO, Vec3::ZERO, 0.0f32); for k in 0..4 { if w[4 + k] == 0 { continue; } let g = w[4 + k] as f32; let (q, t) = &m[w[k] as usize]; a += (*q * p + *t) * g; e += *q * d * g; s += g; } V { pos: (a / s.max(1.0)).to_array(), nm: nm(e.normalize_or_zero().to_array(), q.nm >> 24), ..*q } })); i.extend(self.i[io..io + c].iter().map(|k| k + o));
+    /// Bends the skin over the bones and adds it to a mesh whose corners are measured from `from`. grain: 0 with fingers and folds, for whoever is very close, to 2 for far away. look: how they are dressed; without it the instance says so.
+    pub fn skin(&self, who: usize, look: Option<u16>, j: &Joints, from: Vec3, grain: usize, v: &mut Vec<V>, i: &mut Vec<u32>) {
+        let r = &self.rigs[who]; let m: [(Mat3, Vec3); B] = std::array::from_fn(|b| { let q = Mat3::from_quat(j.q[b]); (q, j.p[b] - from - q * r.rest[b]) }); let [vo, n, io, c] = r.parts[grain]; let dress = look.map_or(0, |l| (crate::dress::tint(who, l) & 0xffff) << 16); let o = v.len() as u32;
+        v.extend(self.v[vo..vo + n].iter().zip(&self.w[vo..vo + n]).map(|(q, w)| { let p = Vec3::from(q.pos); let d = Vec3::new((q.nm as u8 as i8) as f32, ((q.nm >> 8) as u8 as i8) as f32, ((q.nm >> 16) as u8 as i8) as f32); let (mut a, mut e, mut s) = (Vec3::ZERO, Vec3::ZERO, 0.0f32); for k in 0..4 { if w[4 + k] == 0 { continue; } let g = w[4 + k] as f32; let (q, t) = &m[w[k] as usize]; a += (*q * p + *t) * g; e += *q * d * g; s += g; } V { pos: (a / s.max(1.0)).to_array(), nm: nm(e.normalize_or_zero().to_array(), q.nm >> 24), col: q.col | dress, uv: q.uv } })); i.extend(self.i[io..io + c].iter().map(|k| k + o));
     }
 }
 
@@ -117,9 +119,9 @@ impl Fall {
 
 /// Somebody who fell, or is getting up again.
 pub enum State { Falling(Fall), Rising(f32, Pose, bool) }
-pub struct Body { pub who: usize, pub at: Vec3, pub yaw: f32, pub state: State }
+pub struct Body { pub who: usize, pub look: u16, pub at: Vec3, pub yaw: f32, pub state: State }
 impl Body {
-    pub fn fall(rigs: &Rigs, who: usize, j: &Joints, v: Vec3, wait: f32) -> Body { let mut f = Fall::new(rigs, who, j, v); f.wait = wait; Body { who, at: j.p[0], yaw: 0.0, state: State::Falling(f) } }
+    pub fn fall(rigs: &Rigs, who: usize, look: u16, j: &Joints, v: Vec3, wait: f32) -> Body { let mut f = Fall::new(rigs, who, j, v); f.wait = wait; Body { who, look, at: j.p[0], yaw: 0.0, state: State::Falling(f) } }
     pub fn lies(&self) -> bool { matches!(self.state, State::Falling(_)) }
     /// True once they stand on their feet again.
     pub fn step(&mut self, dt: f32, s: &Site, rigs: &Rigs) -> bool {

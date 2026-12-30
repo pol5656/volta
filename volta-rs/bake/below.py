@@ -116,6 +116,49 @@ while todo:
         d = edges[i]; ramp[i] = 1; heapq.heappush(todo, (s + length(d), d['b'] if d['a'] == v else d['a']))
 work = sorted(low | set(under) | set(ramp))
 
+def dots(some):
+    """points every STEP m along open roads: (x, z, edge, direction, metres along it)"""
+    out = []
+    for i in some:
+        s = 0
+        for a, c in zip(edges[i]['pts'], edges[i]['pts'][1:]):
+            l = dist(a, c); m = max(1, round(l / STEP))
+            if l > .05: out += [(a[0] + (c[0] - a[0]) * u / m, a[1] + (c[1] - a[1]) * u / m, i, ((c[0] - a[0]) / l, (c[1] - a[1]) / l), s + l * u / m) for u in range(m + 1)]
+            s += l
+    return out
+def cells(l):
+    g = defaultdict(list)
+    for k, p in enumerate(l): g[int(p[0] // 12), int(p[1] // 12)].append(k)
+    return g
+def close(l, g, p, r): return [k for a in range(int((p[0] - r) // 12), int((p[0] + r) // 12) + 1) for b in range(int((p[1] - r) // 12), int((p[1] + r) // 12) + 1) for k in g.get((a, b), ()) if dist(l[k], p) < r]
+beside = lambda p, q: p[2] != q[2] and abs(p[3][0] * q[3][0] + p[3][1] * q[3][1]) > .8 and dist(p, q) < (edges[p[2]]['w'] + edges[q[2]]['w']) / 2 - .3   # their asphalt touches
+apart_ = {(i, j) for i, s, j, s2, a in cross if edges[i]['layer'] != edges[j]['layer']}; apart_ |= {(j, i) for i, j in apart_}
+# whatever lies against a road that goes down goes with it
+D = dots([i for i, d in enumerate(edges) if d['rank'] < 8 and not d['tunnel']]); G = cells(D); more = set(work)
+for p in D:
+    if p[2] in more: more |= {D[k][2] for k in close(D, G, p, 24) if edges[D[k][2]]['fast'] and beside(p, D[k])}
+print(len(more) - len(work), 'more roads lie against those'); work = sorted(more)
+
+# ---------- the ground under wide roads: the hills come in steps of 8 m, which a ring road does not have
+wide = [i for i, d in enumerate(edges) if not d['tunnel'] and d['fast'] and d['rank'] < 4]; D = dots(wide); G = cells(D); Z = [land(p[0], p[1]) for p in D]
+mates = [[(j, 1 / (1 + (dist(p, D[j]) / 6) ** 2)) for j in close(D, G, p, 18) if abs(p[3][0] * D[j][3][0] + p[3][1] * D[j][3][1]) > .8] for p in D]
+for r in range(6): Z = [sum(Z[j] * w for j, w in l) / sum(w for _, w in l) for l in mates]
+best = {}
+for k, p in enumerate(D):
+    r = edges[p[2]]['w'] / 2 + 9
+    for i in range(int((p[0] - r - 14 - f['x0']) // 8), int((p[0] + r + 14 - f['x0']) // 8) + 2):
+        for j in range(int((p[1] - r - 14 - f['z0']) // 8), int((p[1] + r + 14 - f['z0']) // 8) + 2):
+            if not (0 <= i < nx and 0 <= j < nz): continue
+            d = dist(p, (f['x0'] + i * 8, f['z0'] + j * 8)); h = min(1, max(0, 1 - (d - r) / 14))
+            if h <= 0: continue
+            w = 1 / (4 + d * d) ** 2; b = best.setdefault(j * nx + i, [0, 0, 0]); b[0] += w; b[1] += w * Z[k]; b[2] = max(b[2], h)
+patch = []
+for k, (w, v, h) in sorted(best.items()):
+    if q[k] <= 20 * 64 + 20: continue   # the sea and the shore stay
+    m = round(min(1.5, max(-1.5, v / w - (q[k] / 64 - 20))) * h * 64)
+    if m: q[k] += m; patch.append((k, m))
+print(len(patch), 'spots of the ground moved, most', max(abs(m) for _, m in patch) / 64, 'm, usually', sorted(abs(m) for _, m in patch)[len(patch) // 2] / 64)
+
 # ---------- heights
 P, L, C, link, tag, spot, hold = [], [], [], [], [], {}, set(); lines = {}
 def add(p, t): P.append(p); L.append(land(*p)); C.append(L[-1]); link.append([]); tag.append(t); return len(P) - 1
@@ -160,6 +203,17 @@ for i, l in under.items():
                 row = lines[e]; end = row[-1][1]
                 for x, sx in row:
                     if (sx if edges[e]['a'] == v else end - sx) <= left + STEP / 2: roof[x] = j
+# roads whose asphalt touches lie at one height
+def way(i, k):
+    r = lines[i]; a, c = P[r[max(0, k - 1)][0]], P[r[min(len(r) - 1, k + 1)][0]]; l = max(dist(a, c), 1e-3); return ((c[0] - a[0]) / l, (c[1] - a[1]) / l)
+own = [(*P[x], i, way(i, k), s0, x) for i in lines for k, (x, s0) in enumerate(lines[i])]; G = cells(own); tied = 0; ties = []
+for p in own:
+    for k in close(own, G, p, 24):
+        o = own[k]
+        if o[5] <= p[5] or p[5] in hold or o[5] in hold or not beside(p, o) or (p[2], o[2]) in apart_ or edges[p[2]]['tunnel'] != edges[o[2]]['tunnel'] or edges[p[2]]['layer'] != edges[o[2]]['layer'] and edges[p[2]]['tunnel'] or not (edges[p[2]]['fast'] and edges[o[2]]['fast']) or (p[5] in roof) != (o[5] in roof): continue
+        along = abs((o[0] - p[0]) * p[3][0] + (o[1] - p[1]) * p[3][1])
+        if along < STEP * .8: link[p[5]].append((o[5], .3 + along)); link[o[5]].append((p[5], .3 + along)); ties.append((p[5], o[5], p[2], o[2], .3 + along)); tied += 1
+print(tied, 'places where two roads lie side by side')
 for i in low:
     d = edges[i]
     for x, _ in lines[i]:
@@ -178,7 +232,8 @@ def spread(start, sign, g):
     return y
 steep = lambda x, o: STEEP + abs(L[x] - L[o]) / max(dist(P[x], P[o]), 1) * .45
 pairs = [(i, s, j, s2, a) for i, s, j, s2, a in cross if j in lines and i in lines and edges[i]['layer'] < edges[j]['layer'] and (edges[i]['layer'] < 0)]
-for turn in range(5):
+loose = set()   # roads that cannot keep level with their neighbours
+for turn in range(7):
     Y = spread({x: C[x] for x in range(len(P))}, 1, steep); up = spread({x: L[x] for x in hold}, -1, lambda x, o: .095 + steep(x, o) - STEEP) if hold else {}
     for x in range(len(P)): Y[x] = min(L[x], max(Y[x], up.get(x, -1e9)))
     # under a hill: straight from one mouth to the other
@@ -196,8 +251,15 @@ for turn in range(5):
                 if abs(sx - s) <= r + STEP and x not in hold: C[x] = min(C[x], top - DEEP)
     flat = {x for x in roof if L[x] - Y[x] < SLAB - .6 and tag[x] is not None}   # no room to go under: they stay level, as before
     for x in flat: C[x] = L[x]; roof.pop(x)
-    print('round', turn, 'crossings too tight', bad, 'given up', len(flat))
-    if not bad and not flat: break
+    # a road that a neighbour pulls out of line is let go
+    new = {i for i in work for (x, s0), (y, s1) in zip(lines[i], lines[i][1:]) if abs(Y[x] - Y[y]) > .17 * max(s1 - s0, 2) + .1} | ({e for i, s, j, s2, a in pairs if height(j, s2) < height(i, s) + DEEP - .4 for e in (i, j)} if turn > 0 else set()); new -= loose; loose |= new; gone = 0
+    # and so is one that a neighbour pulls open right under a road in the street
+    if turn > 1: more = {e for q in own if L[q[5]] - Y[q[5]] > .9 and L[q[5]] - Y[q[5]] < SLAB for k in close(own, G, q[:2], edges[q[2]]['w'] / 2) for e in (q[2], own[k][2]) if own[k][2] != q[2] and Y[own[k][5]] - Y[q[5]] > .75} - loose; new |= more; loose |= more
+    for x, y, i, j, l in ties:
+        if i in new or j in new:
+            if (y, l) in link[x]: link[x].remove((y, l)); link[y].remove((x, l)); gone += 1
+    print('round', turn, 'crossings too tight', bad, 'given up', len(flat), 'ties let go', gone)
+    if not bad and not flat and not gone and turn > 2: break
 
 # ---------- out
 out = []; names = sorted({d['name'] for d in edges[NET:]}); new = [list(map(lambda v: round(v, 2), p)) for p in nodes[OLD:]]; tight = 0
@@ -210,6 +272,9 @@ for i in work:
     if d['net'] < 0: o.update(a=d['a'], b=d['b'], name=names.index(d['name']), rank=d['rank'], one=d['one'], w=round(d['w'], 1), speed=d['speed'])
     else: o['w'] = d['w']
     out.append(o)
-os.makedirs(ROOT + '/volta-rs/data', exist_ok=True); json.dump(dict(about='Roads below the street. (c) OpenStreetMap contributors, ODbL. Written by volta-rs/bake/below.py', net=NET, nodes=OLD, names=names, new=new, roads=out), open(ROOT + '/volta-rs/data/below.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+os.makedirs(ROOT + '/volta-rs/data', exist_ok=True); json.dump(dict(about='Roads below the street. (c) OpenStreetMap contributors, ODbL. Written by volta-rs/bake/below.py', net=NET, nodes=OLD, names=names, new=new, land=[v for p in patch for v in p], roads=out), open(ROOT + '/volta-rs/data/below.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 grade = sorted(abs(p - r) / max(dist(o['xy'][k * 2:k * 2 + 2], o['xy'][k * 2 + 2:k * 2 + 4]), 1) for o in out for k, (p, r) in enumerate(zip(o['y'], o['y'][1:])))
 print(len(out), 'roads,', sum(o['e'] < 0 for o in out), 'of them tunnels,', tight, 'too short for a roof; slope: middle %.3f, 99 of 100 under %.3f, most %.3f' % (grade[len(grade) // 2], grade[len(grade) * 99 // 100], grade[-1]), '; deepest', round(max(land(*o['xy'][k * 2:k * 2 + 2]) - y for o in out for k, y in enumerate(o['y'])), 1), 'm')
+
+near_ = [abs(Y[p[5]] - Y[own[k][5]]) for p in own for k in close(own, G, p, 24) if own[k][5] > p[5] and beside(p, own[k]) and (p[2], own[k][2]) not in apart_ and edges[p[2]]['tunnel'] == edges[own[k][2]]['tunnel'] and abs((own[k][0] - p[0]) * p[3][0] + (own[k][1] - p[1]) * p[3][1]) < 2]
+near_.sort(); print('steps between roads side by side: middle %.2f, 90 of 100 under %.2f, 99 under %.2f m' % tuple(near_[len(near_) * k // 100] for k in (50, 90, 99)))
