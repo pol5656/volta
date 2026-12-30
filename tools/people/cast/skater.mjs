@@ -1,3 +1,0 @@
-// A skater in a big T-shirt, long wide shorts and a cap.
-export default { as: 'ped_young', seed: 9, tall: 1.8, body: { male: 1, age: 23, muscle: .55, weight: .36, race: { african: .8, caucasian: .2 } }, skin: { tone: 0x7d543c, red: .15, age: 0, stubble: .3 }, hairC: 0x120d0b, eyes: 0x22140c, hairline: { recede: .1 }, roots: 1, sole: .034,
-  wear: (p, k) => { const s = k.shoes(p, { kind: 'trainer', fat: .012 }), t = k.trousers(p, { short: 1.04, fit: 1.3, wide: .034, bunch: .6 }), h = k.top(p, { slot: 'top', nk: -.022, sleeve: .95, fit: 1.75, hemAt: -.05, layer: .002 }); return [s, t, h, k.cap(p, { thick: .004, side: .003 }), ...k.hat(p, 'cap', { slot: 'acc' })]; } };

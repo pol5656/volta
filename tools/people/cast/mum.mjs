@@ -1,3 +1,0 @@
-// A mother in a T-shirt and a long skirt with a pushchair.
-export default { as: 'ped_woman', seed: 34, tall: 1.66, body: { male: 0, age: 35, muscle: .45, weight: .5, race: { african: 1 } }, skin: { tone: 0x8a5c42, red: .2, age: .1, tired: .6, lash: .0026, lips: 0x7a3c38 }, hairC: 0x140e0c, eyes: 0x22140c, roots: 1, hairline: { recede: 0 }, sole: .034,
-  wear: (p, k) => { const s = k.sandals(p, { kind: 'strap' }), h = k.top(p, { slot: 'top', nk: -.022, sleeve: .5, fit: .95, hemAt: .12, pat: { kind: 'hoops', c: .3, size: .05 } }), sk = k.skirt(p, { long: p.knee - .22, flare: .17 }); return [s, h, sk, ...k.bun(p, { at: .1, size: .046 })]; } };

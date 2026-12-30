@@ -1,3 +1,0 @@
-// The lit cross of a chemist's, edge on to the wall. y = 0 is its foot. Its lamps are a card of their own (slot 'cross').
-export const meta = { id: 'greencross', name: 'Green cross', size: { s: .86 } };
-export function build(k, detail, { s }) { const G = 0x0c5a2c, z = .14 + .47, t = s * .34, y = s / 2, o = { [detail ? 'lit' : 'paint']: [k.box(.115, s, t, detail ? 0x12b04a : G, 0, y, z), k.box(.115, t, (s - t) / 2, detail ? 0x12b04a : G, 0, y, z - (s + t) / 4), k.box(.115, t, (s - t) / 2, detail ? 0x12b04a : G, 0, y, z + (s + t) / 4)] }; if (!detail) o.metal = [k.box(.04, .04, .2, 0x8d9091, 0, y, .1), k.box(.12, .3, .02, 0x8d9091, 0, y, .01)]; return o; }

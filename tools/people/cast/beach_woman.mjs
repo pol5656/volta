@@ -1,3 +1,0 @@
-// A woman in a short loose sun dress and a wide straw hat, on the way to the sea.
-export default { as: 'ped_woman', seed: 52, tall: 1.67, body: { male: 0, age: 25, muscle: .45, weight: .4, race: { caucasian: 1 } }, skin: { tone: 0xd8a583, red: .75, age: 0, freckles: .5, lash: .002, lips: 0xb8605a }, hairC: 0xa9793f, browC: 0x7a5630, eyes: 0x50708a, roots: 1, hairline: { recede: 0 }, sole: .026,
-  wear: (p, k) => { const s = k.sandals(p, { kind: 'slide' }), d = k.top(p, { slot: 'jacket', long: p.crotch - .16, sleeveless: 'vest', nk: -.03, neck: 'v', vee: .12, fit: 1.35, flare: .2 }); return [s, d, k.long(p, { to: .22, wave: .01, part: .02, body: .02 }), ...k.hat(p, 'straw', { slot: 'acc', brim: .12 }), ...k.glasses(p, { dark: true, round: .9, w: .025, h: .022 })]; } };

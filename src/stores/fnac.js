@@ -1,9 +1,0 @@
-// El Triangle: the wide way into Fnac under the building, black band with the ochre square of the shop, glass doors, books and records on tables, a red and black information desk.
-import { flagship } from './_flagship.js';
-export const meta = { id: 'fnac', name: 'Fnac', names: [], at: [[41.386329, 2.169047, 15]], width: [12, 19], floors: 1, source: 'Café Zurich - panoramio.jpg (black band with white letters: fnac, Sephora, Habitat); mark: Commons, Fnac Logo.svg; inside: general knowledge' };
-export const build = (k, detail, o) => flagship(k, detail, o, 'fnac', {
-  wall: 0xcfc9ba, pier: .5, bay: 3.8, frame: 0x2a2b2d, signH: .9, board: 0x141416, boardD: .14, room: { wall: 0xd8d4ca, back: 0x3a3a3c, floor: 0x9a948a, ceil: 0xe8e4da }, lamp: 0xf0e8d8, doorW: 3,
-  show: (s, x, w, h, i, foot, z) => { const { box } = s.k, C = [0xd8322a, 0x2a4a8a, 0xe8b82a, 0xf0ece0, 0x2a2a2c, 0x3a7a5a, 0xc96a9a]; for (let r = 0; r < 4; r++) { s.room(box(w * .9, .03, .3, 0x2a2a2c, x, foot + .35 + r * .5, z - .45)); const n = s.far ? 4 : 7; for (let j = 0; j < n; j++) s.room(box(.2, .3, .03, s.pick(C), x + (j + .5 - n / 2) * w * .88 / n, foot + .53 + r * .5, z - .42, -.12)); } },
-  inside: (s, g) => { s.shelves(0, -2.25, s.W * .94, 2.4, { rows: 7, d: .26, wood: 0x4a4644, size: .12, colors: [0xd8322a, 0x2a4a8a, 0xe8b82a, 0xf0ece0, 0x2a2a2c, 0x3a7a5a, 0xc96a9a, 0x8a5a3a] }); for (const x of g.xs) { s.table(x, -1.55, 1.6, .7, { h: .8, hex: 0x8a6a48 }); if (!s.far) for (let j = 0; j < 8; j++) s.room(s.k.box(.17, .05 + s.rnd() * .1, .24, s.pick([0xd8322a, 0x2a4a8a, 0xe8b82a, 0xf0ece0]), x - .66 + j * .19, .86, -1.5)); s.person(x - .4, -2.0, { arms: 'fwd' }); s.person(x + .6, -1.0, { turn: 3, arms: 'fwd' }); } },
-  sign: (s, g) => { s.logo('fnac', { x: g.xs[g.di], y: g.y, z: .17, h: .86, glow: 1 }); s.text('EL TRIANGLE', { x: -s.W / 2 + 1.5, y: g.y, z: .16, h: .2, hex: '#e8e6e0', weight: 400, gap: .15, fit: 2.4 }); },
-});

@@ -1,9 +1,0 @@
-// A dry day by the Mediterranean, late spring, 41.4 degrees north: the sun comes up over the sea, stands high in the south, and goes down behind Collserola.
-// az is measured clockwise from north, like a compass. si: sun, amb: skylight, exp: exposure, fog: haze per metre, pg: brightness of the photograph, eg: how strongly it lights the town
-// look: con film contrast, sat colour, cool blue in the shade, warm in the light, bloom glow, key how bright the eye wants the street, air how thickly sunshine hangs in the air, mist how much mist lies under the trees of the woods, open how far the camera opens deep shade
-export const TIMES = {
-  morning: { name: 'Morning', az: 103, el: 20, sun: 0xffe3c0, si: 9.8, zen: 0x3f78bb, hor: 0xc6dbe8, glow: 0xffe0b4, amb: .92, exp: 1.55, cloud: .56, night: 0, fog: .00013, pg: 1, eg: .86, look: { con: 1.72, sat: 1.16, cool: 1.1, warm: .95, bloom: .03, key: .45, air: 3.2, mist: 1, open: .9 } },
-  noon: { name: 'Midday', az: 192, el: 54, sun: 0xfff6ea, si: 10.4, zen: 0x2f6cb8, hor: 0xb9d3e8, glow: 0xfff3dd, amb: .92, exp: 1.18, cloud: .57, night: 0, fog: .000085, pg: 1, eg: .76, look: { con: 1.66, sat: 1.17, cool: .95, warm: .5, bloom: .026, key: .34, air: 1.6, mist: .3, open: 1 } },
-  golden: { name: 'Golden hour', az: 292, el: 9, sun: 0xffb974, si: 9.4, zen: 0x466fa6, hor: 0xe8c9a8, glow: 0xffb673, amb: .92, exp: 1.6, cloud: .52, night: .1, fog: .00016, pg: 1, eg: .9, look: { con: 1.74, sat: 1.14, cool: 1.7, warm: 1.1, bloom: .05, key: .4, air: 3, mist: .7, open: .85 } },
-  night: { name: 'Night', az: 140, el: 38, sun: 0x8fa6d8, si: .3, zen: 0x080d1c, hor: 0x2b2b3a, glow: 0x4a4458, amb: .85, exp: 1.72, cloud: .54, night: 1, fog: .00014, pg: .075, eg: .4, look: { con: 1.74, sat: 1.1, cool: 1.1, warm: .1, bloom: .12, key: .18, air: 1, mist: .5, open: 1 } },
-};

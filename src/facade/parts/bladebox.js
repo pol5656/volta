@@ -1,3 +1,0 @@
-// A lit sign edge on to the wall, on two short arms. y = 0 is its foot. The logos are added by f.blade().
-export const meta = { id: 'bladebox', name: 'Lit blade sign', size: { w: .66, h: .66 } };
-export function build(k, detail, { w, h }) { const M = 0x8d9091, z = .16 + w / 2, o = { lit: [k.box(.12, h, w, 0xffffff, 0, h / 2, z)] }; if (!detail) o.metal = [k.box(.128, .018, w + .01, M, 0, .009, z), k.box(.128, .018, w + .01, M, 0, h - .009, z), k.box(.128, h, .018, M, 0, h / 2, z + w / 2), k.box(.03, .03, .16, M, 0, h * .8, .08), k.box(.03, .03, .16, M, 0, h * .2, .08), k.box(.1, h * .8, .015, M, 0, h / 2, .008)]; return o; }

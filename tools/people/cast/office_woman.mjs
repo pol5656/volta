@@ -1,3 +1,0 @@
-// A woman in a sleeveless blouse and a midi skirt, with a tote.
-export default { as: 'ped_woman', seed: 7, tall: 1.68, body: { male: 0, age: 34, muscle: .45, weight: .42, race: { caucasian: 1 } }, skin: { tone: 0xe0b095, red: .5, age: .15, lash: .0026, lips: 0xa84a48 }, hairC: 0x5a3a22, eyes: 0x4a5a3a, roots: 1, hairline: { recede: 0 },
-  wear: (p, k) => { const s = k.sandals(p, { kind: 'strap' }), h = k.top(p, { slot: 'top', sleeve: .22, neck: 'v', vee: .12, fit: .9, hemAt: .1 }), sk = k.skirt(p, { long: p.knee - .12, flare: .14 }); return [s, h, sk, k.bag(p, { slot: 'acc2', side: 1, cross: false, size: [.31, .27, .1], flap: .05 }), k.long(p, { to: .13, part: .02, body: .014 })]; } };

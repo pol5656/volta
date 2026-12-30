@@ -1,3 +1,0 @@
-// A man in a polo shirt and chinos, with a laptop bag.
-export default { as: 'ped_city', seed: 43, tall: 1.74, body: { male: 1, age: 33, muscle: .4, weight: .5, race: { caucasian: .55, asian: .45 } }, skin: { tone: 0x9c6b48, red: .25, age: .05, stubble: .6 }, hairC: 0x14100d, eyes: 0x2a190f, hairline: { recede: .15 }, roots: 1, sole: .032,
-  wear: (p, k) => { const s = k.shoes(p, { kind: 'trainer' }), t = k.trousers(p, { fit: .8, crop: .015 }), h = k.top(p, { slot: 'top', sleeve: .72, fit: 1.05, hemAt: .05 }), c = k.collar(p, h, { stand: .014, fall: .034, gap: .2 }); return [s, t, h, c, k.cap(p, { thick: .024, side: .01, part: .03, quiff: .006 }), ...k.glasses(p, { round: .4 }), k.bag(p, { slot: 'acc', side: -1, cross: true, size: [.36, .27, .1] })]; } };

@@ -1,3 +1,0 @@
-// A father in a T-shirt and shorts, out with the pushchair.
-export default { as: 'ped_man', seed: 33, tall: 1.84, body: { male: 1, age: 37, muscle: .5, weight: .5, race: { caucasian: 1 } }, skin: { tone: 0xd6a284, red: .55, age: .3, tired: .8, stubble: .95 }, hairC: 0x6a4a2e, eyes: 0x4a5a3a, hairline: { recede: .4 }, roots: 1, sole: .032,
-  wear: (p, k) => { const s = k.sandals(p, { kind: 'strap' }), t = k.trousers(p, { short: .88, fit: 1.1, wide: .01, cargo: 0, bunch: .4 }), h = k.top(p, { slot: 'top', nk: -.022, sleeve: .74, fit: 1.15, pat: { kind: 'hoops', c: .8, size: .06 } }); return [s, t, h, k.cap(p, { thick: .022, side: .012, clump: .5, quiff: .006, recede: .4 }), k.beard(p, { thick: .007 })]; } };

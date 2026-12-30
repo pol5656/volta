@@ -1,9 +1,0 @@
-// Foot Locker: black front with the red letters and the striped referee, a wall of trainers lit from behind.
-import { flagship } from './_flagship.js';
-export const meta = { id: 'footlocker', name: 'Foot Locker', names: [/^foot locker$/i], at: [[41.386074, 2.170884, 303]], width: [5.5, 10], floors: 1, source: 'general knowledge of the chain in 2026; the mark from Commons' };
-export const build = (k, detail, o) => flagship(k, detail, o, 'footlocker', {
-  wall: 0x17181a, slot: 'paint', pier: .3, bay: 3, frame: 0x2a2b2d, signH: .8, board: 0x101113, room: { wall: 0x2a2b2e, back: 0x17181a, floor: 0x8a6a48, ceil: 0x222326 }, lamp: 0xf0f0f0,
-  show: (s, x, w, h, i, foot, z) => { shoes(s, x, z - .55, w * .9, 4, foot + .35); }, inside: (s, g) => { shoes(s, 0, -2.2, s.W * .9, 7, .4); if (!s.far) for (let i = 0; i < 4; i++) { const x = (i - 1.5) * s.W / 4.4; s.person(x, -1.45, i % 2 ? {} : { coat: 0xe8e8e8, legs: 0x17181a }); if (!(i % 2)) for (let j = -2; j < 3; j++) s.room(s.k.box(.032, .42, .012, 0x17181a, x + j * .07, 1.18, -1.31)); } },
-  sign: (s, g) => { s.logo('footlocker', { y: g.y, z: .12, h: Math.min(.5, s.W * .062), glow: 1 }); for (let i = 0; i < 9; i++) s.add('paint', s.k.box(.07, .16, .02, i % 2 ? 0x17181a : 0xe8e8e6, s.W * .5 - .2 - i * .07, g.y, .11)); },
-});
-function shoes(s, x, z, w, rows, y0) { const n = s.far ? 4 : Math.round(w / .34), C = [0xe8e8e6, 0xd8322a, 0x2a4a8a, 0x1a1a1c, 0xe8b82a, 0x8ab84a, 0xe87a3a]; for (let r = 0; r < rows; r++) { s.room(s.k.box(w, .02, .2, 0xd8d8d6, x, y0 + r * .33, z)); for (let i = 0; i < n; i++) { const c = s.pick(C), X = x + (i + .5 - n / 2) * w / n, Y = y0 + r * .33; s.room(s.k.box(.24, .03, .09, 0xf0f0ee, X, Y + .035, z), s.k.box(.14, .06, .085, c, X + .04, Y + .08, z), s.k.box(.09, .09, .08, s.pick(C), X - .07, Y + .095, z)); } } }

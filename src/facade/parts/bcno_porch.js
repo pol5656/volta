@@ -1,3 +1,0 @@
-// The flat roof over the entrance of a block or an institute, hung from the wall: y = 0 is its underside. lamp: round lights in it.
-export const meta = { id: 'bcno_porch', name: 'Entrance roof', size: { w: 4, d: 1.8, t: .26, lamp: 1 } };
-export function build(k, detail, { w, d, t, lamp }) { const n = Math.max(2, Math.round(w / 1.4)); return { trim: [k.box(w, t, d, 0xffffff, 0, t / 2, d / 2)], matte: [k.box(w - .1, .04, d - .1, 0x55534e, 0, t + .02, d / 2)], glow: lamp && !detail ? Array.from({ length: n }, (_, i) => k.cyl(.09, .09, .02, 0xffe2b0, 8, ((i + .5) / n - .5) * w, -.01, d * .55)) : [] }; }

@@ -1,8 +1,0 @@
-{
-  "1": {"photo": "Estaci__Paral_lel_2020", "p": [-5.95, 1.6, 2.2], "to": 1, "yaw": 0, "pitch": -0.09, "f": 25, "h": 900, "part": 0},
-  "2": {"photo": "Estaci__Paral_lel_L2_01_2020", "part": 1, "p": [-4.6, 1.6, 2], "to": -1, "yaw": 0.45, "pitch": -0.03, "f": 25, "h": 900},
-  "3": {"photo": "Estaci__Paral_lel_L3_02_2020", "p": [-4.3, 1.6, -18], "to": 1, "yaw": -0.4, "pitch": 0, "f": 25, "h": 900, "part": 0},
-  "4": {"photo": "Estaci__Paral_lel_L3_2020", "p": [-4.6, 1.6, -18], "to": 1, "yaw": -0.45, "pitch": 0, "f": 25, "h": 900, "part": 0},
-  "5": {"photo": "Funiculaire_Parallel_Station", "part": 2, "p": [2.3, 1.6, 20], "to": -1, "yaw": -0.15, "pitch": 0.02, "f": 24, "h": 900},
-  "6": {"part": 2, "p": [2.3, 1.6, 8], "to": 1, "yaw": 0.45, "pitch": 0, "f": 22}
-}

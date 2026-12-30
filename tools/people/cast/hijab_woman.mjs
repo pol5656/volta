@@ -1,3 +1,0 @@
-// A woman in a long summer dress and a headscarf.
-export default { as: 'ped_woman', seed: 18, tall: 1.63, body: { male: 0, age: 31, muscle: .4, weight: .45, race: { caucasian: .6, african: .4 } }, skin: { tone: 0xcf9a78, red: .4, age: .05, lash: .003, lips: 0xa85a52, brow: .005 }, hairC: 0x1a120e, eyes: 0x2e1c10, roots: 0, hairline: { recede: 0 },
-  wear: (p, k) => { const s = k.shoes(p, { kind: 'shoe' }), t = k.trousers(p, { fit: .9, long: 1.0 }), co = k.top(p, { slot: 'jacket', long: p.ankle + .2, sleeve: 1.93, fit: 1.1, flare: .05, stiff: .03 }); return [s, t, co, k.hijab(p, { slot: 'acc' }), k.bag(p, { slot: 'acc2', side: 1, cross: false, size: [.28, .2, .1], drop: .06 })]; } };

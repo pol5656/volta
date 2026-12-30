@@ -1,3 +1,0 @@
-// A student in a T-shirt and denim shorts, long wavy hair, backpack.
-export default { as: 'ped_young', seed: 5, tall: 1.64, body: { male: 0, age: 22, muscle: .4, weight: .42, race: { caucasian: .5, asian: .5 } }, skin: { tone: 0xdcab8c, red: .45, age: 0, lash: .0024, lips: 0xb8655e }, hairC: 0x2a1a12, eyes: 0x3a2417, roots: 1, hairline: { recede: 0 }, sole: .034,
-  wear: (p, k) => { const s = k.shoes(p, { kind: 'trainer' }), t = k.trousers(p, { short: .34, fit: .9, wide: .012, jeans: 1, fab: 'denim', bunch: .3 }), h = k.top(p, { slot: 'top', nk: -.022, sleeve: .5, fit: 1.05, hemAt: .1 }); return [s, t, h, k.backpack(p, { slot: 'acc' }), k.long(p, { to: .24, wave: .008, part: .012, body: .025 })]; } };

@@ -1,2 +1,0 @@
-/** How much of the beaches is drawn. people, things: metres from the eye. high: metres above the ground from which the sand is empty. rows, pieces, triangles: the most bathers, objects of one material and triangles of furniture in a picture. A film that shows a whole beach at once raises them before the first beach is built (tools/port/reel.js). */
-export const SIGHT = { people: 93, things: 190, reach: 1, high: 170, rows: 212, pieces: 1024, triangles: 123000 };

@@ -1,3 +1,0 @@
-// A street cleaner in a high-visibility shirt and a cap.
-export default { as: 'ped_man', seed: 49, tall: 1.72, body: { male: 1, age: 55, muscle: .5, weight: .55, race: { african: .8, caucasian: .2 } }, skin: { tone: 0x6a4632, red: .2, age: .6, stubble: .4 }, hairC: 0x4a4642, eyes: 0x22140c, hairline: { recede: .6 }, roots: .8, sole: .034,
-  wear: (p, k) => { const s = k.shoes(p, { kind: 'boot' }), t = k.trousers(p, { fit: 1.15, cargo: 1 }), h = k.top(p, { slot: 'jacket', sleeve: .78, fit: 1.25, hivis: [.72, .93, .22], hemAt: .02 }), c = k.collar(p, h, { stand: .02, fall: .03, gap: .2, slot: 'jacket' }); return [s, t, h, c, k.cap(p, { thick: .006, side: .005, recede: .6 }), ...k.hat(p, 'cap', { slot: 'acc' }), k.beard(p, { thick: .004 })]; } };

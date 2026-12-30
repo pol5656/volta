@@ -1,8 +1,0 @@
-// Gucci, Passeig de Gràcia 76: grey stone with two openings, each headed by a gold plate with dark letters, and the black iron door of the house between them.
-import { flagship, dummies, bags } from './_flagship.js';
-export const meta = { id: 'gucci', name: 'Gucci', names: [], at: [[41.393757, 2.163424, 227]], width: [8, 14], floors: 1, source: 'Cadastre photograph of this house, Passeig de Gràcia 76, with the shop in it (two openings headed by gold plates with dark letters, the black iron house door between); the inside: general knowledge' };
-export const build = (k, detail, o) => flagship(k, detail, o, 'gucci', {
-  wall: 0xb0a897, pier: 1.0, bay: 3.6, min: 3, plinth: .7, plinthHex: 0x8c8678, course: .5, gate: 1, gateIron: 1, door: 'left', frame: 0x8a6a34, frameSlot: 'gold', t: .06, foot: .3, signH: .55, crown: (s, x, y, w) => { s.add('gold', s.k.box(w, .5, .1, 0xa88a4a, x, y - .25, -.1)); s.text('GUCCI', { x, y: y - .26, z: -.03, h: .22, hex: '#2a2116', font: "Granjon, Garamond, 'Times New Roman', serif", weight: 600, gap: .2 }); }, room: { wall: 0x24483a, back: 0x2f5a48, floor: 0x7a5f44, ceil: 0xd8c8a4 }, lamp: 0xe8c88c,
-  show: (s, x, w, h, i, foot, z) => { (i % 2 ? bags({ colors: [0x6a3a22, 0xb89a6a, 0x1f4a34, 0x8a1f24], back: 0x2f5a48 }) : dummies({ n: 2, colors: [0x8a1f24, 0x1f4a34, 0xb89a6a, 0xd8b0b0, 0x2a2420], back: 0x7a2a34, plinth: 0x9a7a44 }))(s, x, w, h, i, foot, z); [0x1f5a3a, 0xa81f26, 0x1f5a3a].forEach((c, j) => s.room(s.k.box(w, .07, .02, c, x, foot + .035 + j * .07, z - .06))); },
-  inside: (s, g) => { if (!s.far) { s.person(-1.3, -1.6, { coat: 0x17181c }); s.person(1.5, -1.5); } }, sign: () => {},
-});

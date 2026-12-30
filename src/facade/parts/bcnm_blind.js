@@ -1,3 +1,0 @@
-// The ribbed roller blind that hangs before every window of the sixties and later, let down h from the head of the opening (y = 0). It takes the colour of its placement.
-export const meta = { id: 'bcnm_blind', name: 'Roller blind', size: { w: 1.6, h: 1.1 } };
-export function build(k, detail, { w, h }) { const n = detail ? 1 : Math.min(14, Math.max(2, Math.round(h / .11))), s = h / n, o = [k.box(w, h, .012, 0xe2e2e2, 0, -h / 2, .006)]; if (!detail) for (let i = 0; i < n; i++) o.push(k.put(k.paint(new k.THREE.PlaneGeometry(w, s * .86), i % 3 ? 0xffffff : 0xf0f0f0), { at: [0, -(i + .5) * s, .02], rot: [-.09, 0, 0] })); return { tint: o }; }

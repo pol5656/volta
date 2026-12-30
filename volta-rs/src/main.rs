@@ -37,7 +37,7 @@ use std::sync::Arc;
 use std::time::Instant;
 use winit::{application::ApplicationHandler, event::*, event_loop::ActiveEventLoop, keyboard::{KeyCode, PhysicalKey}, window::{CursorGrabMode, Fullscreen, Window, WindowAttributes}};
 
-const HELP: &str = "volta-rs [options]
+const HELP: &str = "volta-enhanced [options]
   --data DIR        the game's data (default: assets/data if baked, or public/data of this repository)
   --size 1600x900   size of the window or picture
   --at X,Z,YAW      where to start (yaw in degrees)   --start N  one of the starts of the game
@@ -61,7 +61,7 @@ struct App { game: Game, screen: Option<Screen>, instance: wgpu::Instance, vsync
 
 impl App {
     fn open(&mut self, el: &ActiveEventLoop) -> Result<(), String> {
-        let window = Arc::new(el.create_window(WindowAttributes::default().with_title("Volta").with_inner_size(winit::dpi::LogicalSize::new(self.size[0], self.size[1]))).map_err(|e| e.to_string())?);
+        let window = Arc::new(el.create_window(WindowAttributes::default().with_title("Volta Enhanced").with_inner_size(winit::dpi::LogicalSize::new(self.size[0], self.size[1]))).map_err(|e| e.to_string())?);
         let surface = self.instance.create_surface(window.clone()).map_err(|e| e.to_string())?;
         let s = window.inner_size(); let size = [s.width.max(1), s.height.max(1)];
         let adapter = self.game.open(&self.instance, Some(&surface), size)?; let gpu = self.game.gpu.as_ref().unwrap();

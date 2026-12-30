@@ -1,9 +1,0 @@
-// The running game with a car in it, for the scripts beside this file: await start(url, { w, h }) gives { p: the page, g, shot(name), secs(n), hold(...keys), free(), state(), close() }.
-import path from 'node:path'; import fs from 'node:fs'; import { open } from '../chrome.mjs';
-export async function start(url, { w = 1280, h = 720, out = 'work/drive', at = [41.3893, 2.1640, 135], touch = false, traffic = 1 } = {}) {
-  fs.mkdirSync(out, { recursive: true }); const g = await open('about:blank', { w, h, touch }), p = g.p, down = new Set(); p.setDefaultTimeout(240000); await p.goto(url); await p.waitForFunction(() => window.LDN); await p.waitForTimeout(2000); await p.keyboard.press('Enter');
-  await p.evaluate(([at, traffic]) => { LDN.ride(); LDN.fly = null; LDN.A.when('noon'); LDN.play.saved.taught = LDN.play.saved.strolled = true; LDN.play.lesson.end?.(true); if (LDN.play.dares) LDN.play.dares.wait = 1e9; if (!traffic) { LDN.traffic.density = 0; LDN.traffic.clear(); } LDN.go(...at); LDN.fly = null; }, [at, traffic]); await p.evaluate(() => LDN.there()); await p.waitForTimeout(2500);
-  const secs = n => p.waitForTimeout(n * 1000), errors = () => [...new Set(g.errors)].filter(e => !/404|room\//.test(e));
-  return { g, p, secs, errors, shot: name => p.screenshot({ path: path.join(out, name + '.png') }), async hold(...keys) { for (const k of [...down]) if (!keys.includes(k)) { await p.keyboard.up(k); down.delete(k); } for (const k of keys) if (!down.has(k)) { await p.keyboard.down(k); down.add(k); } }, async free() { await this.hold(); },
-    state: () => p.evaluate(() => { const d = LDN.drive, c = d.body; return { on: d.on, x: +c.x.toFixed(2), z: +c.z.toFixed(2), kmh: +(c.v * 3.6).toFixed(1), slide: +c.slide.toFixed(2), yaw: +c.yaw.toFixed(3), surface: d.kind, limit: +(d.limit * 3.6).toFixed(0), loose: LDN.traffic.loose.length }; }), async close() { await Promise.race([g.close(), new Promise(r => setTimeout(r, 3000))]); } };
-}

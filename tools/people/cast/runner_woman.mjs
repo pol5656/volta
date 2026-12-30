@@ -1,3 +1,0 @@
-// A runner in a vest top and short tights.
-export default { as: 'ped_young', seed: 26, tall: 1.69, body: { male: 0, age: 30, muscle: .65, weight: .32, race: { caucasian: 1 } }, skin: { tone: 0xdba588, red: .9, age: .05, lash: .002 }, hairC: 0x9a7345, eyes: 0x4c6478, browC: 0x6a4a2c, hairline: { recede: 0 }, roots: 1, sole: .036,
-  wear: (p, k) => { const s = k.shoes(p, { kind: 'trainer' }), t = k.trousers(p, { short: .55, fit: .1, hemW: .003, bunch: .05 }), j = k.top(p, { slot: 'jacket', sleeveless: 'vest', nk: -.03, fit: .45, hemAt: .12, bunch: .3, neck: 'v', vee: .06 }); return [s, t, j, ...k.tail(p, { at: .07, len: .2, fat: .022 }), k.headphones(p, { slot: 'acc', off: .012 })]; } };

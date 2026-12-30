@@ -1,3 +1,0 @@
-// A waiter of a terrace: white shirt, black trousers, long black apron.
-export default { as: 'ped_man', seed: 57, tall: 1.73, body: { male: 1, age: 39, muscle: .45, weight: .55, race: { asian: .5, caucasian: .5 } }, skin: { tone: 0x94633f, red: .25, age: .3, stubble: .3 }, hairC: 0x120d0b, eyes: 0x22140c, hairline: { recede: .3 }, roots: 1, sole: .032,
-  wear: (p, k) => { const s = k.shoes(p, { kind: 'shoe' }), t = k.trousers(p, { crease: 1, fit: .9 }), h = k.top(p, { slot: 'top', shirt: 1, sleeve: 1.3, cuff: .012 }), c = k.collar(p, h, { gap: .16 }); return [s, t, h, c, k.apron(p, { slot: 'acc2' }), k.cap(p, { thick: .018, side: .008, part: .03 })]; } };

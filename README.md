@@ -1,138 +1,126 @@
-# Volta
+# Volta Enhanced
 
-**Volta turns Barcelona’s public data into an open-world game.** Ride a red Bicing bike down La Rambla, catch the metro on its real timetable, or press `Tab` and fly home as a pigeon.
+**Català** · [Castellano](README.es.md) · [English](README.en.md)
 
-**[Play in your browser](https://tourbarcelona.live/)** · [How it works](#how-it-works) · [Run locally](#run-locally)
+**Barcelona sencera, oberta i viva, en un joc natiu fet amb Rust.** Agafa un Bicing, baixa les escales del metro, compra una rosa per Sant Jordi o vola-hi per sobre fet un colom.
 
-<p>
-  <a href="https://tourbarcelona.live/">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/landmarks-still.webp">
-      <img src="docs/readme/landmarks.webp" alt="Play Volta: fly past the Sagrada Família, see Casa Batlló and Torre Glòries, then jump a bike in front of the Arc de Triomf." width="100%">
-    </picture>
-  </a>
-</p>
+![La plaça de Catalunya i l’Eixample des de l’aire, a última hora de la tarda, amb Collserola al fons](docs/fotos/ciutat.webp)
 
-Explore the models: [Sagrada Família](src/models/sagrada_familia.js) · [Casa Batlló](src/models/casa_batllo.js) · [Torre Glòries](src/models/torre_glories.js) · [Arc de Triomf](src/models/arc_de_triomf.js)
+Volta Enhanced és un port a Rust de [Volta](https://github.com/jcllobet/volta/), el joc de navegador de jcllobet, amb moltes millores noves. Dibuixa amb wgpu (Vulkan, Metal o DirectX 12), sense navegador, i traça la llum amb raigs si la targeta gràfica ho permet.
 
-## La Rambla to the Sagrada Família
+## Una ciutat que segueix el calendari
 
-![The view over the handlebars on La Rambla, an L4 train at Urquinaona and the sunlit ceiling inside the Sagrada Família.](docs/readme/ride.webp)
+El joc sap quin dia i quina hora és a Barcelona, i la ciutat canvia amb ells. Pots avançar el temps i triar el dia que vulguis.
 
-On your first ride, press `Esc` and choose **Ride → Start somewhere else → La Rambla**.
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/fotos/sant-jordi.webp" alt="Sant Jordi. Parades de roses per tota la ciutat, amb gent que ven, que tria i que passeja amb una rosa."><br><strong>Sant Jordi.</strong> Parades de roses per tota la ciutat, amb gent que ven, que tria i que passeja amb una rosa.</td>
+<td width="33%" valign="top"><img src="docs/fotos/llibreria.webp" alt="Llibres al carrer. El 23 d’abril les llibreries treuen taula a la porta."><br><strong>Llibres al carrer.</strong> El 23 d’abril les llibreries treuen taula a la porta.</td>
+<td width="33%" valign="top"><img src="docs/fotos/sant-joan.webp" alt="Sant Joan. La foguera a la platja de la Barceloneta."><br><strong>Sant Joan.</strong> La foguera a la platja de la Barceloneta.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/fotos/concert.webp" alt="La Mercè. Concert a la plaça Reial, amb banda i escenari."><br><strong>La Mercè.</strong> Concert a la plaça Reial, amb banda i escenari.</td>
+<td width="33%" valign="top"><img src="docs/fotos/reis.webp" alt="La nit de Reis. Ses Majestats saluden a la plaça de Sant Jaume."><br><strong>La nit de Reis.</strong> Ses Majestats saluden a la plaça de Sant Jaume.</td>
+<td width="33%" valign="top"><img src="docs/fotos/castellers.webp" alt="Castellers. Mira com pugen, o fes tu d’enxaneta."><br><strong>Castellers.</strong> Mira com pugen, o fes tu d’enxaneta.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/fotos/sardana.webp" alt="Sardanes davant de la Catedral: dona les mans i compta."><br><strong>Sardanes</strong> davant de la Catedral: dona les mans i compta.</td>
+<td width="33%" valign="top"><img src="docs/fotos/beatbox.webp" alt="Rap i beatbox al carrer; altres hores, violí."><br><strong>Rap i beatbox</strong> al carrer; altres hores, violí.</td>
+<td width="33%" valign="top"><img src="docs/fotos/skaters.webp" alt="Skaters al MACBA, amb salts i qui se’ls mira."><br><strong>Skaters al MACBA</strong>, amb salts i qui se’ls mira.</td>
+</tr>
+</table>
 
-1. **Ride to Urquinaona.** Press `M` to find the station. Pedal with `W`, steer with `A` and `D`, and ring the bell with `B`.
-2. **Go underground.** Press `Z` to walk. Take the L4 towards Trinitat Nova for one stop. At Passeig de Gràcia, change to the L2 towards Badalona Pompeu Fabra. Get off at Sagrada Família. On a platform, `T` brings the next train sooner.
-3. **See both sides of the stained glass.** Walk up to the Nativity façade and press `E` to [go inside](docs/INSIDE.md). Back outside, press `Tab` and hold `W` to climb past the spires. `Shift` folds your wings for the dive.
+També hi ha correfoc, gegants, la fira de Santa Llúcia, el raïm de Cap d’Any, petanca, swing, casaments i Canaletes quan guanya el Barça.
 
-Prefer a detour? Ride along [Port Vell](docs/PORT.md), walk the [nine sandy beaches](docs/BEACHES.md), deliver a [violin to the Liceu](src/jobs.js), accept a race at a red light, or ring a company’s doorbell for a [fictional job interview](docs/INTERVIEW.md) based on a real job ad.
+## Mou-te com vulguis
 
-<details>
-<summary><strong>Controls and more ways to play</strong></summary>
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, tren, tram i bus amb els horaris de les companyies. Les escales baixen de debò fins al vestíbul."><br><strong>Metro, tren, tram i bus</strong> amb els horaris de les companyies. Les escales baixen de debò fins al vestíbul.</td>
+<td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="El telefèric del port, amb la ciutat als peus."><br><strong>El telefèric del port</strong>, amb la ciutat als peus.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Cotxes, motos i barques per conduir, amb ràdio."><br><strong>Cotxes, motos i barques</strong> per conduir, amb ràdio.</td>
+<td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Colom. Prem Tab i vola."><br><strong>Colom.</strong> Prem <code>Tab</code> i vola.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/xoc.webp" alt="Xocs amb física. Conductor i vehicle cauen, i després la gent s’aixeca."><br><strong>Xocs amb física.</strong> Conductor i vehicle cauen, i després la gent s’aixeca.</td>
+<td width="50%" valign="top"><img src="docs/fotos/pluja.webp" alt="Pluja i nit, amb reflexos a l’asfalt."><br><strong>Pluja i nit</strong>, amb reflexos a l’asfalt.</td>
+</tr>
+</table>
 
-| Action | Keys |
-|---|---|
-| Move, steer, brake | `W` `A` `S` `D` or arrow keys |
-| Hop, wheelie, grind, bar spin | `Space` `K` `L` `J` |
-| Switch between bike and walking, fly as a pigeon, call the car | `Z` `Tab` `N` |
-| Use a door, dock a bike, hail a bus, sit down | `E` |
-| Open the map, then search | `M` then `/` |
-| Change view, change time of day, take a photo | `V` `T` `P` |
-| On foot, steal a car; in it, boost and slow motion | `E` `Shift` `C` |
+## Entra i mira
 
-A gamepad works too. Click anywhere on the city map to set a goal: the small map then shows the next turn and the time left. See **Esc → Controls** or the [full key guide](docs/KEYS.md). Try [four bike hire schemes](docs/HIRE.md), [tricks and errands](docs/PLAY.md), [six street races](docs/RACES.md) or [a ride with other players](docs/TOGETHER.md).
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/sagrada-familia.webp" alt="La Sagrada Família per dins, i molts altres edificis amb els seus horaris."><br><strong>La Sagrada Família per dins</strong>, i molts altres edificis amb els seus horaris.</td>
+<td width="50%" valign="top"><img src="docs/fotos/sala.webp" alt="Una sala de concerts plena un dissabte a la nit."><br><strong>Una sala de concerts</strong> plena un dissabte a la nit.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/parc.webp" alt="Parcs amb xicrandes i gespa, i 14 821 arbres afegits d’OpenStreetMap."><br><strong>Parcs amb xicrandes</strong> i gespa, i 14 821 arbres afegits d’OpenStreetMap.</td>
+<td width="50%" valign="top"><img src="docs/fotos/mapa.webp" alt="El mapa marca el camí, el metro, els encàrrecs i què passa ara."><br><strong>El mapa</strong> marca el camí, el metro, els encàrrecs i què passa ara.</td>
+</tr>
+</table>
 
-</details>
+## Què hi ha de nou respecte a l’original
 
-**Phones and tablets** get a page that says Volta is only available on desktop, with the link to copy: a phone runs out of memory before the city is built ([why](docs/MEMORY.md#phones)).
+- **Programa natiu** en Rust, amb llum traçada, reflexos i ombres dels fanals.
+- **Rondes i túnels:** 37 km de vies sota terra, i carrers sense bonys.
+- **Més ciutat:** 3 865 cases i 110 esglésies que faltaven, la Carretera de les Aigües i les línies de tram T1 a T6.
+- **Gent amb vida pròpia:** cadascú té nom, edat, feina i un pla per al dia. Segueix-los amb `F`, fins i tot dins del metro.
+- **Conductors diferents** a cada bici i moto, i el teu personatge quan hi puges tu.
+- **Física de cossos:** la gent cau, rodola i s’aixeca, i cadires, papereres i senyals surten volant.
+- **Activitats per jugar:** fer un castell, ballar sardanes, petanca, tocar el violí, ronda de tapes i un àlbum de dotze fotos.
+- **Proeses:** salts en paracaigudes, penals al Camp Nou, el cop al banc i repartir menjar amb moto.
+- **So nou:** veus amb entonació, passes segons el terra, ràdio i una música que segueix el que fas.
+- **Tres llengües:** català, castellà i anglès, amb `I`.
 
-## How it works
+## Instal·la’l i juga
 
-Python and JavaScript turn public records into city blocks. [Three.js](https://threejs.org/) draws them as you move. Here’s the block around the Sagrada Família, from the street map to the pigeon’s view:
+Necessites [Node](https://nodejs.org) 22.12 o posterior, [Rust](https://rustup.rs) i uns quants GB de disc. A Linux, també les capçaleres d’ALSA (`alsa-lib-devel` a Fedora, `libasound2-dev` a Debian i Ubuntu).
 
-![The 5 × 5 grid around the player on Barcelona’s street map. The centre cell shows building footprints, trees and the basilica in red. The game renders the same block in 3D.](docs/readme/sagrada.webp)
-
-1. **Start with a street map.** The [map tools](docs/MAP.md) combine OpenStreetMap roads, Spanish Cadastre building footprints and city records for trees, shops and bike docks. They measure everything in metres from [Plaça de Catalunya](src/city.js).
-2. **Build only what’s nearby.** A [build script](tools/cells.mjs) cuts Barcelona into **593 cells**, each 512 metres across. The browser builds a [moving window](docs/WINDOW.md) of 5 × 5 cells around you, shown in gold. Beyond it, [simpler shapes](docs/HORIZON.md) keep the skyline visible. The [renderer](src/cells.js) swaps in detailed buildings as each cell becomes ready.
-3. **Give each street a face.** [Façade rules](docs/FACADES.md) use a building’s age, shape and neighbourhood to place balconies, shutters and shopfronts. Where records are missing, Volta estimates the style. **127 landmarks** have their own models. The [Sagrada Família](src/models/sagrada_familia.js), shown in red, loads its finest details in eleven pieces as you approach.
-
-### Three tricks you can see in the game
-
-- **The simulation is flat.** Traffic and collisions work on level streets. When Three.js draws the scene, [shaders add the hills](docs/LAND.md) from an elevation grid. Try [Barcelona with the hills switched off](https://tourbarcelona.live/?flat).
-- **The sun and the metro share a clock.** Golden hour starts 40 minutes before that day’s sunset in Barcelona. Change the time and [the same clock](src/transit/clock.js) moves trains and buses to their scheduled positions. The [network](docs/TRANSIT.md) has **216 stations**. It uses published timetables, not live vehicle locations.
-- **A rider fits in 18 bytes.** Each browser simulates its own traffic and weather. In multiplayer, [a movement update](src/together/wire.js) packs position, speed, steering and even the angle of the pedals into 18 bytes. Nearby players receive up to ten updates per second.
-
-## Run locally
-
-Use **Node.js 22.12 or newer**. The [city data](public/data/) is in the repo. No map downloads or API keys are needed to get started.
-
-```bash
-git clone https://github.com/jcllobet/volta.git
-cd volta
+```sh
+git clone -b rust-port https://github.com/pol5656/volta volta-enhanced && cd volta-enhanced
 npm ci
-npm run dev
+git clone https://github.com/jcllobet/volta ../volta-original && (cd ../volta-original && git checkout 66a9fe82 && npm ci)
+VOLTA_JS=../volta-original node volta-rs/bake/bake.mjs
+cargo run --release --manifest-path volta-rs/Cargo.toml
 ```
 
-Open [localhost:5199](http://localhost:5199/). The local game runs solo by default. [Multiplayer setup](docs/TOGETHER.md) is optional.
+El tercer pas baixa el joc original: alguns interiors i edificis surten del seu codi i no són en aquest repositori. Només s’hi llegeix. El quart converteix els models i ocupa uns 800 MB; només cal repetir-lo si canvien. A PowerShell, el quart pas és `$env:VOLTA_JS="../volta-original"; node volta-rs/bake/bake.mjs`.
 
-## Contribute
+## Controls
 
-**Know a street we got wrong?** [Open an issue](https://github.com/jcllobet/volta/issues/new) with the nearest intersection, what you expected and a screenshot. Press `P` for the in-game camera.
+| | |
+| --- | --- |
+| W A S D | anar amb bici, caminar, conduir |
+| `E` | el que digui la línia de sota: pujar, entrar, parlar, comprar |
+| `Shift`, `Espai` | córrer, saltar (fre de mà al cotxe) |
+| `Z`, `Tab` | baixar de la bici, volar fet un colom |
+| `V`, ratolí | canviar de vista, mirar al voltant |
+| `T` `,` `.` `G` `U` | moure l’hora, passar de dia, tornar a l’hora real |
+| `K`, `L` | pluja, qualitat de la llum |
+| `M`, `J` | mapa, diari amb activitats i missions |
+| `F`, `P` | seguir algú, càmera de fotos |
+| `I`, `F1` | llengua, ajuda |
 
-- **Change one building.** Start with a [façade style](docs/FACADES.md) or see how the [Arc de Triomf](src/models/arc_de_triomf.js) is built in code.
-- **Change how it feels to ride.** The [trick system](src/play/tricks.js) handles everything from a wheelie to a grind along a kerb.
-- **Extend Barcelona.** Cross the edge of the playable city. Volta gives you instructions for that exact square. [Build the next 1,024 × 1,024 metres](docs/EXPAND.md) in one pull request.
+## Què falta
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Run `npm test` for a quick check or choose the [checks for your change](CONTRIBUTING.md#checks).
+No s’hi pot jugar amb altres persones, i les entrevistes de feina són només en anglès. De l’original encara falten el mirador Talaia, els cotxes esportius, les persecucions de policia i les motos d’aigua.
 
-<details>
-<summary><strong>Build and publish a public copy</strong></summary>
+## Com és per dins
 
-**Never publish the default build.** Set `PUBLIC=1` to keep the named portraits for Remotely, Melso and Didit listed in `tools/open.mjs` and replace all other real interviewers with fictional characters. Set `SITE_URL` to your public URL so link previews point to the right image.
+- [`volta-rs/`](volta-rs/README.md): el joc, i la guia tècnica (en anglès).
+- `volta-rs/bake/`: converteix els models i les dades per al joc.
+- `public/`: dades de la ciutat, textures, música i sons.
+- `src/`: del joc original només en queden els models i el codi que el bake fa servir.
 
-```bash
-SITE_URL=https://example.com PUBLIC=1 npm run build
-node tools/open-check.mjs dist
-```
+Per portar novetats de l’original, actualitza la còpia de `../volta-original` i torna a fer el bake. Aquesta versió s’ha provat amb el commit [`66a9fe82`](https://github.com/jcllobet/volta/commit/66a9fe824dafe3325cd4a6dfb3d0fbe340c4aa12).
 
-Publish `dist/` as a static site only after the check passes. The check covers the built site, not the repository or its history.
+## Crèdits i llicència
 
-After a merge to `main`, upstream maintainers [deploy the site and the `volta` Worker](AGENTS.md#deploy-after-merging) to https://tourbarcelona.live. The domain's routes to the Worker are set in Cloudflare, not in `deploy/wrangler.json`. The Worker serves new files from Workers Static Assets and older files from the `barcelona-by-bike` R2 bucket. The Worker also runs the [visitor counter](docs/COUNTER.md).
+**Volta Enhanced existeix gràcies a [Volta](https://github.com/jcllobet/volta/), de jcllobet i les persones que hi han contribuït.** D’allà vénen la idea, els models, les dades preparades de la ciutat i bona part dels continguts. Pots jugar l’original al navegador: [tourbarcelona.live](https://tourbarcelona.live/). Volta, al seu torn, va néixer com un fork de [Boris Bikes](https://github.com/terminum-labs/boris-bikes).
 
-</details>
+El codi es publica amb la [llicència MIT](LICENSE) de l’original. Les dades de carrers, túnels i arbres inclouen © col·laboradors d’OpenStreetMap (ODbL). Models, textures, música i lletres tenen les seves pròpies llicències: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) i [`docs/licences/`](docs/licences).
 
-<details>
-<summary><strong>Data limits and updates</strong></summary>
-
-Many station depths are estimates. The bundled service calendars end on 17 January 2027 for AMB, 20 July 2027 for TMB and 31 December 2027 for FGC. See [how to refresh the timetables](docs/TIMETABLE.md).
-
-The [hire model](docs/HIRE.md) uses the Cooltra, Lime and Bolt licences through 31 December 2026. If Cooltra’s live feed is unavailable, Volta places its bikes by the same rules as the other shared bikes.
-
-Volta is independent of Bicing, its operator, TMB, FGC, AMB, the Ajuntament de Barcelona and the companies shown in the game. Names and logos belong to their owners. No real fares or charges apply.
-
-</details>
-
-## Credits and licences
-
-Volta started as a a fork of Altan Tutar’s [Boris Bikes: a ride through London](https://github.com/terminum-labs/boris-bikes), inspired by Anmol Tukrel’s *Bike Around NYC*.
-
-The game’s own code is [MIT](LICENSE). Data and third-party assets have separate terms. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See **Credits** in the game, [public/licences.txt](public/licences.txt) and [docs/licences](docs/licences/).
-
-<details>
-<summary><strong>Data, models, motion, sound and type</strong></summary>
-
-| What | Source and licence |
-|---|---|
-| Buildings | Dirección General del Catastro |
-| Terrain, woods and landmark measurements | [ICGC](https://www.icgc.cat), CC BY 4.0 |
-| Shops, trees, house numbers, signs, Bicing stations, terraces, bicycle racks and protected buildings | Ajuntament de Barcelona, [Open Data BCN](https://opendata-ajuntament.barcelona.cat/), CC BY 4.0 |
-| Metro and buses | Font: TMB, dades actualitzades el 23/11/2026; AMB; FGC, CC BY 4.0 |
-| Third-party 3D models in `public/data/m/` | CC BY 4.0 or CC0. See [src/credits/](src/credits/) |
-| People | Rosie and the street and beach crowds: [Google GNM Body 4.0](https://google.github.io/GNM/), [Apache 2.0](public/gnm-licence.txt). Street and beach meshes: MakeHuman, CC0. Rosie, interviews and Santa’s face: [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), MIT |
-| Motion | [ACCAD Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data), The Ohio State University, CC BY 3.0; [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0; [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu), made with funding from NSF EIA-0196217, free to use. See [motion credits](docs/MOTION.md) |
-| Skies and surfaces | Poly Haven and ambientCG, CC0 |
-| Fonts | Local Helvetica Neue, Helvetica or Arial. Cabin, Archivo Narrow and Great Vibes: SIL OFL 1.1 |
-| Moon | NASA, public domain |
-| Voices | ElevenLabs |
-
-</details>
+Els partits i les escenes del joc són inventats. El projecte no té cap vincle amb les empreses, clubs o institucions que hi surten.

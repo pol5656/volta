@@ -1,5 +1,0 @@
-{
-  "1": {"photo": "Sants_Estacio_Line3", "p": [5.4, 1.55, 0], "to": 1, "yaw": 0.05, "pitch": 0.05, "f": 25, "h": 900, "part": 0},
-  "2": {"photo": "S_rie_7000_Sants_Estacio", "p": [4.9, 1.55, -20], "to": 1, "yaw": 0.12, "pitch": 0.03, "f": 25, "h": 900, "part": 0},
-  "3": {"photo": "Sants_Estacio_Line5", "part": 1, "p": [5.2, 1.55, -14], "to": 1, "yaw": 0.05, "pitch": 0.02, "f": 25, "h": 900}
-}

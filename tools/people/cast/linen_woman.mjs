@@ -1,3 +1,0 @@
-// A young woman in a loose linen shirt and wide trousers.
-export default { as: 'ped_young', seed: 16, tall: 1.66, body: { male: 0, age: 28, muscle: .5, weight: .47, race: { caucasian: .5, asian: .3, african: .2 } }, skin: { tone: 0xa87553, red: .3, age: 0, lash: .0028, lips: 0x9a5048, brow: .0046 }, hairC: 0x1c120d, eyes: 0x2c1a10, roots: 1, hairline: { recede: 0 }, sole: .03,
-  wear: (p, k) => { const s = k.sandals(p, { kind: 'slide' }), t = k.trousers(p, { fit: 1.15, wide: .03, crop: .03, bunch: .5 }), h = k.top(p, { slot: 'top', shirt: 1, sleeve: 1.4, fit: 1.3, hemAt: .0, cuff: .014 }), c = k.collar(p, h, { gap: .35 }); return [s, t, h, c, ...k.tail(p, { at: .06, len: .24 }), k.bag(p, { slot: 'acc', side: -1, cross: true, size: [.22, .17, .07] })]; } };

@@ -1,0 +1,126 @@
+# Volta Enhanced
+
+[Català](README.md) · [Castellano](README.es.md) · **English**
+
+**All of Barcelona, open and alive, in a native game written in Rust.** Take a Bicing bike, walk down the metro stairs, buy a rose on Sant Jordi, or fly over it all as a pigeon.
+
+![Plaça de Catalunya and the Eixample from the air, late in the afternoon, with the Collserola hills behind](docs/fotos/ciutat.webp)
+
+Volta Enhanced is a Rust port of [Volta](https://github.com/jcllobet/volta/), the browser game by jcllobet, with many new improvements. It draws with wgpu (Vulkan, Metal or DirectX 12), needs no browser, and traces light with rays where the graphics card can.
+
+## A city that follows the calendar
+
+The game knows the day and the hour in Barcelona, and the city changes with them. You can move the clock and pick any day you like.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/fotos/sant-jordi.webp" alt="Sant Jordi. Rose stalls all over the city, with people selling, choosing and strolling with a rose."><br><strong>Sant Jordi.</strong> Rose stalls all over the city, with people selling, choosing and strolling with a rose.</td>
+<td width="33%" valign="top"><img src="docs/fotos/llibreria.webp" alt="Books in the street. On 23 April the bookshops put a table by the door."><br><strong>Books in the street.</strong> On 23 April the bookshops put a table by the door.</td>
+<td width="33%" valign="top"><img src="docs/fotos/sant-joan.webp" alt="Sant Joan. The bonfire on Barceloneta beach."><br><strong>Sant Joan.</strong> The bonfire on Barceloneta beach.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/fotos/concert.webp" alt="La Mercè. A concert in Plaça Reial, with a band and a stage."><br><strong>La Mercè.</strong> A concert in Plaça Reial, with a band and a stage.</td>
+<td width="33%" valign="top"><img src="docs/fotos/reis.webp" alt="The eve of the Three Kings. They wave to the crowd in Plaça de Sant Jaume."><br><strong>The eve of the Three Kings.</strong> They wave to the crowd in Plaça de Sant Jaume.</td>
+<td width="33%" valign="top"><img src="docs/fotos/castellers.webp" alt="Castellers. Watch them climb, or be the one at the top."><br><strong>Castellers.</strong> Watch them climb, or be the one at the top.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/fotos/sardana.webp" alt="Sardanes in front of the Cathedral: join hands and count."><br><strong>Sardanes</strong> in front of the Cathedral: join hands and count.</td>
+<td width="33%" valign="top"><img src="docs/fotos/beatbox.webp" alt="Rap and beatbox in the street; at other hours, a violin."><br><strong>Rap and beatbox</strong> in the street; at other hours, a violin.</td>
+<td width="33%" valign="top"><img src="docs/fotos/skaters.webp" alt="Skaters at the MACBA, with their jumps and their audience."><br><strong>Skaters at the MACBA</strong>, with their jumps and their audience.</td>
+</tr>
+</table>
+
+There are also fire runs, giants, the Santa Llúcia fair, New Year’s Eve grapes, petanca, swing, weddings, and Canaletes when Barça wins.
+
+## Get around any way you like
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, trains, trams and buses on the companies’ timetables. The stairs really lead down to the hall."><br><strong>Metro, trains, trams and buses</strong> on the companies’ timetables. The stairs really lead down to the hall.</td>
+<td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="The harbour cable car, with the city at your feet."><br><strong>The harbour cable car</strong>, with the city at your feet.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Cars, motorbikes and boats to drive, with a radio."><br><strong>Cars, motorbikes and boats</strong> to drive, with a radio.</td>
+<td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Pigeon. Press Tab and fly."><br><strong>Pigeon.</strong> Press <code>Tab</code> and fly.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/xoc.webp" alt="Crashes with physics. Rider and machine go down, and then people get up again."><br><strong>Crashes with physics.</strong> Rider and machine go down, and then people get up again.</td>
+<td width="50%" valign="top"><img src="docs/fotos/pluja.webp" alt="Rain and night, with reflections on the asphalt."><br><strong>Rain and night</strong>, with reflections on the asphalt.</td>
+</tr>
+</table>
+
+## Go in and look around
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/sagrada-familia.webp" alt="Inside the Sagrada Família, and many other buildings with their opening hours."><br><strong>Inside the Sagrada Família</strong>, and many other buildings with their opening hours.</td>
+<td width="50%" valign="top"><img src="docs/fotos/sala.webp" alt="A concert hall, packed on a Saturday night."><br><strong>A concert hall</strong>, packed on a Saturday night.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/parc.webp" alt="Parks with jacarandas and lawns, and 14,821 trees added from OpenStreetMap."><br><strong>Parks with jacarandas</strong> and lawns, and 14,821 trees added from OpenStreetMap.</td>
+<td width="50%" valign="top"><img src="docs/fotos/mapa.webp" alt="The map shows the way, the metro, errands and what is on now."><br><strong>The map</strong> shows the way, the metro, errands and what is on now.</td>
+</tr>
+</table>
+
+## What is new compared with the original
+
+- **A native program** in Rust, with traced light, reflections and shadows from street lamps.
+- **Ring roads and tunnels:** 37 km of roads below ground, and streets without humps.
+- **More city:** 3,865 houses and 110 churches that were missing, the Carretera de les Aigües, and tram lines T1 to T6.
+- **People with lives:** each has a name, an age, a job and a plan for the day. Follow them with `F`, even into the metro.
+- **Different riders** on every bike and motorbike, and your own character when you ride.
+- **Body physics:** people fall, roll and get up, and chairs, bins and signs go flying.
+- **Activities to play:** climb a castell, dance sardanes, petanca, busk with a violin, a round of tapas, and an album of twelve photos.
+- **Feats:** parachute jumps, penalties at the Camp Nou, the bank job, and delivering food by motorbike.
+- **New sound:** voices with intonation, footsteps that depend on the ground, radio, and music that follows what you do.
+- **Three languages:** Catalan, Spanish and English, with `I`.
+
+## Install and play
+
+You need [Node](https://nodejs.org) 22.12 or later, [Rust](https://rustup.rs) and a few GB of disk space. On Linux you also need the ALSA headers (`alsa-lib-devel` on Fedora, `libasound2-dev` on Debian and Ubuntu).
+
+```sh
+git clone -b rust-port https://github.com/pol5656/volta volta-enhanced && cd volta-enhanced
+npm ci
+git clone https://github.com/jcllobet/volta ../volta-original && (cd ../volta-original && git checkout 66a9fe82 && npm ci)
+VOLTA_JS=../volta-original node volta-rs/bake/bake.mjs
+cargo run --release --manifest-path volta-rs/Cargo.toml
+```
+
+The third step downloads the original game: some interiors and buildings come from its code and are not in this repository. It is only read. The fourth converts the models and takes about 800 MB; repeat it only when they change. In PowerShell, the fourth step is `$env:VOLTA_JS="../volta-original"; node volta-rs/bake/bake.mjs`.
+
+## Controls
+
+| | |
+| --- | --- |
+| W A S D | ride, walk, drive |
+| `E` | whatever the line at the bottom says: board, go in, talk, buy |
+| `Shift`, `Space` | sprint, jump (handbrake in a car) |
+| `Z`, `Tab` | off the bike, fly as a pigeon |
+| `V`, mouse | change view, look around |
+| `T` `,` `.` `G` `U` | move the clock, next day, back to real time |
+| `K`, `L` | rain, light quality |
+| `M`, `J` | map, journal with activities and missions |
+| `F`, `P` | follow somebody, photo camera |
+| `I`, `F1` | language, help |
+
+## What is missing
+
+There is no multiplayer, and the job interviews are only in English. From the original, the Talaia viewpoint, the sports cars, the police chases and the jet skis are still to come.
+
+## How it is laid out
+
+- [`volta-rs/`](volta-rs/README.md): the game, and its technical guide.
+- `volta-rs/bake/`: converts the models and data for the game.
+- `public/`: city data, textures, music and sounds.
+- `src/`: all that is left of the original game are the models and the code that the bake uses.
+
+To bring in new things from the original, update the copy in `../volta-original` and bake again. This version was tested with commit [`66a9fe82`](https://github.com/jcllobet/volta/commit/66a9fe824dafe3325cd4a6dfb3d0fbe340c4aa12).
+
+## Credits and licence
+
+**Volta Enhanced exists thanks to [Volta](https://github.com/jcllobet/volta/), by jcllobet and its contributors.** The idea, the models, the prepared city data and much of the content come from there. You can play the original in your browser: [tourbarcelona.live](https://tourbarcelona.live/). Volta itself began as a fork of [Boris Bikes](https://github.com/terminum-labs/boris-bikes).
+
+The code is published under the original’s [MIT licence](LICENSE). The data for streets, tunnels and trees include © OpenStreetMap contributors (ODbL). Models, textures, music and fonts have their own licences: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) and [`docs/licences/`](docs/licences).
+
+The matches and scenes in the game are invented. The project has no connection with the companies, clubs or institutions that appear in it.

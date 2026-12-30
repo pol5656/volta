@@ -1,3 +1,0 @@
-// A man on his way to the office: shirt with the sleeves turned up, chinos, briefcase.
-export default { as: 'ped_city', seed: 11, tall: 1.83, body: { male: 1, age: 40, muscle: .5, weight: .45, race: { caucasian: 1 }, face: { 'nose/nose-scale-vert-incr': .3 } }, skin: { tone: 0xcb987c, red: .5, stubble: .28, age: .4 }, hairC: 0x3a2819, eyes: 0x4c6478, hairline: { recede: .5 }, roots: 1,
-  wear: (p, k) => { const s = k.shoes(p, { kind: 'shoe' }), t = k.trousers(p, { crease: 1, fit: .85 }), h = k.top(p, { slot: 'top', shirt: 1, sleeve: 1.32, cuff: .012, pocket: 1 }), c = k.collar(p, h, { gap: .22 }); return [s, t, h, c, k.cap(p, { thick: .02, side: .009, quiff: .008, part: -.03, recede: .5 })]; } };

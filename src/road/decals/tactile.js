@@ -1,8 +1,0 @@
-// Tiles for people who find their way with a stick: buttons where the kerb drops, ribs leading to them across the pavement. Grey cement, 20 cm, like the panot round them.
-import { grain } from './_draw.js';
-const N = 4, tile = (id, hex, dots) => ({ id, size: [.8, 2.4], tile: [.8, .8], far: 90, order: 1, rough: .85, depth: .005,
-  draw(c, w, h, r) { const s = w / N; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { c.fillStyle = hex; c.fillRect(x * s, y * s, s, s); c.fillStyle = r() < .5 ? `rgba(0,0,0,${.12 * r()})` : `rgba(255,250,240,${.12 * r()})`; c.fillRect(x * s, y * s, s, s); } grain(c, w, h, r, 2200, .15, 2); marks(c, w, h, dots, 'rgba(0,0,0,.20)', 1.22); marks(c, w, h, dots, 'rgba(255,250,240,.17)', 1); joints(c, w, h, 'rgba(38,34,29,.85)'); },
-  relief(c, w, h) { c.fillStyle = '#5c5c5c'; c.fillRect(0, 0, w, h); for (const [k, v] of [[1.15, '#8c8c8c'], [1, '#c4c4c4'], [.8, '#f2f2f2']]) marks(c, w, h, dots, v, k); joints(c, w, h, '#101010'); } });
-function marks(c, w, h, dots, col, k) { const s = w / N; c.fillStyle = col; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (let i = 0; i < 4; i++) if (dots) for (let j = 0; j < 4; j++) { c.beginPath(); c.arc((x + (i + .5) / 4) * s, (y + (j + .5) / 4) * s, s * .075 * k, 0, 6.3); c.fill(); } else c.fillRect((x + (i + .5) / 4) * s - s * .06 * k, (y + .05) * s, s * .12 * k, s * .9); }
-function joints(c, w, h, col) { c.strokeStyle = col; c.lineWidth = 2.5; for (let i = 0; i <= N; i++) { const k = i / N; c.beginPath(); c.moveTo(k * w, 0); c.lineTo(k * w, h); c.moveTo(0, k * h); c.lineTo(w, k * h); c.stroke(); } }
-export const kinds = [tile('tile_buttons', '#8f8d88', true), tile('tile_ribs', '#8b8983', false)];

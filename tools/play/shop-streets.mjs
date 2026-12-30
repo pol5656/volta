@@ -1,8 +1,0 @@
-// Pictures of streets with shops, both sides, from the saddle: node tools/play/robot.mjs tools/play/shop-streets.mjs ["Street name" ...]
-export default async ({ ev, say, shot, wait, args }) => {
-  await ev(() => { LDN.ui.saved.play.taught = true; LDN.play.lesson.end(true); LDN.traffic.density = 0; LDN.traffic.clear(); document.getElementById('ui').style.display = 'none'; });
-  const at = [['apple', 41.38790, 2.16990, 278], ['corteingles', 41.38728, 2.17072, 47]]; if (!args.length) for (const [n, a, b, y] of at) { await ev(([a, b, y]) => { LDN.go(a, b, y); LDN.fly = null; }, [a, b, y]); await wait(6500); await shot(n); }
-  for (const name of args.length ? args : ["Avinguda del Portal de l'Àngel", 'Rambla de Catalunya', "Carrer d'Enric Granados", 'Ronda de Sant Antoni', 'Carrer del Carme']) {
-    const P = await ev(name => { const S = LDN.streets, plain = s => s.normalize('NFD').replace(/[̀-ͯ’']/g, '').toLowerCase(), i = S.names.findIndex(n => plain(n) === plain(name)) + 1, L = []; if (!i) return S.names.filter(n => plain(n).includes(plain(name).split(' ').at(-1))).slice(0, 5); for (let e = 0; e < S.len.length; e++) if (S.name[e] === i && S.len[e] > 30) L.push([e, S.len[e]]); L.sort((a, b) => b[1] - a[1]); return L.slice(0, 2).map(([e, l]) => { const o = S.at(e, l * .3); return [o.x, o.z, Math.atan2(o.dx, -o.dz)]; }); }, name); if (!Array.isArray(P[0])) { say(name, 'not found; like it:', P); continue; }
-    for (const [i, q] of P.entries()) { await ev(([x, z, y]) => { LDN.A.to(x, z, y); LDN.fly = null; }, [q[0], q[1], q[2] + (i ? -.55 : .55)]); await wait(6500); await shot(name.replace(/[^\p{L}]+/gu, '-') + i); } }
-};

@@ -1,3 +1,0 @@
-// Horizontal sun blades before a strip of windows. y = 0 is the lowest blade, w along the wall, n blades with .3 m between them.
-export const meta = { id: 'bcno_brise', name: 'Sun blades', size: { w: 6, d: .4, n: 4 } };
-export function build(k, detail, { w, d, n }) { const m = detail ? Math.max(1, Math.round(n / 2)) : n, trim = [], metal = []; for (let i = 0; i < m; i++) trim.push(k.box(w, detail ? .06 : .035, d, 0xffffff, 0, i * (n - 1) * .3 / Math.max(1, m - 1), d / 2 + .06, .35)); const q = Math.max(2, Math.round(w / 3) + 1); if (!detail) for (let i = 0; i < q; i++) metal.push(k.box(.04, (n - 1) * .3 + .2, .06, 0x7b8183, (i / (q - 1) - .5) * (w - .1), (n - 1) * .15, .06)); return { trim, metal }; }

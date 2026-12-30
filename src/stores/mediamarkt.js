@@ -1,9 +1,0 @@
-// MediaMarkt by Plaça de Catalunya: red strips and white letters set into the basket arches of an old stone house, walls of television sets behind.
-import { flagship } from './_flagship.js';
-export const meta = { id: 'mediamarkt', name: 'MediaMarkt', names: [], at: [[41.387273, 2.171874, 303]], width: [12, 20], floors: 1, source: 'Cadastre photograph of this house, Fontanella 6 (basket arches in jointed stone, granite foot; then another shop); the shop itself: general knowledge' };
-export const build = (k, detail, o) => flagship(k, detail, o, 'mediamarkt', {
-  wall: 0xb8ab94, pier: 1.2, bay: 3.9, rise: 'segment', plinth: .8, plinthHex: 0x8c877c, course: .5, foot: .5, jamb: 0xa89b84, frame: 0x2a2a2c, signH: .7, crown: (s, x, y, w) => s.add('paint', s.k.box(w, .5, .06, 0xc9171d, x, y - .62, -.14)), room: { wall: 0xe8e8e6, back: 0x2a2a2c, floor: 0xa8a49c, ceil: 0xf4f4f2 }, lamp: 0xf2f2f0,
-  show: (s, x, w, h, i, foot, z) => { const { box } = s.k; for (let r = 0; r < 2; r++) for (let j = 0; j < 2; j++) { const X = x + (j - .5) * w * .48, Y = foot + .75 + r * .95; s.room(box(w * .45, .8, .05, 0x141416, X, Y, z - .5)); s.add('signal', box(w * .43, .74, .012, [0x16304a, 0x4a2818, 0x18402f, 0x341e40, 0x4c3c16][(i * 4 + r * 2 + j) % 5], X, Y, z - .47)); } s.room(box(w * .9, .3, .5, 0xd3171e, x, foot + .15, z - .5)); },
-  inside: (s, g) => { s.shelves(0, -2.25, s.W * .92, 2.3, { rows: 5, d: .3, wood: 0xd8d8d6, size: .3, colors: [0x2a2a2c, 0xe8e8e6, 0x2a4a8a, 0xc9282d, 0x8a8a8a] }); if (!s.far) for (let i = 0; i < 5; i++) s.person((i - 2) * s.W / 5.5, -1.5, i % 3 ? {} : { coat: 0xd3171e }); },
-  sign: (s, g) => { s.logo('mediamarkt', { y: g.y, z: .05, h: Math.min(.5, s.W * .045), glow: 1 }); for (const x of g.xs) s.logo('mediamarkt', { x, y: g.y1 - .62, z: -.1, h: .2, hex: '#ffffff', glow: 1 }); },
-});

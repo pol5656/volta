@@ -1,3 +1,0 @@
-// A man on the way to the beach: vest, swimming shorts, a rolled towel in his hand.
-export default { as: 'ped_man', seed: 38, tall: 1.76, body: { male: 1, age: 31, muscle: .7, weight: .48, race: { caucasian: .8, asian: .2 } }, skin: { tone: 0xb4805a, red: .35, age: .1, stubble: .5 }, hairC: 0x201611, eyes: 0x2a190f, hairline: { recede: .4 }, roots: .9, sole: .026,
-  wear: (p, k) => { const s = k.sandals(p, { kind: 'slide' }), t = k.trousers(p, { short: .62, fit: 1.1, wide: .016, bunch: .3, pat: { kind: 'stripe', c: .55, size: .09 } }), h = k.top(p, { slot: 'top', sleeveless: 'vest', nk: -.03, neck: 'v', vee: .05, fit: .95, hemAt: .05 }); return [s, t, h, k.cap(p, { thick: .018, side: .008, clump: .5, recede: .4 }), ...k.glasses(p, { dark: true, round: .3 })]; } };

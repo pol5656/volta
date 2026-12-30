@@ -1,21 +1,10 @@
-# Volta in Rust
+# Volta Enhanced: technical guide
 
-The city and the ride of Volta as a native program, drawn with wgpu (Vulkan, Metal or DirectX 12). It reads the same `public/data` as the browser game. The shapes of vehicles, street furniture, trees, people and landmarks come from the browser game's own model code, which is run once in Node.
+The game as a native program, drawn with wgpu (Vulkan, Metal or DirectX 12). It reads the city from `public/data`. The shapes of vehicles, street furniture, trees, people and landmarks come from the model code of the original browser game, [Volta](https://github.com/jcllobet/volta/), which is run once in Node: the bake. What the bake needs of it is kept in `src/`; "the browser game" below means the original.
 
 ## Run
 
-```sh
-npm ci                          # in the repository's root, once
-node volta-rs/bake/bake.mjs     # writes volta-rs/assets (about 700 MB); again when a model or public/data changes
-cd volta-rs && cargo run --release
-```
-
-The houses, the bank and the club described below come from a newer version of the browser game than the one in this branch. To bake from another copy of it, name its folder; it is only read:
-
-```sh
-git worktree add ../volta-upstream upstream/main && (cd ../volta-upstream && npm ci)
-VOLTA_JS=../volta-upstream node volta-rs/bake/bake.mjs
-```
+The [README](../README.en.md#install-and-play) has the steps. The houses, the bank and the club described below come from a newer version of the browser game than the models in `src/`, so bake from a copy of it, named in `VOLTA_JS`. It is only read. Without `VOLTA_JS` the bake uses `src/` and leaves those rooms out.
 
 `cargo run --release -- --help` lists the options: where and at what hour to start, `--novsync`, and the checks below.
 
@@ -55,7 +44,7 @@ Progress is kept in `~/.local/share/volta/save.json` (or under `$XDG_DATA_HOME`)
 
 The top right corner shows the day of the week, the date and the hour in Barcelona. Both decide what goes on: shops and offices open and close, metro, trains and buses keep the timetable of that day, and there are gatherings at their own days and hours (sardanes, a party in the squares, guided tours, musicians, runners). The journal lists what is on now.
 
-No metro, train or bus is there for show: each is a run of the companies' own timetables (TMB, FGC and AMB; [docs/TIMETABLE.md](../docs/TIMETABLE.md)) on that day, placed by the clock. The sign over a bus near by gives its line, where it goes and when it is due at the next stop; aboard, the list shows the stops to come. The clock starts at the real time in Barcelona and U returns to it. Days outside the timetables take the same weekday of their last whole week. Delays of the real day are not known.
+No metro, train or bus is there for show: each is a run of the companies' own timetables (TMB, FGC and AMB; [TIMETABLE.md](https://github.com/jcllobet/volta/blob/66a9fe824dafe3325cd4a6dfb3d0fbe340c4aa12/docs/TIMETABLE.md)) on that day, placed by the clock. The sign over a bus near by gives its line, where it goes and when it is due at the next stop; aboard, the list shows the stops to come. The clock starts at the real time in Barcelona and U returns to it. Days outside the timetables take the same weekday of their last whole week. Delays of the real day are not known.
 
 Everybody has a name, an age, a job and a plan for the day, made from the day of the week and the weather. They go from one place to the next on foot, by metro (with a change if need be) or by bus, down the real stairs and aboard the vehicle that the timetable sends. Follow somebody with F and they stay until you let go, through doors and tunnels too. Of those nobody follows, the ones far away are forgotten, and new people are made where you are.
 
@@ -136,12 +125,12 @@ Rays need Vulkan ray queries (`VK_KHR_ray_query`). Where they are missing, and a
 ## Checks
 
 ```sh
-target/release/volta-rs --sim 60 --start 3          # rides without drawing
-target/release/volta-rs --bench 20 --start 1        # time of a frame, without a window
-target/release/volta-rs --demo 10 --novsync         # the same in the window
-target/release/volta-rs --sim 30 --start 3 --tape a.wav   # what would have been heard, as a file
-target/release/volta-rs --shot a.png --start 2 --time golden --after 10
-target/release/volta-rs --shot b.png --time 9:00 --day monday --do 'foot; metro Diagonal; key 1; until board; key E; wait 9; say'
+target/release/volta-enhanced --sim 60 --start 3          # rides without drawing
+target/release/volta-enhanced --bench 20 --start 1        # time of a frame, without a window
+target/release/volta-enhanced --demo 10 --novsync         # the same in the window
+target/release/volta-enhanced --sim 30 --start 3 --tape a.wav   # what would have been heard, as a file
+target/release/volta-enhanced --shot a.png --start 2 --time golden --after 10
+target/release/volta-enhanced --shot b.png --time 9:00 --day monday --do 'foot; metro Diagonal; key 1; until board; key E; wait 9; say'
 cargo test --release                                # the calendar, the timetables, and a way through every tunnel
 ```
 

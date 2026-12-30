@@ -1,4 +1,0 @@
-// Pots and buckets of flowers before a florist's.
-export const meta = { id: 'out_plants', name: 'Flowers outside', size: { w: 2, k: 0 } };
-const C = [0xd8405a, 0xf0c030, 0xe8e4ee, 0xb06ac0, 0xe87a3a, 0xf2a0b8];
-export function build(kit, detail, { w, k }) { const o = { matte: [], leaf: [], cloth: [] }, n = Math.max(1, Math.round(w / .34)); for (let i = 0; i < n; i++) for (const r of [0, 1]) { const x = (i + .5 + r * .3) * w / (n + .3) - w / 2, z = .1 + r * .2, y = r ? 0 : .32, h = (i * 7 + k * 3 + r) % 5, c = C[(i * 2 + r + k) % 6]; if (!r) o.matte.push(kit.box(w / n, .3, .16, 0x5a4a3a, x, .15, z)); o.matte.push(kit.cyl(.1, .075, .2, h & 1 ? 0x8d9294 : 0xa8593a, 7, x, y + .1, z)); o.leaf.push(kit.ball(.13, 0x3d6a33, x, y + .28, z, 6, 4)); for (let j = 0; j < (detail ? 2 : 7); j++) { const a = j * 2.4; o.cloth.push(kit.ball(detail ? .08 : .04, h === 4 ? 0x3d6a33 : c, x + Math.cos(a) * .09, y + .36 + (j % 3) * .035, z + Math.sin(a) * .08, 5, 3)); } } return o; }

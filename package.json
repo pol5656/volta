@@ -1,31 +1,19 @@
 {
-  "name": "volta",
+  "name": "volta-enhanced",
   "private": true,
   "license": "MIT",
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "Volta Enhanced: Barcelona as an open world, native, in Rust. These packages are only for the bake.",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "test": "node tools/play/check.mjs && node --test tools/drive/body.test.mjs tools/drive/view.test.mjs tools/play/shadows.test.mjs tools/together/car.test.mjs tools/together/names.test.mjs tools/together/outfits.test.mjs tools/together/riders.test.mjs tools/together/starts.test.mjs tools/together/track.test.mjs",
-    "test:all": "node tools/play/check.mjs && node --test \"tools/**/*.test.mjs\""
+    "bake": "node volta-rs/bake/bake.mjs",
+    "game": "cargo run --release --manifest-path volta-rs/Cargo.toml"
   },
   "dependencies": {
-    "three": "^0.188.0"
-  },
-  "devDependencies": {
-    "@gltf-transform/core": "^4.5.1",
-    "@gltf-transform/extensions": "^4.5.1",
-    "@gltf-transform/functions": "^4.5.1",
-    "draco3dgltf": "^1.5.9",
-    "meshoptimizer": "^1.3.0",
-    "playwright-core": "^1.66.1",
     "sharp": "^0.35.6",
-    "three-mesh-bvh": "^0.10.1",
-    "vite": "^8.4.5"
+    "three": "^0.188.0"
   }
 }

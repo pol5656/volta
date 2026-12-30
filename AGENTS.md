@@ -1,22 +1,17 @@
-# Volta
+# Volta Enhanced
+
+A native Rust game in `volta-rs/`, ported from [jcllobet/volta](https://github.com/jcllobet/volta/). The JavaScript in `src/` is not a game any more: it is the models and helpers that `volta-rs/bake` runs. Do not remove files from `src/` or `public/` without baking before and after and comparing the results.
 
 ## Testing
 
-Verify changes in the running game. Run only the checks relevant to the change. Use `npm test` for a quick check across systems. See [CONTRIBUTING.md](CONTRIBUTING.md) for targeted checks.
+Verify changes in the running game. Run only the checks relevant to the change; [CONTRIBUTING.md](CONTRIBUTING.md) lists them.
 
 Do not add tests by default. Add one for critical behavior, complex logic or a recurring regression. Extend an existing check when possible. Do not lock in creative choices or duplicate the same scenario across suites.
 
-## Deploy after merging
+## Texts
 
-After a merge into `jcllobet/volta`’s `main`, deploy the site and the `volta` Cloudflare Worker to https://tourbarcelona.live. Never deploy from a pull request, a fork or a local branch with unmerged changes.
+Every text in the game has a line in `volta-rs/data/words.tsv` (English, Catalan, Spanish). `README.md` is in Catalan; change `README.es.md` and `README.en.md` along with it.
 
-1. Use a clean checkout of the latest upstream `main` and the Node version in `.nvmrc`. From the repository root, run:
+## Private things
 
-   ```sh
-   npm ci && SITE_URL=https://tourbarcelona.live PUBLIC=1 npm run build -- --outDir dist-public
-   ```
-
-2. If the build passed, confirm `HEAD` still matches the upstream `main` tip. If it moved, rebuild from the new tip. Run `bash deploy/put.sh dist-public` to check the public files, stamp the page and publish. Never publish the default build or bypass a failed check.
-3. Verify with `curl -fsS https://tourbarcelona.live/ | cmp - dist-public/index.html`. Report the deployed commit and whether the live page matched.
-
-Use an authorized local Wrangler login. If access is missing, stop and report the blocker. Never print, commit or paste credentials, `.env` contents or private check output into logs, issues, pull requests or chat.
+Never print, commit or paste credentials, `.env` contents or private check output into logs, issues, pull requests or chat.
