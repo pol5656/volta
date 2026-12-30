@@ -5,7 +5,7 @@ use glam::Vec3;
 
 /// Half the width of the steps; where they begin and where the opening ends; going and rise of a step, and how many there are.
 pub const HALF: f32 = 0.96; pub const TOP: f32 = -1.66; pub const END: f32 = 3.14; const GO: f32 = 0.30; const RISE: f32 = 0.165; const N: usize = 22;
-const DEEP: f32 = RISE * N as f32; const FOOT: f32 = TOP + GO * N as f32; const BACK: f32 = 12.4; const WIDE: f32 = 2.7;
+pub const DEEP: f32 = RISE * N as f32; pub const FOOT: f32 = TOP + GO * N as f32; const BACK: f32 = 12.4; const WIDE: f32 = 2.7;
 /// In the shader: 31 is lit by the lamps down there, and tiled where a is less than .7
 const LIT: u32 = 31;
 

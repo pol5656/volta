@@ -20,6 +20,7 @@ mod rays;
 mod riders;
 mod render;
 mod sound;
+mod station;
 mod score;
 mod town;
 mod trail;
