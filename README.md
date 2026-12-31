@@ -95,8 +95,24 @@ També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres
 </tr>
 </table>
 
+## Les quatre estacions
+
+La ciutat canvia amb la data: cada espècie d’arbre brota, floreix, es torna rossa i es despulla quan toca, la gent es vesteix pel temps que fa i la música toca les mateixes cançons d’una altra manera. Prem `9` per passar a l’estació següent.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/primavera.webp" alt="Primavera. Fulles tendres, flors, borrissol dels plàtans, papallones i merles. La banda sona com una cobla."><br><strong>Primavera.</strong> Fulles tendres, flors, borrissol dels plàtans, papallones i merles. La banda sona com una cobla.</td>
+<td width="50%" valign="top"><img src="docs/fotos/estiu.webp" alt="Estiu. Ombra espessa, màniga curta, barrets de palla i para-sols a la platja. Rumba de dia i bossa nova de nit."><br><strong>Estiu.</strong> Ombra espessa, màniga curta, barrets de palla i para-sols a la platja. Rumba de dia i bossa nova de nit.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/tardor.webp" alt="Tardor. Plàtans daurats, fulles per terra i jaquetes. Les cançons passen a menor, amb violoncel i piano."><br><strong>Tardor.</strong> Plàtans daurats, fulles per terra i jaquetes. Les cançons passen a menor, amb violoncel i piano.</td>
+<td width="50%" valign="top"><img src="docs/fotos/hivern.webp" alt="Hivern. Branques nues, abrics, bufandes i gorres, llums de Nadal, estols d’estornells al vespre i, amb <code>K</code>, neu. Capsa de música, trompa i cascavells."><br><strong>Hivern.</strong> Branques nues, abrics, bufandes i gorres, llums de Nadal, estols d’estornells al vespre i, amb <code>K</code>, neu. Capsa de música, trompa i cascavells.</td>
+</tr>
+</table>
+
 ## Què hi ha de nou respecte a l’original
 
+- **Quatre estacions:** arbres, llum, temps, roba, carrer i música canvien amb la data; `9` passa a la següent.
 - **Programa natiu** en Rust, amb llum traçada, reflexos i ombres dels fanals.
 - **Llum traçada amb raigs:** la llum rebota de paret a paret, i cada carrer té la seva ombra i el seu color segons l’hora.
 - **Llum de cine:** sol càlid, ombres blavoses que s’estoven amb la distància, núvols amb volum i raigs entre les fulles dels plàtans. Si la targeta gràfica no hi arriba, baixa de nivell sola.
@@ -138,7 +154,8 @@ El tercer pas baixa el joc original: alguns interiors i edificis surten del seu 
 | `Z`, `Tab` | baixar de la bici, volar fet un colom |
 | `V`, ratolí | canviar de vista, mirar al voltant |
 | `T` `,` `.` `G` `U` | moure l’hora, passar de dia, tornar a l’hora real |
-| `K`, `L` | pluja, qualitat de la llum |
+| `K`, `L` | pluja (o neu, a l’hivern), qualitat de la llum |
+| `9` | l’estació següent |
 | `M`, `J` | mapa, diari amb activitats i missions |
 | `F`, `P` | seguir algú, càmera de fotos |
 | `I`, `F1` | llengua, ajuda |

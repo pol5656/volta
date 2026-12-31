@@ -30,7 +30,8 @@ Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` o
 | Wheel, V | nearer or further, own eyes |
 | T, `,` and `.`, G | later in the day, an hour back or on, the next day |
 | U | back to the real time in Barcelona |
-| K, O | rain, sound |
+| K, O | rain (in winter K goes on to snow), sound |
+| 9 | the next season |
 | X, Y | the next station of the car radio, the radio on and off (at the wheel) |
 | L | traced light: off, low, high |
 | M | map: click marks a place and the way there, right click takes you there, the wheel zooms, 1 to 8 hide and show signs |
@@ -76,6 +77,15 @@ The days are those of the real ones. These hours are approximate or this game's 
 To add another: a line in `PLACES`, its hours in `open()`, a struct with `Pastime`, a line in `start_leisure`, its mission in `quest.rs` and its texts in `data/words.tsv`. `bot()` says what a fair player would press, and `--do 'foot; at X,Z; wait 1; key E; pastime 240; say'` then plays it to the end.
 
 Traffic and people on foot follow the hour, with a curve each for working days, Saturdays, and Sundays and public holidays; August, Christmas and rain change them. The curves are in `src/clock.rs`. They are estimates, not counts.
+
+## The four seasons
+
+The date decides the season, and nothing jumps: `src/year.rs` gives, for any day, how many leaves each kind of tree has, how far they have turned, what is in flower, how dry the grass is and how warm it is. The trees differ: planes hold brown leaves until the middle of December, jacarandas flower in June before their leaves, tipuanas in early summer, palms and pines never change. `9` goes to the next season, `--season spring|summer|autumn|winter` starts in one, `--snow` starts with snow.
+
+- `wardrobe.rs` cuts four wardrobes out of the same baked people: heat, mild (as baked), cool and cold. They are chosen by the average temperature of the day, not by the name of the season. All four must keep the same corners, and a test sees to it.
+- `season.rs` puts on the streets what comes and goes with the year: leaves and petals under the trees that shed them, parasols and bathers, strings of light in December, starlings at dusk, breath in the cold, butterflies.
+- `versions.rs` plays the written tunes of `score.rs` in each season's way. The melody stays note for note; players, speed, key, chords and beat change, and two rounds in six are the first version. `VOLTA_TAPES=folder cargo test --release every_season` keeps 80 seconds of each to listen to.
+- Snow on Barcelona's streets is rare, so it does not fall by itself except on a few winter days; `K` asks for it.
 
 ## Languages
 

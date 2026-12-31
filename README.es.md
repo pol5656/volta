@@ -95,8 +95,24 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 </tr>
 </table>
 
+## Las cuatro estaciones
+
+La ciudad cambia con la fecha: cada especie de árbol brota, florece, amarillea y se desnuda cuando toca, la gente se viste según el tiempo que hace y la música toca las mismas canciones de otra manera. Pulsa `9` para pasar a la estación siguiente.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/primavera.webp" alt="Primavera. Hojas tiernas, flores, pelusa de los plátanos, mariposas y mirlos. La banda suena como una cobla."><br><strong>Primavera.</strong> Hojas tiernas, flores, pelusa de los plátanos, mariposas y mirlos. La banda suena como una cobla.</td>
+<td width="50%" valign="top"><img src="docs/fotos/estiu.webp" alt="Verano. Sombra espesa, manga corta, sombreros de paja y sombrillas en la playa. Rumba de día y bossa nova de noche."><br><strong>Verano.</strong> Sombra espesa, manga corta, sombreros de paja y sombrillas en la playa. Rumba de día y bossa nova de noche.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/tardor.webp" alt="Otoño. Plátanos dorados, hojas por el suelo y chaquetas. Las canciones pasan a menor, con violonchelo y piano."><br><strong>Otoño.</strong> Plátanos dorados, hojas por el suelo y chaquetas. Las canciones pasan a menor, con violonchelo y piano.</td>
+<td width="50%" valign="top"><img src="docs/fotos/hivern.webp" alt="Invierno. Ramas desnudas, abrigos, bufandas y gorros, luces de Navidad, bandadas de estorninos al atardecer y, con <code>K</code>, nieve. Caja de música, trompa y cascabeles."><br><strong>Invierno.</strong> Ramas desnudas, abrigos, bufandas y gorros, luces de Navidad, bandadas de estorninos al atardecer y, con <code>K</code>, nieve. Caja de música, trompa y cascabeles.</td>
+</tr>
+</table>
+
 ## Qué hay de nuevo respecto al original
 
+- **Cuatro estaciones:** árboles, luz, tiempo, ropa, calle y música cambian con la fecha; `9` pasa a la siguiente.
 - **Programa nativo** en Rust, con luz trazada, reflejos y sombras de las farolas.
 - **Luz trazada con rayos:** la luz rebota de pared en pared, y cada calle tiene su sombra y su color según la hora.
 - **Luz de cine:** sol cálido, sombras azuladas que se suavizan con la distancia, nubes con volumen y rayos entre las hojas de los plátanos. Si la tarjeta gráfica no llega, baja de nivel sola.
@@ -138,7 +154,8 @@ El tercer paso descarga el juego original: algunos interiores y edificios salen 
 | `Z`, `Tab` | bajar de la bici, volar como paloma |
 | `V`, ratón | cambiar de vista, mirar alrededor |
 | `T` `,` `.` `G` `U` | mover la hora, pasar de día, volver a la hora real |
-| `K`, `L` | lluvia, calidad de la luz |
+| `K`, `L` | lluvia (o nieve, en invierno), calidad de la luz |
+| `9` | la estación siguiente |
 | `M`, `J` | mapa, diario con actividades y misiones |
 | `F`, `P` | seguir a alguien, cámara de fotos |
 | `I`, `F1` | idioma, ayuda |

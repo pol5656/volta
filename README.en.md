@@ -95,8 +95,24 @@ There are also swifts that scream at dusk from April to August, gulls, parakeets
 </tr>
 </table>
 
+## The four seasons
+
+The city changes with the date: every kind of tree buds, flowers, turns and sheds its leaves in its own time, people dress for the weather and the music plays the same songs in another way. Press `9` for the next season.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/primavera.webp" alt="Spring. Young leaves, blossom, fluff from the plane trees, butterflies and blackbirds. The band sounds like a Catalan cobla."><br><strong>Spring.</strong> Young leaves, blossom, fluff from the plane trees, butterflies and blackbirds. The band sounds like a Catalan cobla.</td>
+<td width="50%" valign="top"><img src="docs/fotos/estiu.webp" alt="Summer. Deep shade, short sleeves, straw hats and parasols on the beach. Rumba by day and bossa nova by night."><br><strong>Summer.</strong> Deep shade, short sleeves, straw hats and parasols on the beach. Rumba by day and bossa nova by night.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/tardor.webp" alt="Autumn. Golden plane trees, leaves on the ground and jackets. The songs turn to minor, with cello and piano."><br><strong>Autumn.</strong> Golden plane trees, leaves on the ground and jackets. The songs turn to minor, with cello and piano.</td>
+<td width="50%" valign="top"><img src="docs/fotos/hivern.webp" alt="Winter. Bare branches, coats, scarves and woolly hats, Christmas lights, flocks of starlings at dusk and, with <code>K</code>, snow. A music box, a horn and sleigh bells."><br><strong>Winter.</strong> Bare branches, coats, scarves and woolly hats, Christmas lights, flocks of starlings at dusk and, with <code>K</code>, snow. A music box, a horn and sleigh bells.</td>
+</tr>
+</table>
+
 ## What is new compared with the original
 
+- **Four seasons:** trees, light, weather, clothes, street life and music change with the date; `9` goes to the next.
 - **A native program** in Rust, with traced light, reflections and shadows from street lamps.
 - **Light traced with rays:** light bounces from wall to wall, and every street has its own shade and colour by the hour.
 - **Cinema light:** a warm sun, bluish shadows that soften with distance, clouds with volume and rays between the leaves of the plane trees. Where the graphics card cannot keep up, it steps down by itself.
@@ -138,7 +154,8 @@ The third step downloads the original game: some interiors and buildings come fr
 | `Z`, `Tab` | off the bike, fly as a pigeon |
 | `V`, mouse | change view, look around |
 | `T` `,` `.` `G` `U` | move the clock, next day, back to real time |
-| `K`, `L` | rain, light quality |
+| `K`, `L` | rain (or snow, in winter), light quality |
+| `9` | the next season |
 | `M`, `J` | map, journal with activities and missions |
 | `F`, `P` | follow somebody, photo camera |
 | `I`, `F1` | language, help |
