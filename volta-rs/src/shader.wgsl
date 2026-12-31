@@ -230,7 +230,7 @@ fn lobby(i: VO, n: vec3<f32>, w: vec2<f32>) -> vec4<f32> {
   return vec4(done(o * mix(.2, 1., exp(-max(d - 45., 0.) * .010)) * 1.25), 1.);
 }
 @fragment fn fs_model(i: VO, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
-  let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
+  let bend = fwidth(i.n); let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
   if (i.mat == 10u) {
     let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7, gy * .7); if (t.a < .36 && i.lf.x > .995) { discard; } let code = u32(i.kin.x); let q = fract(i.uv * vec2(4., 7.)); let px = max(length(gx * vec2(4., 7.)), length(gy * vec2(4., 7.))); let on = hangs(i.uv, i.l, i.lf, i.kin, px); if (on < .5 || on < 1.5 && t.a < .36) { discard; }
     var s: S; var tx = t.rgb; let w0 = min(tx.r, min(tx.g, tx.b)); let w1 = max(tx.r, max(tx.g, tx.b)); if (code == 10u && w0 > w1 * .55 && w1 > .2 && vnoise(q * 8. + i.kin.y * 9.) > i.lf.z * 1.2 - .1) { tx = vec3(.045, .095, .02) * (.5 + w1); } // no flower today
@@ -244,7 +244,7 @@ fn lobby(i: VO, n: vec3<f32>, w: vec2<f32>) -> vec4<f32> {
   if (i.mat == 31u) { own_light = true; return light(lamplit(i, n, w), i.r, n, i.p); }
   if (i.mat == 12u) { let q = i.r + g.cam.xyz; let edge = abs(dot(normalize(i.n), normalize(i.r))); if (edge < .5 && clump(q, 2.6) * .7 + clump(q, 7.) * .3 > .22 + edge * 1.3) { discard; }
     if (i.lf.x < .995 && smoothstep(.2, .8, clump(q, 3.1) * .55 + clump(q, 8.) * .45) > .42 + .62 * i.lf.x) { discard; } var s = material(12u, i.col.rgb, i.col.a, i.r, n, w); if (i.kin.x > .5) { s.c = snowy(round_(unsnowed, u32(i.kin.x), i.lf, q), n, r_noise(q)); } return light(s, i.r, n, i.p); }
-  if (i.mat == 0u) { bare_ = true; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p);
+  if (i.mat == 0u && (n.y < .98 || bend.x + bend.y + bend.z > .0001)) { bare_ = true; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p);
 }
 
 // ---------- houses
