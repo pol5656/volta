@@ -100,7 +100,7 @@ També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres
 - **Programa natiu** en Rust, amb llum traçada, reflexos i ombres dels fanals.
 - **Llum traçada amb raigs:** la llum rebota de paret a paret, i cada carrer té la seva ombra i el seu color segons l’hora.
 - **Llum de cine:** sol càlid, ombres blavoses que s’estoven amb la distància, núvols amb volum i raigs entre les fulles dels plàtans. Si la targeta gràfica no hi arriba, baixa de nivell sola.
-- **Música pròpia que segueix l’hora:** jazz tranquil a la nit, amb piano elèctric, contrabaix i escombretes, i tonades alegres d’ocarina i clarinet durant el dia.
+- **Música pròpia que segueix l’hora:** jazz tranquil a la nit, amb piano elèctric, contrabaix i escombretes, i tonades alegres d’ocarina durant el dia. Quan el colom puja per sobre dels terrats, flautes, oboè i trompa porten a una cançó pròpia per volar: major de dia i menor de nit.
 - **Rondes i túnels:** 37 km de vies sota terra, i carrers sense bonys.
 - **Més ciutat:** 3 865 cases i 110 esglésies que faltaven, la Carretera de les Aigües i les línies de tram T1 a T6.
 - **Gent amb vida pròpia:** cadascú té nom, edat, feina i un pla per al dia. Segueix-los amb `F`, fins i tot dins del metro.

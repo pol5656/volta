@@ -31,7 +31,7 @@ impl Default for Space { fn default() -> Space { Space { t60: 0.8, wet: 0.2, dam
 /// How a tape is heard: as it is, out of the speakers of a car, or from a stage across the square.
 #[derive(Clone, Copy, PartialEq)] pub enum Ear { Plain, Car, Stage }
 
-enum Msg { Shot(Arc<Clip>, Put, f32, Bus), Loop(u64, Arc<Clip>, Put, f32), Space(Space), Tape(u32, Tape, Ear), Play(u32, Put, f32), Score(f32, f32, usize), Sting(u8, f32), Level(f32), Muffle(f32), Sweep }
+enum Msg { Shot(Arc<Clip>, Put, f32, Bus), Loop(u64, Arc<Clip>, Put, f32), Space(Space), Tape(u32, Tape, Ear), Play(u32, Put, f32), Score(f32, f32, usize), Sky(f32, f32), Sting(u8, f32), Level(f32), Muffle(f32), Sweep }
 
 struct Tape { it: Box<dyn Iterator<Item = f32> + Send>, ch: u16, rate: f32, k: f32, a: [f32; 2], b: [f32; 2], over: bool }
 impl Tape {
@@ -69,9 +69,9 @@ impl Echo {
 }
 
 /// The part that runs with the speaker.
-struct Desk { rx: mpsc::Receiver<Msg>, over: Arc<AtomicU64>, voices: Vec<Voice>, decks: Vec<Deck>, echo: Echo, score: Score, level: [f32; 2], muffle: [f32; 2], mz: [f32; 2], talk: f32, limit: f32, out: [[f32; 2]; B], at: usize }
+struct Desk { rx: mpsc::Receiver<Msg>, over: Arc<AtomicU64>, voices: Vec<Voice>, decks: Vec<Deck>, echo: Echo, /** the room the players of band.rs sit in, wherever the ears are */ hall: Echo, score: Score, level: [f32; 2], muffle: [f32; 2], mz: [f32; 2], talk: f32, limit: f32, out: [[f32; 2]; B], at: usize }
 impl Desk {
-    fn new(rx: mpsc::Receiver<Msg>, over: Arc<AtomicU64>, level: f32) -> Desk { Desk { rx, over, voices: Vec::with_capacity(96), decks: Vec::new(), echo: Echo::new(), score: Score::new(), level: [level; 2], muffle: [20000.0; 2], mz: [0.0; 2], talk: 0.0, limit: 0.0, out: [[0.0; 2]; B], at: 2 * B } }
+    fn new(rx: mpsc::Receiver<Msg>, over: Arc<AtomicU64>, level: f32) -> Desk { Desk { rx, over, voices: Vec::with_capacity(96), decks: Vec::new(), echo: Echo::new(), hall: { let s = Space { t60: 2.3, wet: 0.34, damp: 4600.0, slap: [[0.03, 0.0]; 2] }; Echo { now: s, to: s, ..Echo::new() } }, score: Score::new(), level: [level; 2], muffle: [20000.0; 2], mz: [0.0; 2], talk: 0.0, limit: 0.0, out: [[0.0; 2]; B], at: 2 * B } }
     fn read(&mut self) {
         while let Ok(m) = self.rx.try_recv() { match m {
             Msg::Shot(clip, p, wait, bus) => if self.voices.iter().filter(|v| v.key == 0 && v.wait <= 0.0).count() < 56 || wait > 0.0 || bus != Bus::Town { let r = Ramp::of(&p); self.voices.push(Voice { key: 0, clip, pos: 0.0, now: r, to: r, tau: 0.1, wait: wait * RATE as f32, bus, fresh: true, z: [0.0; 4] }); }
@@ -79,7 +79,7 @@ impl Desk {
             Msg::Space(s) => self.echo.to = s, Msg::Level(v) => self.level[1] = v, Msg::Muffle(v) => self.muffle[1] = v,
             Msg::Tape(id, tape, ear) => self.decks.push(Deck { id, tape, ear, now: Ramp::default(), to: Put::at(0.0), tau: 0.5, fresh: true, age: 0.0, z: [[0.0; 6]; 2] }),
             Msg::Play(id, p, tau) => if let Some(d) = self.decks.iter_mut().find(|d| d.id == id) { d.to = p; d.tau = tau; d.fresh = true; }
-            Msg::Score(on, heat, mood) => self.score.ask(on, heat, mood), Msg::Sting(k, v) => self.score.sting(k, v),
+            Msg::Score(on, heat, mood) => self.score.ask(on, heat, mood), Msg::Sky(high, lean) => self.score.sky(high, lean), Msg::Sting(k, v) => self.score.sting(k, v),
             Msg::Sweep => { for v in self.voices.iter_mut().filter(|v| v.key != 0) { if !v.fresh { v.to = Ramp { l: 0.0, r: 0.0, s: 0.0, ..v.to }; v.tau = v.tau.min(0.3); } v.fresh = false; } for d in &mut self.decks { if !d.fresh { d.to.gain = 0.0; } d.fresh = false; } }
         } }
     }
@@ -100,7 +100,7 @@ impl Desk {
             if d.tape.over { self.over.fetch_or(1 << (d.id % 64), Relaxed); }
         }
         self.decks.retain(|d| !d.tape.over && (d.fresh || d.age < 1.0 || d.to.gain > 0.0 || d.now.l + d.now.r > 0.0002));
-        self.score.block(&mut music, &mut send, &mut game); self.echo.block(&send, &mut town);
+        let mut hall = [0.0f32; B]; self.score.block(&mut music, &mut send, &mut hall, &mut game); self.hall.block(&hall, &mut music); self.echo.block(&send, &mut town);
         self.level[0] += (self.level[1] - self.level[0]) * 0.02; self.muffle[0] += (self.muffle[1] - self.muffle[0]) * 0.02; let ma = pole(self.muffle[0]);
         for i in 0..B {
             // music steps back while somebody speaks
@@ -163,9 +163,9 @@ impl Sound {
         let (mut bank, mut kinds) = (HashMap::new(), HashMap::new()); for s in head["sounds"].as_array().into_iter().flatten() { let n = |k: &str| s[k].as_f64().unwrap_or(0.0); let (at, len, ch) = (n("at") as usize, n("n") as usize, n("ch") as usize); let d: Vec<i16> = data.get(at * 2..(at + len * ch) * 2).ok_or(miss(()))?.chunks_exact(2).map(|q| i16::from_le_bytes([q[0], q[1]])).collect(); let name = s["name"].as_str().unwrap_or("").to_string(); if s["loop"] == false { *kinds.entry(name.trim_end_matches(|c: char| c.is_ascii_digit()).to_string()).or_insert(0) += 1; } bank.insert(name, Arc::new(Clip { rate: n("rate") as f32, ch, n: len, gain: n("gain") as f32, d })); }
         let (tx, rx) = mpsc::channel(); let over = Arc::new(AtomicU64::new(0)); let desk = Desk::new(rx, over.clone(), level); Ok((Sound { _out: None, tx, over, bank, kinds, last: HashMap::new(), dir: dir.into(), tapes: HashMap::new(), next: 1, n: 0, space: Space::default(), said: [0.0; 3], level_was: level, level, tape: None }, desk))
     }
-    pub fn open(dir: &str, assets: &str, level: f32) -> Result<Sound, String> { let (mut s, desk) = Sound::make(dir, assets, level)?; let (o, h) = OutputStream::try_default().map_err(|e| e.to_string())?; h.play_raw(desk).map_err(|e| e.to_string())?; s._out = Some((o, h)); Ok(s) }
+    pub fn open(dir: &str, assets: &str, level: f32) -> Result<Sound, String> { let (mut s, desk) = Sound::make(dir, assets, level)?; std::thread::spawn(crate::band::load); let (o, h) = OutputStream::try_default().map_err(|e| e.to_string())?; h.play_raw(desk).map_err(|e| e.to_string())?; s._out = Some((o, h)); Ok(s) }
     /// The same desk without a speaker: `tick` works out what would have been heard, and `write` keeps it.
-    pub fn record(dir: &str, assets: &str) -> Result<Sound, String> { let (mut s, desk) = Sound::make(dir, assets, 0.7)?; s.tape = Some((Box::new(desk), Vec::new(), 0.0)); Ok(s) }
+    pub fn record(dir: &str, assets: &str) -> Result<Sound, String> { let (mut s, desk) = Sound::make(dir, assets, 0.7)?; crate::band::load(); s.tape = Some((Box::new(desk), Vec::new(), 0.0)); Ok(s) }
     pub fn write(&self, path: &str) -> Result<(), String> { let Some((_, v, _)) = &self.tape else { return Ok(()) }; let v = &v[..v.len() & !1]; let n = v.len() as u32 * 2; let mut b = Vec::with_capacity(n as usize + 44); b.extend(b"RIFF"); b.extend((36 + n).to_le_bytes()); b.extend(b"WAVEfmt "); b.extend(16u32.to_le_bytes()); b.extend(1u16.to_le_bytes()); b.extend(2u16.to_le_bytes()); b.extend(RATE.to_le_bytes()); b.extend((RATE * 4).to_le_bytes()); b.extend(4u16.to_le_bytes()); b.extend(16u16.to_le_bytes()); b.extend(b"data"); b.extend(n.to_le_bytes()); for s in v { b.extend(((s.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()); } std::fs::write(path, b).map_err(|e| e.to_string())?; println!("{path}: {:.1} s of sound", v.len() as f32 / 2.0 / RATE as f32); Ok(()) }
     fn send(&self, m: Msg) { let _ = self.tx.send(m); }
     /// One of several alike, never the same twice running.
@@ -176,6 +176,8 @@ impl Sound {
     pub fn space(&mut self, s: Space) { if s != self.space { self.space = s; self.send(Msg::Space(s)); } }
     pub fn muffle(&self, hz: f32) { self.send(Msg::Muffle(hz)); }
     pub fn score(&self, on: f32, heat: f32, mood: usize) { self.send(Msg::Score(on, heat, mood)); }
+    /// How high the pigeon is, 0 to 1, and how steeply it goes up or down: see wing.rs.
+    pub fn sky(&self, high: f32, lean: f32) { self.send(Msg::Sky(high, lean)); }
     /// A few notes for something that happened, out of the chord that sounds just then: 0 a touch, 1 found, 2 a great thing done.
     pub fn sting(&self, k: u8, v: f32) { self.send(Msg::Sting(k, v)); }
     pub fn tone(&self, kind: u8, f: f32, v: f32) { match kind { 0 | 1 => self.send(Msg::Shot(Arc::new(Clip::of(RATE as f32, &note(kind, f))), Put::at(v).send(0.3), 0.0, Bus::Game)), 2 => if let Some(c) = self.bank.get("cathedral") { self.send(Msg::Shot(c.clone(), Put::at(v).rate(f / 220.0).send(0.3), 0.0, Bus::Town)); }, _ => {} } }

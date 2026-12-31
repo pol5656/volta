@@ -284,3 +284,14 @@ https://blog.sagradafamilia.org/en/columns-sagrada-familia-geometry-mechanics-ma
 https://blog.sagradafamilia.org/en/stained-glass-light-colour-creation/
 https://sagradafamilia.org/en/history-of-the-temple
 https://sagradafamilia.org/en/web/guest/schedules-how-to-get
+
+----- Clarinet, flute, oboe, horn, violas and cellos (volta-rs/data/band)
+
+Versilian Studios Chamber Orchestra 2, Community Edition (VSCO 2 CE), by
+Versilian Studios, Samuel Gossner and contributors. CC0 1.0 Universal.
+https://github.com/sgossner/VSCO-2-CE
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The excerpts, cut and looped, come from the package tiny-orchestra 0.2.0, also
+CC0 1.0, and were encoded again as Ogg Vorbis.
+https://www.npmjs.com/package/tiny-orchestra

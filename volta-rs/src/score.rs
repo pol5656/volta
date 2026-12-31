@@ -1,8 +1,11 @@
 // The music: a small band (nylon guitar, bass, cajón and palms, vibraphone, ocarina, clarinet, electric piano, brushes, a soft organ behind) that plays by itself and follows the game.
 // By day it has two bright tunes and by night two slow ones, as jazz; they are played through, played about with, and played again. At dusk, in the rain and below the street it makes everything up.
+// High over the roofs the pigeon has a song of its own: see wing.rs. The clarinet, and all who blow and bow up there, are recordings: see band.rs.
 // `heat` says how much goes on, 0 to 1: standing still only the organ breathes, on foot the guitar picks, at speed the whole band drives. The mood is the hour and the place; it changes with the bar, never within it.
 // What happens in the game rings in the chord of the moment, so that finding something belongs to the tune.
+use crate::band::{Breath, Who};
 use crate::sound::RATE;
+#[path = "wing.rs"] mod wing;
 
 const TAU: f32 = std::f32::consts::TAU;
 /// Beats a minute, how late the second of two sixteenths comes, and four chords: the bass and four notes above it.
@@ -33,21 +36,25 @@ fn book(mood: usize) -> Option<[usize; 2]> { match mood { NIGHT => Some([0, 1]),
 impl Mood { /// The chord of a bar: twice round the first four, once through the others, and home.
     fn chord(&self, bar: usize) -> [u8; 5] { if bar % 16 / 4 == 2 { self.away[bar % 4] } else { self.chords[bar % 4] } } }
 fn hz(m: f32) -> f32 { 440.0 * 2f32.powf((m - 69.0) / 12.0) }
-#[derive(Clone, Copy, PartialEq)] enum Kind { Organ, Bass, Vibes, Low, Slap, Shaker, Palms, /** electric piano */ Keys, /** an ocarina, for the day */ Flute, /** a clarinet, for the night */ Reed, /** a brush drawn over the snare */ Brush, Ride }
+#[derive(Clone, Copy, PartialEq)] enum Kind { Organ, Bass, Vibes, Low, Slap, Shaker, Palms, /** electric piano */ Keys, /** an ocarina, for the day */ Flute, /** a brush drawn over the snare */ Brush, Ride }
 #[derive(Clone, Copy)] struct Note { kind: Kind, f: f32, t: f32, long: f32, g: f32, pan: f32, z: [f32; 2], /** part of the game, not of the band: heard even while the band is silent */ sting: bool }
 /// A plucked string: a burst of noise that goes round and round and grows dull.
 struct Pluck { d: [f32; 1024], n: usize, k: f32, i: usize, z: f32, g: f32, pan: f32, wait: f32, left: f32, keep: f32 }
 
-pub struct Score { /** which of the two tunes of the mood */ turn: usize, /** where the player who makes it up has got to */ at: i32, on: [f32; 2], heat: [f32; 2], mood: usize, want: usize, step: usize, bar: usize, due: f32, notes: Vec<Note>, plucks: Vec<Pluck>, seed: u32, motif: [Option<(u8, bool)>; 32] }
+pub struct Score { /** which of the two tunes of the mood */ turn: usize, /** where the player who makes it up has got to */ at: i32, on: [f32; 2], heat: [f32; 2], mood: usize, want: usize, step: usize, bar: usize, due: f32, notes: Vec<Note>, plucks: Vec<Pluck>, seed: u32, motif: [Option<(u8, bool)>; 32], breaths: Vec<Breath>, wing: wing::Wing }
 impl Score {
-    pub fn new() -> Score { Score { turn: 0, at: 2, on: [0.0; 2], heat: [0.0; 2], mood: DAY, want: DAY, step: 0, bar: 0, due: 0.0, notes: Vec::with_capacity(64), plucks: Vec::with_capacity(14), seed: 77, motif: [None; 32] } }
-    pub fn ask(&mut self, on: f32, heat: f32, mood: usize) { self.on[1] = on; self.heat[1] = heat.clamp(0.0, 1.0); self.want = mood.min(5); if self.on[0] < 0.0005 && on > 0.0 { self.mood = self.want; self.turn ^= 1; self.step = 0; self.bar = 0; self.due = 0.0; self.heat[0] = self.heat[1].min(0.3); } }
+    pub fn new() -> Score { Score { turn: 0, at: 2, on: [0.0; 2], heat: [0.0; 2], mood: DAY, want: DAY, step: 0, bar: 0, due: 0.0, notes: Vec::with_capacity(64), plucks: Vec::with_capacity(14), seed: 77, motif: [None; 32], breaths: Vec::with_capacity(64), wing: wing::Wing::default() } }
+    pub fn ask(&mut self, on: f32, heat: f32, mood: usize) { self.on[1] = on; self.heat[1] = heat.clamp(0.0, 1.0); self.want = mood.min(5); if self.on[0] < 0.0005 && on > 0.0 { self.mood = self.want; self.turn ^= 1; self.step = 0; self.bar = 0; self.due = 0.0; self.wing = wing::Wing::below(self.wing.high[1]); self.heat[0] = self.heat[1].min(0.3); } }
+    /// How high it flies (0 among the roofs, 1 far above them) and how steeply it goes up or down (1 to -1).
+    pub fn sky(&mut self, high: f32, lean: f32) { self.wing.high[1] = high.clamp(0.0, 1.0); self.wing.lean[1] = lean.clamp(-1.0, 1.0); }
     fn r(&mut self) -> f32 { self.seed ^= self.seed << 13; self.seed ^= self.seed >> 17; self.seed ^= self.seed << 5; self.seed as f32 / u32::MAX as f32 }
     fn tune(&self) -> Option<&'static Tune> { book(self.mood).map(|b| &TUNES[b[self.turn & 1]]) }
-    fn chord(&self, bar: usize) -> [u8; 5] { match self.tune() { Some(t) => t.chords[bar % 16], None => MOODS[self.mood].chord(bar) } }
+    fn chord(&self, bar: usize) -> [u8; 5] { if self.wing.up { return self.sky_chord(bar); } match self.tune() { Some(t) => t.chords[bar % 16], None => MOODS[self.mood].chord(bar) } }
     /// The shortest step: a sixteenth, or a quaver where there is a tune.
-    fn sixteenth(&self) -> f32 { match self.tune() { Some(t) => 60.0 / t.bpm / 2.0, None => 60.0 / MOODS[self.mood].bpm / 4.0 } }
-    fn add(&mut self, kind: Kind, m: f32, g: f32, pan: f32, long: f32, wait: f32) { if self.notes.len() < 64 { self.notes.push(Note { kind, f: hz(m), t: -wait, long, g, pan, z: [0.0; 2], sting: false }); } }
+    fn sixteenth(&self) -> f32 { 60.0 / self.wing.pace / if self.wing.up || self.tune().is_some() { 2.0 } else { 4.0 } }
+    fn add(&mut self, kind: Kind, m: f32, g: f32, pan: f32, long: f32, wait: f32) { let g = g * self.thin(kind); if g > 0.0005 && self.notes.len() < 64 { self.notes.push(Note { kind, f: hz(m), t: -wait, long, g, pan, z: [0.0; 2], sting: false }); } }
+    /// The same for those who are recordings. One lane is one player: see `slur`.
+    fn blow(&mut self, who: Who, m: f32, g: f32, pan: f32, long: f32, wait: f32, lane: u8) { let luck = self.r(); if self.breaths.len() < 64 { if let Some(mut n) = Breath::new(who, m, g, pan, long, wait, lane, self.wing.up || lane != 9, luck) { for o in &mut self.breaths { o.slur(&mut n); } self.breaths.push(n); } } }
     fn pluck(&mut self, m: f32, g: f32, pan: f32, wait: f32, keep: f32) {
         let p = RATE as f32 / hz(m) - 0.5; let n = (p as usize).clamp(8, 1023); let mut d = [0.0; 1024]; let mut s = 0.0; let soft = 0.25 + 0.4 * g.min(1.0); for q in d.iter_mut().take(n) { s += (self.r() * 2.0 - 1.0 - s) * soft; *q = s; } let mean = d[..n].iter().sum::<f32>() / n as f32; for q in d.iter_mut().take(n) { *q -= mean; }
         let new = Pluck { d, n, k: p.fract(), i: 0, z: 0.0, g, pan, wait: wait * RATE as f32, left: 2.6 * RATE as f32, keep }; if self.plucks.len() < 14 { self.plucks.push(new); } else if let Some(o) = self.plucks.iter_mut().min_by(|a, b| a.left.total_cmp(&b.left)) { *o = new; }
@@ -78,14 +85,16 @@ impl Score {
             self.add(Kind::Shaker, 60.0, (0.022 + 0.035 * heat) * [1.0, 0.45, 1.35, 0.5][s % 4], 0.45, 0.05, late); let hands = lift(0.30, 0.25); if hands > 0.02 && !last { if matches!(s, 0 | 5) { self.add(Kind::Low, 0.0, 0.26 * hands, 0.0, 0.2, late); } if matches!(s, 2 | 6) { self.add(Kind::Slap, 0.0, 0.10 * hands, 0.12, 0.12, late); } } if heat > 0.7 && matches!(s, 2 | 6 | 7) { self.add(Kind::Palms, 0.0, 0.08, -0.5, 0.08, late); self.add(Kind::Palms, 0.0, 0.07, 0.55, 0.08, late + 0.011); }
         }
         if s == 0 { for k in 1..5 { self.add(Kind::Organ, n(k), if t.jazz { 0.016 } else { 0.026 }, [-0.5, 0.35, -0.2, 0.5][k - 1], 8.0 * q, 0.0); } }
-        let lead = match (t.jazz, round % 3) { (true, 0) => Kind::Reed, (true, _) => Kind::Vibes, (false, 0) => Kind::Flute, (false, 1) => Kind::Vibes, _ => Kind::Flute }; let loud = |k: Kind| match k { Kind::Reed => 0.105, Kind::Flute => 0.115, _ => 0.125 }; let here = (bar * 8 + s) as u8;
-        if round % 3 != 1 { if let Some(&(_, m, long)) = t.air.iter().find(|a| a.0 == here) { let v = loud(lead) * (0.88 + 0.2 * self.r()); if lead == Kind::Flute && long > 2 && self.r() < 0.35 { self.add(lead, m as f32 + 2.0, v * 0.7, 0.18, 0.07, late - 0.004); self.add(lead, m as f32, v, 0.18, long as f32 * q * 0.93, late + 0.07); } else { self.add(lead, m as f32, v, 0.18, long as f32 * q * 0.95, late); } if round % 3 == 2 && long > 3 && !t.jazz { self.add(Kind::Vibes, n(3) + 12.0, 0.05, -0.2, 1.4, late + q); } } }
+        let lead = match (t.jazz, round % 3) { (true, 0) => None, (true, _) => Some(Kind::Vibes), (false, 1) => Some(Kind::Vibes), _ => Some(Kind::Flute) }; let loud = match lead { None => 0.125, Some(Kind::Flute) => 0.115, _ => 0.125 }; let here = (bar * 8 + s) as u8;
+        if round % 3 != 1 { 'air: { if let Some(&(_, m, long)) = t.air.iter().find(|a| a.0 == here) { let v = loud * (0.88 + 0.2 * self.r()); let Some(lead) = lead else { // the clarinet slurs what hangs together, and breathes after every long note
+                let long = long as f32 * q; self.blow(Who::Clarinet, m as f32, v, 0.18, if long > 3.5 * q { long - 0.45 * q } else { long }, late, 9); break 'air; }; if lead == Kind::Flute && long > 2 && self.r() < 0.35 { self.add(lead, m as f32 + 2.0, v * 0.7, 0.18, 0.07, late - 0.004); self.add(lead, m as f32, v, 0.18, long as f32 * q * 0.93, late + 0.07); } else { self.add(lead, m as f32, v, 0.18, long as f32 * q * 0.95, late); } if round % 3 == 2 && long > 3 && !t.jazz { self.add(Kind::Vibes, n(3) + 12.0, 0.05, -0.2, 1.4, late + q); } } } }
         // made up: up and down the chord in short phrases, with a breath after each, and the notes of the air at the start of a bar so that one still knows the song
-        else { let talks = bar % 4 != 3 || s < 3; let p = [0.75, 0.30, 0.55, 0.45, 0.60, 0.35, 0.45, 0.25][s] * (0.75 + 0.4 * heat); if talks && self.r() < p { let m = match t.air.iter().find(|a| a.0 == here && s == 0) { Some(a) => a.1 as f32, None => { let step = (self.r() * 3.0) as i32 - 1; self.at = (self.at + if step == 0 { 1 } else { step }).clamp(1, 8); let k = self.at as usize; if k > 4 { n(k - 4) + 24.0 } else { n(k) + 12.0 } } }; let m = if m > 88.0 { m - 12.0 } else { m }; let v = loud(lead) * (0.62 + 0.4 * self.r()); self.add(lead, m, v, 0.22, if s % 2 == 0 { 1.5 } else { 0.9 }, late); } }
+        else { let talks = bar % 4 != 3 || s < 3; let p = [0.75, 0.30, 0.55, 0.45, 0.60, 0.35, 0.45, 0.25][s] * (0.75 + 0.4 * heat); if talks && self.r() < p { let m = match t.air.iter().find(|a| a.0 == here && s == 0) { Some(a) => a.1 as f32, None => { let step = (self.r() * 3.0) as i32 - 1; self.at = (self.at + if step == 0 { 1 } else { step }).clamp(1, 8); let k = self.at as usize; if k > 4 { n(k - 4) + 24.0 } else { n(k) + 12.0 } } }; let m = if m > 88.0 { m - 12.0 } else { m }; let v = loud * (0.62 + 0.4 * self.r()); self.add(Kind::Vibes, m, v, 0.22, if s % 2 == 0 { 1.5 } else { 0.9 }, late); } }
         self.step += 1; if self.step == 8 { self.step = 0; self.bar += 1; if self.bar == 48 { self.bar = 0; self.turn ^= 1; } }
     }
     fn play(&mut self) {
-        let heat = self.heat[0]; let s = self.step; if s == 0 { if self.mood != self.want { self.mood = self.want; self.bar = 0; } if self.tune().is_none() && (self.bar % 16 == 0 || self.bar % 16 == 8 && self.r() < 0.5) { self.compose(); } } if self.tune().is_some() { return self.perform(); } let m = &MOODS[self.mood]; let c = m.chord(self.bar); let six = self.sixteenth(); let late = if s % 2 == 1 { m.swing * six } else { 0.0 }; let lift = |from: f32, wide: f32| ((heat - from) / wide).clamp(0.0, 1.0); let human = (self.r() - 0.5) * 0.008 + 0.004; let night = self.mood == NIGHT || self.mood == RAIN; let deep = self.mood == BELOW; let fill = self.bar % 4 == 3 && s >= 12; let rests = self.bar % 32 / 2 == 14; // for two bars in thirty-two the drums hold their breath
+        self.steer(); if self.wing.up { return self.soar(); }
+        let heat = self.heat[0]; let s = self.step; if s == 0 { if self.mood != self.want { self.mood = self.want; self.bar = 0; } if self.tune().is_none() && (self.bar % 16 == 0 || self.bar % 16 == 8 && self.r() < 0.5) { self.compose(); } } self.breeze(); if self.tune().is_some() { return self.perform(); } let m = &MOODS[self.mood]; let c = m.chord(self.bar); let six = self.sixteenth(); let late = if s % 2 == 1 { m.swing * six } else { 0.0 }; let lift = |from: f32, wide: f32| ((heat - from) / wide).clamp(0.0, 1.0); let human = (self.r() - 0.5) * 0.008 + 0.004; let night = self.mood == NIGHT || self.mood == RAIN; let deep = self.mood == BELOW; let fill = self.bar % 4 == 3 && s >= 12; let rests = self.bar % 32 / 2 == 14; // for two bars in thirty-two the drums hold their breath
         // the organ: a whole bar at a time
         if s == 0 { for n in 1..5 { let g = 0.055 * (1.0 - 0.35 * heat); self.add(Kind::Organ, c[n] as f32, g, [-0.5, 0.35, -0.2, 0.5][n - 1], six * 16.0, 0.0); } }
         // guitar: picked while it is quiet, strummed with the back of the hand when it is not
@@ -102,15 +111,17 @@ impl Score {
         if form == 5 && tune > 0.02 && !deep && matches!(s, 4 | 6 | 8 | 11) && self.bar % 16 > 7 { let n = match s { 4 => 4, 6 => 3, 8 => 2, _ => 3 }; self.pluck(c[n] as f32 + 12.0, 0.15 * tune, 0.30, late + human, 0.9955); }
         self.step += 1; if self.step == 16 { self.step = 0; self.bar += 1; }
     }
-    /// Adds a block of music. What rings for the game itself goes to `game`, and is heard whatever else plays.
-    pub fn block(&mut self, music: &mut [[f32; 2]], send: &mut [f32], game: &mut [[f32; 2]]) {
+    /// Adds a block of music, with what a room of its own gets of it in `hall`. What rings for the game itself goes to `game`, and is heard whatever else plays.
+    pub fn block(&mut self, music: &mut [[f32; 2]], send: &mut [f32], hall: &mut [f32], game: &mut [[f32; 2]]) {
         let n = music.len(); let dt = n as f32 / RATE as f32; self.on[0] += (self.on[1] - self.on[0]) * (1.0 - (-dt / if self.on[1] > self.on[0] { 1.6 } else { 0.7 }).exp()); self.heat[0] += (self.heat[1] - self.heat[0]) * (1.0 - (-dt / if self.heat[1] > self.heat[0] { 1.4 } else { 3.5 }).exp());
-        if self.on[0] > 0.0004 { self.due -= n as f32; while self.due <= 0.0 { self.play(); self.due += self.sixteenth() * RATE as f32; } } else if self.on[1] <= 0.0 { self.plucks.clear(); self.notes.retain(|q| q.sting); }
+        let w = &mut self.wing; w.high[0] += (w.high[1] - w.high[0]) * (1.0 - (-dt / 0.7).exp()); w.lean[0] += (w.lean[1] - w.lean[0]) * (1.0 - (-dt / 0.4).exp()); let bpm = self.bpm(); let w = &mut self.wing; w.drift = (w.drift - dt).max(0.0); if w.drift > 0.0 { w.pace += (bpm - w.pace) * (1.0 - (-dt / 1.3).exp()); } else { w.pace = bpm; }
+        if self.on[0] > 0.0004 { self.due -= n as f32; while self.due <= 0.0 { self.play(); self.due += self.sixteenth() * RATE as f32; } } else if self.on[1] <= 0.0 { self.plucks.clear(); self.breaths.clear(); self.notes.retain(|q| q.sting); }
         let on = self.on[0]; let step = 1.0 / RATE as f32;
         for p in &mut self.plucks { let (l, r) = ((1.0 - p.pan).sqrt() * p.g * on, (1.0 + p.pan).sqrt() * p.g * on); for i in 0..n { if p.wait > 0.0 { p.wait -= 1.0; continue; } let x = p.d[p.i]; let y = p.d[(p.i + 1) % p.n]; let v = x + (y - x) * p.k; let w = (v + p.z) * 0.5 * p.keep; p.z = v; p.d[p.i] = w; p.i = (p.i + 1) % p.n; p.left -= 1.0; let v = v * (p.left / 2400.0).clamp(0.0, 1.0); music[i][0] += v * l; music[i][1] += v * r; send[i] += v * p.g * on * 0.18; } }
+        for b in &mut self.breaths { b.block(on, music, hall); } self.breaths.retain(|b| !b.over());
         self.plucks.retain(|p| p.left > 0.0); let mut seed = self.seed;
         for q in &mut self.notes {
-            let k = if q.sting { 1.0 } else { on }; let (l, r, wet) = ((1.0 - q.pan).sqrt() * q.g * k, (1.0 + q.pan).sqrt() * q.g * k, q.g * k * match q.kind { Kind::Vibes => 0.35, Kind::Organ => 0.25, Kind::Flute | Kind::Reed => 0.42, Kind::Keys => 0.22, Kind::Ride | Kind::Brush => 0.10, Kind::Palms | Kind::Slap => 0.2, _ => 0.0 }); let w = TAU * q.f; let out: &mut [[f32; 2]] = if q.sting { &mut *game } else { &mut *music };
+            let k = if q.sting { 1.0 } else { on }; let (l, r, wet) = ((1.0 - q.pan).sqrt() * q.g * k, (1.0 + q.pan).sqrt() * q.g * k, q.g * k * match q.kind { Kind::Vibes => 0.35, Kind::Organ => 0.25, Kind::Flute => 0.42, Kind::Keys => 0.22, Kind::Ride | Kind::Brush => 0.10, Kind::Palms | Kind::Slap => 0.2, _ => 0.0 }); let w = TAU * q.f; let out: &mut [[f32; 2]] = if q.sting { &mut *game } else { &mut *music };
             for i in 0..n { q.t += step; let t = q.t; if t < 0.0 { continue; } let mut hiss = || { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; seed as f32 / u32::MAX as f32 * 2.0 - 1.0 };
                 let v = match q.kind {
                     Kind::Organ => { let e = (t / 0.7).min(1.0) * ((q.long + 0.9 - t) / 1.2).clamp(0.0, 1.0); (((w * 1.0015 * t).sin() + (w * 0.9985 * t).sin()) * 0.5 + 0.22 * (w * 2.0 * t).sin() + 0.08 * (w * 3.0 * t).sin()) * e }
@@ -118,7 +129,6 @@ impl Score {
                     Kind::Vibes => { let e = (t * 500.0).min(1.0) * (-t * 2.4 / q.long.max(0.5) * 1.3).exp() * ((q.long * 1.6 - t) * 8.0).clamp(0.0, 1.0); ((w * t).sin() * (1.0 + 0.14 * (t * 33.0).sin()) + 0.22 * (w * 4.0 * t).sin() * (-t * 9.0).exp() + 0.07 * (w * 9.9 * t).sin() * (-t * 28.0).exp()) * e }
                     Kind::Keys => { let e = (t * 260.0).min(1.0) * (-t * 1.25).exp() * ((q.long + 0.25 - t) * 5.0).clamp(0.0, 1.0); let body = (w * t + 0.95 * (-t * 3.2).exp() * (w * t).sin()).sin(); (body + 0.10 * (w * 7.0 * t).sin() * (-t * 16.0).exp()) * e * (1.0 + 0.10 * (t * 27.0).sin()) }
                     Kind::Flute => { let e = (t / 0.045).min(1.0) * ((q.long + 0.09 - t) / 0.11).clamp(0.0, 1.0); let sway = 0.0055 * ((t - 0.22) * 3.0).clamp(0.0, 1.0); let p = w * t + sway * w / (TAU * 5.1) * (1.0 - (TAU * 5.1 * t).cos()); let x = hiss(); q.z[0] += (x - q.z[0]) * 0.16; q.z[1] += (q.z[0] - q.z[1]) * 0.05; (p.sin() + 0.10 * (2.0 * p).sin() + 0.045 * (3.0 * p).sin() + (q.z[0] - q.z[1]) * (0.06 + 0.5 * (-t * 45.0).exp())) * e }
-                    Kind::Reed => { let e = (t / 0.075).min(1.0).powf(1.4) * ((q.long + 0.12 - t) / 0.16).clamp(0.0, 1.0); let sway = 0.0045 * ((t - 0.3) * 2.2).clamp(0.0, 1.0); let p = w * t + sway * w / (TAU * 4.7) * (1.0 - (TAU * 4.7 * t).cos()); let open = 0.55 + 0.45 * (-t * 2.0).exp(); let x = hiss(); q.z[0] += (x - q.z[0]) * 0.2; (p.sin() + open * (0.30 * (3.0 * p).sin() + 0.10 * (5.0 * p).sin()) + 0.06 * (2.0 * p).sin() + q.z[0] * 0.035) * e * 0.9 }
                     Kind::Brush => { let u = (t / q.long).min(1.0); let x = hiss(); q.z[0] += (x - q.z[0]) * 0.42; q.z[1] += (q.z[0] - q.z[1]) * 0.14; (q.z[0] - q.z[1]) * (std::f32::consts::PI * u).sin().max(0.0).powf(0.8) * (0.7 + 0.3 * (t * 21.0).sin()) }
                     Kind::Ride => { let x = hiss(); q.z[0] += (x - q.z[0]) * 0.5; ((TAU * 3170.0 * t).sin() + 0.8 * (TAU * 4381.0 * t).sin() + 0.6 * (TAU * 5923.0 * t).sin()) * 0.28 * (-t * 7.0).exp() + (x - q.z[0]) * 0.7 * (-t * 11.0).exp() }
                     Kind::Low => { let f = 62.0 * t + 1.1 * (1.0 - (-t * 38.0).exp()); q.z[0] += (hiss() - q.z[0]) * 0.12; (TAU * f).sin() * (-t * 17.0).exp() + q.z[0] * (-t * 130.0).exp() * 0.8 }
@@ -127,7 +137,7 @@ impl Score {
                     Kind::Palms => { let x = hiss(); q.z[0] += (x - q.z[0]) * 0.32; q.z[1] += (q.z[0] - q.z[1]) * 0.12; let e = (-t * 60.0).exp() + if t > 0.009 { (-(t - 0.009) * 75.0).exp() * 0.7 } else { 0.0 }; (q.z[0] - q.z[1]) * e * 1.5 }
                 }; out[i][0] += v * l; out[i][1] += v * r; send[i] += v * wet; }
         }
-        self.seed = seed; self.notes.retain(|q| q.t < match q.kind { Kind::Organ => q.long + 0.9, Kind::Bass => q.long, Kind::Vibes => q.long * 1.6, Kind::Keys => q.long + 0.25, Kind::Flute | Kind::Reed => q.long + 0.12, Kind::Brush => q.long, Kind::Ride => 0.6, _ => 0.35 });
+        self.seed = seed; self.notes.retain(|q| q.t < match q.kind { Kind::Organ => q.long + 0.9, Kind::Bass => q.long, Kind::Vibes => q.long * 1.6, Kind::Keys => q.long + 0.25, Kind::Flute => q.long + 0.12, Kind::Brush => q.long, Kind::Ride => 0.6, _ => 0.35 });
     }
 }
 /// Which mood suits the hour and the place.
