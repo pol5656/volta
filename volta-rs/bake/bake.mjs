@@ -4,8 +4,8 @@
 // A mesh file: u32 length, JSON head { meshes: [{ name, vo, vn, io, in, r, h, leaf }] }, padding to 4, vertices, indices (u32).
 // Vertex, 24 bytes: position f32x3, normal i8x3 + material u8, colour u8x4 (square root of linear light; a = sky or gloss), uv u16x2.
 import { root, base, own, decode } from './shim.mjs';
-import fs from 'node:fs'; import { spawn } from 'node:child_process';
-const OUT = own + 'volta-rs/assets/', job = process.argv[2], [shard, of] = (process.argv[3] || '0/1').split('/').map(Number);
+import fs from 'node:fs'; import { pathToFileURL } from 'node:url'; import { spawn } from 'node:child_process';
+const HERE = pathToFileURL(own).href, OUT = own + 'volta-rs/assets/', job = process.argv[2], [shard, of] = (process.argv[3] || '0/1').split('/').map(Number);
 if (!job) {
   fs.mkdirSync(OUT + 'marks', { recursive: true }); const t = Date.now();
   const run = (...a) => new Promise((ok, no) => spawn(process.execPath, [import.meta.filename, ...a], { stdio: 'inherit' }).on('exit', c => c ? no(new Error(a.join(' ') + ' failed')) : ok()));
@@ -154,14 +154,14 @@ if (job === 'marks') {
 }
 if (job === 'city') {
   const { loadLand } = await import(base + 'src/land.js'); await loadLand(); const { levelOf } = await import(base + 'src/footing.js'), { landmarks, covered: cov } = await import(base + 'src/world.js'), { loadPack, project } = await import(base + 'src/data.js'), { STARTS, SIGHTS } = await import(base + 'src/places.js');
-  const marks = landmarks().map(m => { const [x, z] = project(...m.meta.at); return { id: m.meta.id, name: m.meta.name, about: m.meta.about, x, z, y: levelOf(m.meta), solid: m.meta.solid || [], covers: m.meta.covers || [] }; }), hidden = {}, { HIDDEN } = await import(base + 'src/hidden.js'), named = [...HIDDEN, 95813, 95921, ...landmarks().flatMap(m => m.meta.replaces || [])]; let n = 0;
+  const marks = landmarks().map(m => { const [x, z] = project(...m.meta.at); return { id: m.meta.id, name: m.meta.name, about: m.meta.about, x, z, y: m.meta.id === 'laberint_horta' ? 0 : levelOf(m.meta), /* the original sinks the maze */ solid: m.meta.solid || [], covers: m.meta.covers || [] }; }), hidden = {}, { HIDDEN } = await import(base + 'src/hidden.js'), named = [...HIDDEN, 95813, 95921, ...landmarks().flatMap(m => m.meta.replaces || [])]; let n = 0;
   for (const f of fs.readdirSync(root + 'public/data/cells').filter(f => /^-?\d+_-?\d+\.json$/.test(f))) { const p = await loadPack('./data/cells/' + f), h = named, gid = p.get('gid'), count = p.get('h').length; const set = new Set(h), covered = new Set(); for (const i of cov(p)) covered.add(i); const L = []; for (let i = 0; i < count; i++) if (covered.has(i) || set.has(gid[i])) L.push(i); if (L.length) { hidden[f.slice(0, -5)] = L; n += L.length; } }
   if (fs.existsSync(root + 'src/agency/site.js')) marks.push(await (await import('./rooms.mjs')).agency('mark'));
   fs.writeFileSync(OUT + 'city.json', JSON.stringify({ marks, hidden, starts: STARTS.map(([name, la, lo, b]) => { const [x, z] = project(la, lo); return { name, x, z, yaw: b * Math.PI / 180 }; }), sights: SIGHTS.map(([name, la, lo, r, about]) => { const [x, z] = project(la, lo); return { name, x, z, r, about }; }) })); say(marks.length, 'landmarks', n, 'houses they replace');
 }
-/** Trains: every series with its cars, doors shut (0), open to the left (1) or to the right (2), and a plain shape for afar. */
+/** From this repository even with VOLTA_JS: the original does not know the trains of Rodalies. Trains: every series with its cars, doors shut (0), open to the left (1) or to the right (2), and a plain shape for afar. */
 if (job === 'trains') {
-  const { SERIES, ON, train } = await import(base + 'src/transit/stock/facts.js'), { shapes } = await import(base + 'src/transit/stock/index.js'), P = new Pool(), series = {}, no = [];
+  const { SERIES, ON, train } = await import(HERE + 'src/transit/stock/facts.js'), { shapes } = await import(HERE + 'src/transit/stock/index.js'), P = new Pool(), series = {}, no = [];
   const lay = (g, open = 0, wide = 0) => { const A = g.attributes, ix = g.index, V = A.position; for (let q = 0; q < ix.count; q++) { const i = ix.getX(q), k = Math.round(A.aK.getY(i) * 255 / 40), lamp = Math.round(A.aK.getX(i) * 255 / 20), c = [A.aC.getX(i), A.aC.getY(i), A.aC.getZ(i)].map(v => v * v), ao = A.aC.getW(i), me = A.aS.getY(i), ro = A.aS.getX(i); let z = V.getZ(i), x = V.getX(i); const left = k === 1 || k === 2, moves = k && (open === 1 && left || open === 2 && !left); if (moves) { z += (k % 2 ? -1 : 1) * wide / 2 * .94; x += left ? -.045 : .045; } const mat = lamp === 1 || lamp === 2 || lamp === 7 || lamp === 3 ? 6 : me > .6 ? 3 : ro < .3 ? 2 : 0, d = lamp ? 1 : .35 + .65 * ao; P.v(x, V.getY(i), z, A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i), mat, c[0] * d, c[1] * d, c[2] * d, 1); } };
   for (const id of new Set(Object.values(ON).flatMap(l => l.map(q => q[0])))) try { const F = SERIES[id], S = await shapes(id), info = train(F); series[id] = { cars: F.cars, at: info.at, length: info.length, w: F.w, floor: F.floor, kinds: {} };
     for (const kind of new Set(F.cars)) { const K = S.kinds[kind]; for (const o of [0, 1, 2]) { P.open(`train:${id}/${kind}/${o}`); lay(K.body, o, F.door.wide); P.close(); } P.open(`train:${id}/${kind}/far`); lay(K.far); P.close(); series[id].kinds[kind] = { seats: K.seats.map(s => [s.x, s.y, s.z, s.yaw]), doors: K.doors, half: K.half }; } } catch (e) { no.push(id + ': ' + e.stack.slice(0, 200)); }
