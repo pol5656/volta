@@ -116,12 +116,16 @@ The city changes with the date: every kind of tree buds, flowers, turns and shed
 - **A native program** in Rust, with traced light, reflections and shadows from street lamps.
 - **Light traced with rays:** light bounces from wall to wall, and every street has its own shade and colour by the hour.
 - **Cinema light:** a warm sun, bluish shadows that soften with distance, clouds with volume and rays between the leaves of the plane trees. Where the graphics card cannot keep up, it steps down by itself.
+- **A living sky:** clouds with volume that the pigeon can fly through, and a shower now and then. Lightning and thunder come with only some storms, and the further the lightning, the later the thunder.
+- **Water of harbour and sea:** waves of many sizes that calm down with distance, mirrors, and rings when it rains.
+- **Birds of each season:** clouds of starlings on winter evenings, cormorants in a V, storks and falcons that glide, and sparrows, blackbirds, magpies and doves in the trees and on the cornices.
 - **Its own music, by the hour:** calm jazz at night, with electric piano, double bass and brushes, and cheerful tunes on ocarina by day. When the pigeon climbs above the roofs, flutes, oboe and horn lead into a song of its own for flying: major by day, minor by night.
 - **Ring roads and tunnels:** 37 km of roads below ground, and streets without humps.
 - **More city:** 3,865 houses and 110 churches that were missing, the Carretera de les Aigües, and tram lines T1 to T6.
 - **People with lives:** each has a name, an age, a job and a plan for the day. Follow them with `F`, even into the metro.
 - **Street manners:** people make room as they pass and turn their shoulders, greet those they know, take the stairs step by step and open umbrellas in the rain. Bump into somebody and you both stagger, and one of you says sorry.
-- **Different riders** on every bike and motorbike, and your own character when you ride.
+- **Different riders** on every bike and motorbike, and your own character when you ride. Motorbikes lean into the bends, and a crash throws you off.
+- **Buses with sense:** they stop at the lights, queue and go through nobody, and still keep the timetable.
 - **Body physics:** people fall, roll and get up, and chairs, bins and signs go flying.
 - **Activities to play:** climb a castell, dance sardanes, petanca, busk with a violin, a round of tapas, and an album of fifteen photos.
 - **A free hour:** ten things people in Barcelona really do, each in its place and at its hour.
@@ -154,7 +158,7 @@ The third step downloads the original game: some interiors and buildings come fr
 | `Z`, `Tab` | off the bike, fly as a pigeon |
 | `V`, mouse | change view, look around |
 | `T` `,` `.` `G` `U` | move the clock, next day, back to real time |
-| `K`, `L` | rain (or snow, in winter), light quality |
+| `K`, `L` | weather (rain, thunderstorm, snow in winter, dry), light quality |
 | `9` | the next season |
 | `M`, `J` | map, journal with activities and missions |
 | `F`, `P` | follow somebody, photo camera |

@@ -85,7 +85,7 @@ impl Rigs {
 
 // ---------- points and rods
 /// A car as something to hit: its middle, heading, half its length and width, its height, and how high the road lies.
-#[derive(Clone, Copy)] pub struct Block { pub x: f32, pub z: f32, pub yaw: f32, pub long: f32, pub wide: f32, pub tall: f32, pub y: f32 }
+#[derive(Clone, Copy)] pub struct Block { pub x: f32, pub z: f32, pub yaw: f32, pub long: f32, pub wide: f32, pub tall: f32, pub y: f32, /** parked: its walls belong to the street as well, and only this box knows how low they are */ pub stands: bool }
 impl Block { /// How high the car is at a spot along it: bonnet, windscreen, roof, boot.
     fn top(&self, a: f32) -> f32 { let k = a / self.long; if self.tall > 2.0 { return self.tall; } let hood = self.tall * 0.62; if k > 0.45 { hood - (k - 0.45) * 0.3 } else if k > 0.05 { hood + (0.45 - k) / 0.4 * (self.tall - hood) } else if k > -0.55 { self.tall } else { self.tall - (-0.55 - k) / 0.45 * (self.tall - hood) * 0.9 } } }
 pub struct Site<'a> { pub land: &'a Land, pub st: &'a Streets, pub cars: &'a [Block] }
@@ -101,11 +101,11 @@ impl Points {
     /// Moves on by dt. more: whatever else holds the points in shape.
     fn step(&mut self, dt: f32, s: &Site, soft: f32, more: impl Fn(&mut [Vec3])) {
         self.left += dt.min(0.05); while self.left >= H { self.left -= H; let n = self.p.len(); let mean = (0..n).map(|k| self.p[k] - self.q[k]).sum::<Vec3>() / n as f32;
-            for k in 0..n { let mut v = self.p[k] - self.q[k]; v = mean + (v - mean) * 0.992; let l = v.length(); if l > 17.0 * H { v *= 17.0 * H / l; } self.q[k] = self.p[k]; self.p[k] += v * 0.9992 - Vec3::Y * 9.81 * H * H; }
+            for k in 0..n { let mut v = self.p[k] - self.q[k]; v = mean + (v - mean) * 0.992; let l = v.length(); if l > 34.0 * H { v *= 34.0 * H / l; } self.q[k] = self.p[k]; self.p[k] += v * 0.9992 - Vec3::Y * 9.81 * H * H; }
             for _ in 0..7 { for &(a, b, l, k) in &self.rods { let d = self.p[b] - self.p[a]; let e = d.length().max(1e-4); let k = if k < 0.0 { soft * -k } else { k }; let c = d * ((e - l) / e * 0.5 * k); self.p[a] += c; self.p[b] -= c; } for &(a, b, l) in &self.apart { let d = self.p[b] - self.p[a]; let e = d.length().max(1e-4); if e < l { let c = d * ((e - l) / e * 0.35); self.p[a] += c; self.p[b] -= c; } } more(&mut self.p); }
             for k in 0..n { let r = self.r[k]; let p = &mut self.p[k];
                 for c in s.cars { let (dx, dz) = (p.x - c.x, p.z - c.z); if dx.abs() + dz.abs() > c.long * 1.5 + 2.0 { continue; } let (hx, hz) = (c.yaw.sin(), -c.yaw.cos()); let (a, b) = (dx * hx + dz * hz, -dx * hz + dz * hx); let (ea, eb) = (c.long + r - a.abs(), c.wide + r - b.abs()); if ea <= 0.0 || eb <= 0.0 { continue; } let up = c.y + c.top(a) + r - p.y; if up <= 0.0 { continue; } if up < 0.30 || up < ea.min(eb) { p.y += up; let d = *p - self.q[k]; self.q[k].x += d.x * 0.02; self.q[k].z += d.z * 0.02; } else if ea < eb { let q = ea * a.signum(); p.x += hx * q; p.z += hz * q; } else { let q = eb * b.signum(); p.x -= hz * q; p.z += hx * q; } }
-                let y = s.floor(p.x, p.z) + r; let fall = (self.q[k].y - p.y) / H; if p.y < y + 2.2 { let mut w = [p.x, p.z]; if s.st.resolve(&mut w, r).is_some() { let hit = (w[0] - p.x).hypot(w[1] - p.z) / H; self.hard = self.hard.max(hit.min(12.0)); (p.x, p.z) = (w[0], w[1]); self.q[k] = self.q[k].lerp(*p, 0.25); } }
+                let y = s.floor(p.x, p.z) + r; let fall = (self.q[k].y - p.y) / H; let over = s.cars.iter().any(|c| c.stands && { let (dx, dz) = (p.x - c.x, p.z - c.z); let (hx, hz) = (c.yaw.sin(), -c.yaw.cos()); (dx * hx + dz * hz).abs() < c.long + r + 0.12 && (-dx * hz + dz * hx).abs() < c.wide + r + 0.12 }); if p.y < y + 2.2 && !over { let mut w = [p.x, p.z]; if s.st.resolve(&mut w, r).is_some() { let hit = (w[0] - p.x).hypot(w[1] - p.z) / H; self.hard = self.hard.max(hit.min(12.0)); (p.x, p.z) = (w[0], w[1]); self.q[k] = self.q[k].lerp(*p, 0.25); } }
                 let y = s.floor(p.x, p.z).min(y + 0.3 - r) + r; if p.y < y { self.hard = self.hard.max(fall); p.y = y; let d = *p - self.q[k]; let g = self.grip; self.q[k].x += d.x * g; self.q[k].z += d.z * g; self.q[k].y = y + fall.min(0.0) * 0.0 - (fall * 0.12).min(1.0) * H; } }
         }
     }
@@ -167,7 +167,11 @@ impl Loose {
     pub fn step(&mut self, dt: f32, s: &Site) { self.age += dt; if self.sleep > 1.0 && !s.cars.iter().any(|c| (c.x - self.pts.p[0].x).hypot(c.z - self.pts.p[0].z) < c.long + self.size.max_element() * 2.0 + 0.6) { return; } self.pts.step(dt, s, 1.0, |_| {}); if self.pts.speed() < 0.3 { self.sleep += dt; } else { self.sleep = 0.0; } }
     /// How it lies: its turn, and where the middle of its foot is.
     pub fn place(&self) -> (Quat, Vec3) { let p = &self.pts.p; let sum = |a: usize| -> Vec3 { (0..8).map(|k| if k & a > 0 { p[k] } else { -p[k] }).sum() }; let y = sum(2).normalize_or(Vec3::Y); let x = sum(1); let x = (x - y * x.dot(y)).normalize_or(y.any_orthonormal_vector()); let q = Quat::from_mat3(&Mat3::from_cols(x, y, x.cross(y))); (q, self.pts.mid() - y * self.size.y) }
-    pub fn mesh(&self, part: &(Vec<V>, Vec<u32>), from: Vec3, v: &mut Vec<V>, i: &mut Vec<u32>) { let (q, at) = self.place(); let m = Mat3::from_quat(q); let o = v.len() as u32; let s = Vec3::new(self.scale[0], self.scale[1], self.scale[0]); let t = [0, 8, 16].map(|k| ((self.tint >> k) & 255) as f32 / 255.0); v.extend(part.0.iter().map(|w| { let d = Vec3::new((w.nm as u8 as i8) as f32, ((w.nm >> 8) as u8 as i8) as f32, ((w.nm >> 16) as u8 as i8) as f32) / 127.0; let mat = w.nm >> 24; let col = if mat == 9 { (0..3).fold(w.col & 0xff000000, |c, k| c | ((((w.col >> (8 * k)) & 255) as f32 * t[k]) as u32) << (8 * k)) } else { w.col }; V { pos: (at - from + m * (Vec3::from(w.pos) * s)).to_array(), nm: nm((m * d).to_array(), mat), col, uv: w.uv } })); i.extend(part.1.iter().map(|k| k + o)); }
+    pub fn mesh(&self, part: &(Vec<V>, Vec<u32>), from: Vec3, v: &mut Vec<V>, i: &mut Vec<u32>) { let (q, at) = self.place(); turned(part, q, at - from, Vec3::new(self.scale[0], self.scale[1], self.scale[0]), self.tint, v, i); }
+}
+/// A thing turned any way, its paint in the colour it has.
+pub fn turned(part: &(Vec<V>, Vec<u32>), q: Quat, at: Vec3, s: Vec3, tint: u32, v: &mut Vec<V>, i: &mut Vec<u32>) {
+    { let m = Mat3::from_quat(q); let o = v.len() as u32; let t = [0, 8, 16].map(|k| ((tint >> k) & 255) as f32 / 255.0); v.extend(part.0.iter().map(|w| { let d = Vec3::new((w.nm as u8 as i8) as f32, ((w.nm >> 8) as u8 as i8) as f32, ((w.nm >> 16) as u8 as i8) as f32) / 127.0; let mat = w.nm >> 24; let col = if mat == 9 { (0..3).fold(w.col & 0xff000000, |c, k| c | ((((w.col >> (8 * k)) & 255) as f32 * t[k]) as u32) << (8 * k)) } else { w.col }; V { pos: (at + m * (Vec3::from(w.pos) * s)).to_array(), nm: nm((m * d).to_array(), mat), col, uv: w.uv } })); i.extend(part.1.iter().map(|k| k + o)); }
 }
 /// A knee that gives: springs towards 0 after a landing.
 #[derive(Clone, Copy, Default)] pub struct Spring { pub x: f32, pub v: f32 }

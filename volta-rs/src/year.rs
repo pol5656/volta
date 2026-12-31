@@ -51,12 +51,8 @@ pub fn average(c: &Clock) -> f32 { let d = c.today(); let n = (d - days(date(d).
 pub fn degrees(c: &Clock, rain: f32) -> f32 { let d = c.today(); let n = (d - days(date(d).0, 1, 1)) as f32; let swing = hash(d as i32, 411) + hash(d as i32 - 1, 411) - 1.0; 18.2 - 7.4 * (TAU * (n - 24.0) / 365.25).cos() + 3.6 * (TAU * (c.hour() - 15.0) / 24.0).cos() + 2.6 * swing - 2.5 * rain }
 /// The next time that a season is at its best, at the hour it is now.
 pub fn best(c: &Clock, k: usize) -> f64 { let d = c.today(); let (y, _, _) = date(d); let (m, q) = BEST[k % 4]; let to = [y, y + 1].map(|y| days(y, m, q)).into_iter().find(|t| *t >= d).unwrap_or(d); crate::clock::at(to, c.hour()) }
-/// What falls from the sky in the hours of `t`: 0 nothing, 1 rain, 2 a thunderstorm, 3 snow. The same for everybody. Spring has showers, summer a storm in the late afternoon, autumn whole wet days; winter is dry, and once in a while it snows.
-pub fn sky(c: &Clock) -> u8 {
-    let d = c.today(); let y = Year::at(c); let k = (c.hour() / 3.0) as i32; let day = hash(d as i32, 405); let block = hash(d as i32 * 8 + k, 404); let share = |a: [f32; 4]| -> f32 { (0..4).map(|i| y.part[i] * a[i]).sum() };
-    if y.part[SUMMER] > 0.5 { return if day < 0.12 && (15..22).contains(&(c.hour() as i32)) && block < 0.7 { 2 } else { 0 }; }
-    if day >= share([0.34, 0.12, 0.30, 0.17]) || block >= share([0.42, 0.7, 0.78, 0.55]) { return 0; } if y.part[WINTER] > 0.8 && hash(d as i32, 407) < 0.22 { 3 } else { 1 }
-}
+/// What falls from the sky at a moment: 0 nothing, 1 rain, 2 a thunderstorm, 3 snow. storm.rs says when; on a few days of winter it is snow.
+pub fn sky(c: &Clock) -> u8 { let f = crate::game::storm::forecast(c.t); if f.rain <= 0.0 { 0 } else if Year::at(c).part[WINTER] > 0.8 && hash(c.today() as i32, 407) < 0.22 { 3 } else if f.storm > 0.0 { 2 } else { 1 } }
 
 #[cfg(test)] mod tests {
     use super::*;
@@ -67,8 +63,8 @@ pub fn sky(c: &Clock) -> u8 {
             let z = Year::on((n + 1) as f32 % 365.0); for (a, b) in y.leaf.iter().flatten().chain(&y.part).zip(z.leaf.iter().flatten().chain(&z.part)) { assert!((a - b).abs() < 0.36, "day {n}: {a} to {b}"); } }
         for (k, (m, d)) in BEST.into_iter().enumerate() { assert_eq!(on(m, d).now(), k); }
     }
-    #[test] fn snow_keeps_to_winter_and_storms_to_summer() {
+    #[test] fn snow_keeps_to_winter_and_storms_like_it_hot() {
         let mut n = [[0; 4]; 4]; for d in days(2020, 1, 1)..days(2030, 1, 1) { for h in [1.0, 4.0, 7.0, 10.0, 13.0, 16.0, 19.0, 22.0] { let c = Clock { t: crate::clock::at(d, h) }; n[Year::at(&c).now()][sky(&c) as usize] += 1; } }
-        assert!(n[WINTER][3] > 0 && n[SPRING][3] + n[SUMMER][3] + n[AUTUMN][3] == 0, "{n:?}"); assert!(n[SUMMER][2] > 0 && n[SPRING][2] + n[AUTUMN][2] + n[WINTER][2] == 0, "{n:?}"); assert!(n[AUTUMN][1] > n[SUMMER][1] + n[SUMMER][2], "{n:?}");
+        assert!(n[WINTER][3] > 0 && n[SPRING][3] + n[SUMMER][3] + n[AUTUMN][3] == 0, "{n:?}"); let share = |k: usize| n[k][2] as f32 / (n[k][1] + n[k][2]) as f32; assert!([SPRING, AUTUMN, WINTER].iter().all(|k| share(SUMMER) > share(*k)), "{n:?}"); assert!(n[AUTUMN][1] + n[AUTUMN][2] > n[SUMMER][1] + n[SUMMER][2], "{n:?}");
     }
 }

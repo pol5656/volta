@@ -30,7 +30,7 @@ Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` o
 | Wheel, V | nearer or further, own eyes |
 | T, `,` and `.`, G | later in the day, an hour back or on, the next day |
 | U | back to the real time in Barcelona |
-| K, O | rain (in winter K goes on to snow), sound |
+| K, O | weather (rain, thunderstorm, in winter also snow, dry), sound |
 | 9 | the next season |
 | X, Y | the next station of the car radio, the radio on and off (at the wheel) |
 | L | traced light: off, low, high |
@@ -85,7 +85,7 @@ The date decides the season, and nothing jumps: `src/year.rs` gives, for any day
 - `wardrobe.rs` cuts four wardrobes out of the same baked people: heat, mild (as baked), cool and cold. They are chosen by the average temperature of the day, not by the name of the season. All four must keep the same corners, and a test sees to it.
 - `season.rs` puts on the streets what comes and goes with the year: leaves and petals under the trees that shed them, parasols and bathers, strings of light in December, starlings at dusk, breath in the cold, butterflies.
 - `versions.rs` plays the written tunes of `score.rs` in each season's way. The melody stays note for note; players, speed, key, chords and beat change, and two rounds in six are the first version. `VOLTA_TAPES=folder cargo test --release every_season` keeps 80 seconds of each to listen to.
-- Snow on Barcelona's streets is rare, so it does not fall by itself except on a few winter days; `K` asks for it.
+- When something falls is up to `storm.rs`; `year.rs` says whether it is snow. Snow on Barcelona's streets is rare, so it does not fall by itself except on a few winter days; `K` asks for it.
 
 ## Languages
 
@@ -195,6 +195,9 @@ cargo test --release                                # the calendar, the timetabl
 - `bvh.rs` puts boxes round triangles, for cards without ray queries. Cells bring theirs from the thread that builds them; the library's shapes go to the card when one stands near.
 - `rays.rs` and `rays.wgsl` trace the light: a small picture of what is seen, one to three rays a dot, 48 frames gathered together (9 near the rider), four rounds of smoothing. The rays meet simplified shapes: far versions of things, one blob a tree crown, houses without balconies. `--inspect` shows what they see.
 - `alive.rs` is what makes a street more than its people: swifts, gulls and parakeets, dogs and cats, umbrellas, neighbours at the rail, falling leaves, and the glow round lamps and headlights (`vs_halo` in `shader.wgsl`). What hangs on the balconies is built with them in `cell.rs`; the calls and cries are chosen in `ears.rs` and made in `bake/sounds.mjs`. `--do 'pet'` goes to the nearest animal and prints how much is about.
+- `storm.rs` is the weather: a forecast by the clock, so that everybody has the same showers (some 7 % of the time, more in autumn, most of it without thunder), lightning, and thunder made from the length of the bolt and its distance. `--rain`, `--storm`, `--snow` and `--dry` choose it; `--do 'bolt 1500'` strikes so many metres ahead. `cloud.rs` and `cloud.wgsl` draw clouds from 640 to 1,010 metres up in a small picture of their own, laid over the city by distance, so that one can fly through them; the water is in `cloud.wgsl` too (`swell`, `water`).
+- `birds.rs` is the birds besides swifts and gulls: flocks by season and hour, and small ones that sit and move on. `--do 'birds 4'` sends cormorants; the numbers are at the top of the file.
+- `coach.rs` drives the buses near the player: `transit.rs` says when each is due, `coach.rs` how it gets there, with lights, queues and people in the way. It never leaves a stop early and makes up for lost time. `--do 'buses'` prints how late each is, `'redbus'` looks at one that waits.
 - `body.rs` holds skeletons, falls and loose things, `act.rs` what the player and the street do to each other, `ui.rs` everything written over the picture.
 - `gait.rs` is how a body carries itself, worked out and not baked: whom one makes room for and at which side (`meet`), the shoulder turned on the way past, feet on the treads of stairs, weight, and what people do while they wait, in the rain and in the heat. `manners.rs` is what happens between the player and passers-by: a brush, an apology, a thank you. To look at them, `--do` has `meet`, `seat`, `breath`, `look` and `snap FILE` (a picture on the way, also from another spot).
 - Openings in the fronts are set back into the wall by the shader alone (`sink` in `shader.wgsl`), with their own thickness and shadow; brick, stone, stains and cracks come from `assets/walls.rgba`. Awnings, glazed galleries, balconies and pipes are real shapes from `cell.rs`.

@@ -1,5 +1,5 @@
 // Everything is measured from the camera, so that ten kilometres from the origin nothing trembles. Depth runs from 1 (near) to 0 (far).
-struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32>, moon: vec4<f32>, day: vec4<f32>, year: vec4<f32>, leaf: array<vec4<f32>, 16> };
+struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32>, moon: vec4<f32>, day: vec4<f32>, sky: vec4<f32>, bolt: vec4<f32>, year: vec4<f32>, leaf: array<vec4<f32>, 16> };
 // before: the last frame's vp. rx, ry, rz: the way through a dot of the picture; their fourth numbers, where the rider is. dcam: how far the camera moved, frame number. dhero: the rider, and 1 if there is a last frame.
 // rt: level (0 none, 1 light, 2 and mirrors), rays a dot, frames to gather over, 1 to look at what the rays see. size: the picture in dots; 1 if post.rs develops it; the wind, from .3 to 1.5
 // air: 1 below the street, how wet it is, share of shops that are open
@@ -88,10 +88,11 @@ fn shade(r: vec3<f32>, n: vec3<f32>, at: vec4<f32>) -> f32 {
 }
 /// Clouds with a lit side and a base: how thick they are is asked twice more on the way to the sun. High above them, thin streaks of ice.
 fn heap(p: vec2<f32>) -> f32 { let q = p * 1.6 + fbm(p * 3.) * .5; return fbm(q) + (vnoise(q * 13.) - .5) * .045 + (vnoise(q * 27. + 5.) - .5) * .022; }
+var<private> airy: bool = false; // the clouds are drawn after, as things in the air (cloud.wgsl)
 fn clouds_(d: vec3<f32>, under: vec3<f32>, s: f32, day: f32) -> vec3<f32> {
   var c = under; let far = smoothstep(.012, .17, d.y); let w = g.m.x * .0022; let ice = d.xz / (d.y + .22); let e = vec2(ice.x * .8 + ice.y * .6, ice.y * .8 - ice.x * .6); let streak = smoothstep(.52, .95, fbm(vec2(e.x * .9 + fbm(e * 1.3) * .9, e.y * 5.) + w * .6) * (.62 + .75 * vnoise(e * .8 + 3.)));
   c = mix(c, g.hor.rgb * .75 + g.sunc.rgb * .16, streak * .55 * far);
-  let p = d.xz / (d.y + .12) * 1.1 + w; let f = heap(p); let k = smoothstep(g.n.y + .02, g.n.y + .20, f) * far; if (k < .004) { return c; }
+  if (airy) { return c; } let p = d.xz / (d.y + .12) * 1.1 + w; let f = heap(p); let k = smoothstep(g.n.y + .02, g.n.y + .20, f) * far; if (k < .004) { return c; }
   let to = g.sun.xz / max(g.sun.y + .35, .35); let thick = max(f - g.n.y, 0.); let over = max(heap(p + to * .05) - g.n.y, 0.) + .8 * max(heap(p + to * .13) - g.n.y, 0.); let lit = exp(-over * 5.5) * (1. - exp(-thick * 26.) * .25); let base = smoothstep(.05, .42, thick);
   let shade_ = mix(g.zen.rgb * .55 + g.hor.rgb * .46, g.hor.rgb * .40 + g.zen.rgb * .16, base * .8); let edge = pow(s, 7.) * exp(-thick * 13.) * 1.1; return mix(c, shade_ + g.sunc.rgb * (lit * .36 + edge * .45 * day), k * mix(.94, .82, exp(-thick * 9.)));
 }
@@ -114,7 +115,7 @@ fn done(c: vec3<f32>) -> vec3<f32> { if (g.size.z > .5) { return pack(c); } retu
 var<private> own_light: bool = false;
 struct S { c: vec3<f32>, n: vec3<f32>, gloss: f32, metal: f32, glow: vec3<f32>, ao: f32, thin: f32, /** how much of the sun is kept off by what is drawn but not built */ dim: f32 };
 /// The clouds go by, and their shadows with them.
-fn drift(r: vec3<f32>) -> f32 { if (g.m.y > .5) { return 1.; } let p = (r.xz + g.cam.xz - g.sun.xz / max(g.sun.y, .15) * r.y) / 210. + g.m.x * vec2(.021, .012); let k = vnoise(p) * .65 + vnoise(p * 2.3 + 9.) * .35; return 1. - .42 * smoothstep(g.n.y + .02, g.n.y + .22, k) * smoothstep(.5, .1, g.m.y); }
+fn drift(r: vec3<f32>) -> f32 { if (g.m.y > .5) { return 1.; } if (g.sky.z > .5) { return sun_under(r + g.cam.xyz); } let p = (r.xz + g.cam.xz - g.sun.xz / max(g.sun.y, .15) * r.y) / 210. + g.m.x * vec2(.021, .012); let k = vnoise(p) * .65 + vnoise(p * 2.3 + 9.) * .35; return 1. - .42 * smoothstep(g.n.y + .02, g.n.y + .22, k) * smoothstep(.5, .1, g.m.y); }
 /// Below: rows of lamps, and no sky.
 fn under_light(s: S, r: vec3<f32>) -> vec4<f32> {
     let room = g.air.x > 1.5;
@@ -207,7 +208,7 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
 /// Small stones with round edges, two sizes of them.
 fn grains(p: vec2<f32>) -> f32 { let q = vec2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8); return clamp(.5 + 1.5 * (vnoise(p * 31.) * .6 + vnoise(q * 67.) * .4 - .5), 0., 1.); }
 fn wide(p: vec3<f32>) -> vec2<f32> { let a = dpdx(p); let b = dpdy(p); return vec2(max(length(a.xz), length(b.xz)), length(a) + length(b)); }
-@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && abs(g.air.w - 1.) < .5) { discard; } if (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy)) { discard; } let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
+@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && abs(g.air.w - 1.) < .5) { discard; } if (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy)) { discard; } let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } if (i.mat == 8u && n.y > .7 && g.air.x < .5 && g.rt.w < .5) { return water(i.r, n, i.p, w); } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
 /// Down in the entrance of a station: tiles and stone under its own lamps, which no light of the sky replaces.
 fn lamplit(i: VO, n: vec3<f32>, w: vec2<f32>) -> S {
   var s: S; s.c = i.col.rgb; s.n = n; s.gloss = .12; s.metal = 0.; s.ao = 1.; s.thin = 0.; s.dim = smoothstep(-.6, -2.6, i.l.y); let p = i.l;
@@ -250,7 +251,8 @@ fn lobby(i: VO, n: vec3<f32>, w: vec2<f32>) -> vec4<f32> {
 // ---------- houses
 struct WV { @location(0) pos: vec3<f32>, @location(1) nm: vec4<f32>, @location(2) uv: vec2<f32>, @location(3) size: vec2<f32>, @location(4) col: vec4<f32>, @location(5) par: u32 };
 struct WO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @location(1) n: vec3<f32>, @location(2) uv: vec2<f32>, @location(3) @interpolate(flat) size: vec2<f32>, @location(4) @interpolate(flat) col: vec3<f32>, @location(5) @interpolate(flat) par: u32, @location(6) @interpolate(flat) fl: u32 };
-@vertex fn vs_wall(v: WV, i: II) -> WO { var o: WO; o.r = v.pos + (i.at - g.cam.xyz); if ((u32(v.col.a * 255. + .5) & 15u) == 8u && v.par > 0u) { let t = g.m.x * 1.9 + f32(v.par) * .7; o.r += v.nm.xyz * (.035 + .035 * sin(t) + .03 * sin(t * 2.7 + v.uv.x * 5.)) * v.uv.y * (1. + g.air.y); } o.p = g.vp * vec4(o.r, 1.); o.n = v.nm.xyz; o.uv = v.uv; o.size = v.size; o.col = v.col.rgb * v.col.rgb; o.par = v.par; o.fl = u32(v.col.a * 255. + .5); return o; }
+@vertex fn vs_wall(v: WV, i: II) -> WO { var o: WO; var bent = v.nm.xyz; o.r = v.pos + (i.at - g.cam.xyz); if ((u32(v.col.a * 255. + .5) & 15u) == 8u && v.par > 0u) { let at = o.r.xz + g.cam.xz; let gust = vnoise((at - vec2(.86, .5) * g.m.x * 5.) / 17.); let w = g.size.w * (.25 + 1.35 * gust * gust); let t = g.m.x * (1.5 + w) + f32(v.par) * .7; let y = v.uv.y; let side = normalize(vec3(-v.nm.z, 0., v.nm.x) + vec3(0., .0001, 0.)); let sail = max(dot(v.nm.xz, vec2(-.86, -.5)), 0.); // the wind presses it to the wall on one side of the street, and lifts it on the other
+  let belly = w * (.10 + .16 * (1. - sail)) * y; let run = sin(t * 2.1 - y * 2.6 + v.uv.x * 3.7 + at.x + at.y) * .6 + sin(t * 3.7 - y * 4.1 + v.uv.x * 7.3) * .4; o.r += v.nm.xyz * max(.02 * y + belly * (.62 + .5 * sin(t)) + run * .075 * w * y, 0.) + side * (sin(t * .9 + 1.) * .06 + run * .03) * w * y; o.r.y += y * y * w * .035; bent = v.nm.xyz + side * run * w * .34 * y - vec3(0., belly * .8, 0.); } o.p = g.vp * vec4(o.r, 1.); o.n = bent; o.uv = v.uv; o.size = v.size; o.col = v.col.rgb * v.col.rgb; o.par = v.par; o.fl = u32(v.col.a * 255. + .5); return o; }
 fn boxd(p: vec2<f32>, b: vec2<f32>) -> f32 { let d = abs(p) - b; return max(d.x, d.y); }
 const AWN = array<vec3<f32>, 6>(vec3(.30, .03, .03), vec3(.02, .09, .05), vec3(.03, .06, .16), vec3(.45, .30, .08), vec3(.03, .03, .035), vec3(.42, .39, .33));
 /// One front: ground floor with shops, storeys of windows with their shutters, a cornice. par and size say how many of each.
@@ -375,7 +377,7 @@ struct SO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @locati
 struct KO { @builtin(position) p: vec4<f32>, @location(0) d: vec2<f32> };
 @vertex fn vs_sky(@builtin(vertex_index) k: u32) -> KO { let c = vec2(f32(k & 1u) * 4. - 1., f32(k >> 1u) * 4. - 1.); var o: KO; o.p = vec4(c, 0., 1.); o.d = c; return o; }
 @fragment fn fs_sky(i: KO) -> @location(0) vec4<f32> { // the fourth number tells post.rs that nothing stands in the way of the light
-  let q = g.inv * vec4(i.d, .5, 1.); let d = normalize(q.xyz / q.w); return vec4(done(sky(vec3(d.x, max(d.y, 0.), d.z), true) * g.m.w), select(1., 0., g.size.z > .5)); }
+  let q = g.inv * vec4(i.d, .5, 1.); let d = normalize(q.xyz / q.w); airy = g.sky.z > .5; var c = sky(vec3(d.x, max(d.y, 0.), d.z), true); if (!airy) { c += strike(d); } return vec4(done(c * g.m.w), select(1., 0., g.size.z > .5)); }
 struct TI { @location(0) pos: vec3<f32>, @location(1) uv: vec2<f32>, @location(2) col: vec4<f32> };
 // ---------- the lines of the metro, seen through the city from above. g.cam.w: how clearly
 struct XO { @builtin(position) p: vec4<f32>, @location(0) q: vec2<f32>, @location(1) col: vec3<f32>, @location(2) @interpolate(flat) kind: f32, @location(3) along: f32, @location(4) d: f32 };

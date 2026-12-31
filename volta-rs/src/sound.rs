@@ -156,17 +156,11 @@ fn note(kind: u8, f: f32) -> Vec<f32> {
 }
 
 // ---------- the game's side
-/// Thunder: a crack that breaks up, and then the long way it rolls over the roofs.
-fn thunder() -> Vec<f32> {
-    let n = 24000 * 7; let (mut a, mut b, mut c) = (0.0f32, 0.0f32, 0.0f32); let mut o: Vec<f32> = (0..n).map(|i| { let t = i as f32 / 24000.0; let w = hash(i, 771) * 2.0 - 1.0; let k = 0.012 + 0.16 * (-t * 5.5).exp(); a += (w - a) * k; b += (a - b) * k; c += (b - c) * 0.004; let roll: f32 = [(0.0, 1.0, 2.6), (0.22, 0.8, 3.0), (0.7, 0.75, 1.5), (1.5, 0.9, 1.1), (2.6, 0.55, 0.8), (3.9, 0.35, 0.7)].iter().map(|(s, v, d)| if t < *s { 0.0 } else { v * (1.0 - (-(t - s) * 40.0).exp()) * (-(t - s) * d).exp() }).sum(); (b - c) * roll * (3.0 + 5.0 * (t * 0.8).min(1.0)) * ((7.0 - t) / 1.5).min(1.0) }).collect();
-    let most = o.iter().fold(0.01f32, |m, v| m.max(v.abs())); for v in &mut o { *v *= 0.8 / most; } o
-}
 pub struct Sound { _out: Option<(OutputStream, OutputStreamHandle)>, tx: mpsc::Sender<Msg>, over: Arc<AtomicU64>, bank: HashMap<String, Arc<Clip>>, kinds: HashMap<String, usize>, last: HashMap<String, usize>, dir: String, tapes: HashMap<String, u32>, next: u32, n: i32, space: Space, said: [f32; 3], level_was: f32, pub level: f32, /** a file instead of a speaker */ tape: Option<(Box<Desk>, Vec<f32>, f64)> }
 impl Sound {
     fn make(dir: &str, assets: &str, level: f32) -> Result<(Sound, Desk), String> {
         let p = format!("{assets}/sounds.bin"); let miss = |_| format!("{p} is missing. Run: node volta-rs/bake/bake.mjs sounds"); let b = std::fs::read(&p).map_err(|_| miss(()))?; let h = u32::from_le_bytes(b.get(..4).ok_or(miss(()))?.try_into().unwrap()) as usize; let head: serde_json::Value = serde_json::from_slice(b.get(4..4 + h).ok_or(miss(()))?).map_err(|e| e.to_string())?; let data = &b[4 + h..];
         let (mut bank, mut kinds) = (HashMap::new(), HashMap::new()); for s in head["sounds"].as_array().into_iter().flatten() { let n = |k: &str| s[k].as_f64().unwrap_or(0.0); let (at, len, ch) = (n("at") as usize, n("n") as usize, n("ch") as usize); let d: Vec<i16> = data.get(at * 2..(at + len * ch) * 2).ok_or(miss(()))?.chunks_exact(2).map(|q| i16::from_le_bytes([q[0], q[1]])).collect(); let name = s["name"].as_str().unwrap_or("").to_string(); if s["loop"] == false { *kinds.entry(name.trim_end_matches(|c: char| c.is_ascii_digit()).to_string()).or_insert(0) += 1; } bank.insert(name, Arc::new(Clip { rate: n("rate") as f32, ch, n: len, gain: n("gain") as f32, d })); }
-        bank.insert("thunder".into(), Arc::new(Clip::of(24000.0, &thunder())));
         let (tx, rx) = mpsc::channel(); let over = Arc::new(AtomicU64::new(0)); let desk = Desk::new(rx, over.clone(), level); Ok((Sound { _out: None, tx, over, bank, kinds, last: HashMap::new(), dir: dir.into(), tapes: HashMap::new(), next: 1, n: 0, space: Space::default(), said: [0.0; 3], level_was: level, level, tape: None }, desk))
     }
     pub fn open(dir: &str, assets: &str, level: f32) -> Result<Sound, String> { let (mut s, desk) = Sound::make(dir, assets, level)?; std::thread::spawn(crate::band::load); let (o, h) = OutputStream::try_default().map_err(|e| e.to_string())?; h.play_raw(desk).map_err(|e| e.to_string())?; s._out = Some((o, h)); Ok(s) }
@@ -179,6 +173,8 @@ impl Sound {
     pub fn shot(&mut self, name: &str, p: Put, wait: f32, bus: Bus) { if p.gain < 0.0015 || self.level < 0.01 { return; } if let Some(c) = self.pick(name) { self.send(Msg::Shot(c, p, wait, bus)); } else { debug_assert!(false, "no sound {name}"); } }
     /// A sound that goes on for as long as it is asked for, frame after frame. The key tells two alike apart.
     pub fn bed(&self, key: u64, name: &str, p: Put, tau: f32) { if let Some(c) = self.bank.get(name) { self.send(Msg::Loop(key.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ name.bytes().fold(7, |a, b| a * 31 + b as u64) | 1, c.clone(), p, tau)); } }
+    /// Thunder from so many metres away. It is worked out while its sound is still on its way.
+    pub fn thunder(&mut self, far: f32, ground: bool, n: i32, pan: f32, shut: f32) { if self.level < 0.01 { return; } let (tx, start) = (self.tx.clone(), std::time::Instant::now()); let tape = self.tape.is_some(); let make = move || { let v = crate::game::storm::clap(far, ground, n, 24000.0); let late = if tape { 0.0 } else { start.elapsed().as_secs_f32() }; let _ = tx.send(Msg::Shot(Arc::new(Clip::of(24000.0, &v)), Put::at(1.25 * shut / (1.0 + (far / 1700.0).powf(1.3))).pan(pan).low(if shut < 0.9 { 700.0 } else { 14000.0 }).send(0.25), (far / 340.0 - late).max(0.0), Bus::Town)); }; if tape { make(); } else { std::thread::spawn(make); } }
     pub fn space(&mut self, s: Space) { if s != self.space { self.space = s; self.send(Msg::Space(s)); } }
     pub fn muffle(&self, hz: f32) { self.send(Msg::Muffle(hz)); }
     pub fn score(&self, on: f32, heat: f32, mood: usize) { self.send(Msg::Score(on, heat, mood)); }
