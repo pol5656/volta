@@ -6,7 +6,7 @@
 
 ![La plaza de Catalunya y el Eixample desde el aire, a última hora de la tarde, con Collserola al fondo](docs/fotos/ciutat.webp)
 
-Volta Enhanced es un port a Rust de [Volta](https://github.com/jcllobet/volta/), el juego de navegador de jcllobet, con muchas mejoras nuevas. Dibuja con wgpu (Vulkan, Metal o DirectX 12), sin navegador, y traza la luz con rayos si la tarjeta gráfica lo permite.
+Volta Enhanced es un port a Rust de [Volta](https://github.com/jcllobet/volta/), el juego de navegador de jcllobet, con muchas mejoras nuevas. Dibuja con wgpu (Vulkan, Metal o DirectX 12), sin navegador, y traza la luz con rayos en cualquier tarjeta gráfica, aunque no tenga circuitos para hacerlo.
 
 ## Una ciudad que sigue el calendario
 
@@ -46,6 +46,25 @@ Con `J`, *Una hora libre*, tienes la lista con los horarios y el camino. Tambié
 
 Los sitios y los días son los de la ciudad; algunas horas son aproximadas. Mira el horario oficial antes de ir de verdad: el laberinto, por ejemplo, se está replantando hasta 2027.
 
+## Los detalles pequeños
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/gos.webp" alt="Perros y gatos. Perros con correa, y gatos junto a la pared. Acércate despacio y acarícialos con E."><br><strong>Perros y gatos.</strong> Perros con correa, y gatos junto a la pared. Acércate despacio y acarícialos con <code>E</code>.</td>
+<td width="50%" valign="top"><img src="docs/fotos/balcons.webp" alt="Balcones con vida. Ropa tendida que se mueve con el viento, geranios y vecinos que salen a mirar la calle."><br><strong>Balcones con vida.</strong> Ropa tendida que se mueve con el viento, geranios y vecinos que salen a mirar la calle.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/paraigues.webp" alt="Cuando llueve. Se abren los paraguas, las gotas hacen anillos en los charcos y las farolas quedan rodeadas de luz."><br><strong>Cuando llueve.</strong> Se abren los paraguas, las gotas hacen anillos en los charcos y las farolas quedan rodeadas de luz.</td>
+<td width="50%" valign="top"><img src="docs/fotos/lluna.webp" alt="La luna de verdad. Está donde toca y en la fase que toca, e ilumina el mar y las calles."><br><strong>La luna de verdad.</strong> Está donde toca y en la fase que toca, e ilumina el mar y las calles.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/mati.webp" alt="Mañana en la Rambla. El sol pasa entre las hojas y las fachadas quedan a la sombra fresca."><br><strong>Mañana en la Rambla.</strong> El sol pasa entre las hojas y las fachadas quedan a la sombra fresca.</td>
+<td width="50%" valign="top"><img src="docs/fotos/migdia.webp" alt="Mediodía en la Barceloneta. Sol fuerte, sombras que se suavizan con la distancia y nubes con volumen."><br><strong>Mediodía en la Barceloneta.</strong> Sol fuerte, sombras que se suavizan con la distancia y nubes con volumen.</td>
+</tr>
+</table>
+
+También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, cotorras, hojas y flores de jacaranda que caen, cigarras y grillos en verano, el butanero, el afilador y el ruido de platos a la hora de comer.
+
 ## Muévete como quieras
 
 <table>
@@ -79,6 +98,9 @@ Los sitios y los días son los de la ciudad; algunas horas son aproximadas. Mira
 ## Qué hay de nuevo respecto al original
 
 - **Programa nativo** en Rust, con luz trazada, reflejos y sombras de las farolas.
+- **Luz trazada con rayos:** la luz rebota de pared en pared, y cada calle tiene su sombra y su color según la hora.
+- **Luz de cine:** sol cálido, sombras azuladas que se suavizan con la distancia, nubes con volumen y rayos entre las hojas de los plátanos. Si la tarjeta gráfica no llega, baja de nivel sola.
+- **Música propia que sigue la hora:** jazz tranquilo de noche, con piano eléctrico, contrabajo y escobillas, y melodías alegres de ocarina y clarinete durante el día.
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.
@@ -88,6 +110,7 @@ Los sitios y los días son los de la ciudad; algunas horas son aproximadas. Mira
 - **Actividades para jugar:** subir un castell, bailar sardanas, petanca, tocar el violín, ronda de tapas y un álbum de quince fotos.
 - **Una hora libre:** diez cosas que la gente hace de verdad en Barcelona, cada una en su sitio y a su hora.
 - **Proezas:** saltos en paracaídas, penaltis en el Camp Nou, el golpe al banco y repartir comida en moto.
+- **Detalles que dan vida:** animales, balcones, palmeras que se mecen con el viento, paraguas, hojas, luna y oficios que aún se anuncian por la calle.
 - **Sonido nuevo:** voces con entonación, pasos según el suelo, radio y una música que sigue lo que haces.
 - **Tres idiomas:** catalán, castellano e inglés, con `I`.
 

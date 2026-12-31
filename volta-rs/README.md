@@ -149,13 +149,16 @@ Known limits: there are no bridges, so where one road crosses another the fast o
 
 The sun and its shadows are drawn as before (shadow maps). All other light is traced: what the sky gives through the gap between the houses, what sunlit walls and pavements throw back, shop windows and lit windows at night, and the shadows of street lamps. On `high`, water, glass and car paint also mirror the city. The eye opens in narrow streets and closes in the sun.
 
+Each ray is followed from wall to wall (once on `low`, twice on `high`, three times on `cinema`). Where it lands on something that the last frame saw, it takes the light gathered there and stops, so that light bounces any number of times for the price of one. A dot that has gathered enough rests every other frame.
+
 | `--light` | |
 | --- | --- |
-| `high` | one dot traced for 2 × 2 of the picture, and mirrors; what a separate graphics card starts with |
+| `cinema` | `high`, drawn with all the light there is and developed afterwards: glow, rays of sun, film; what a separate graphics card starts with |
+| `high` | one dot traced for 2 × 2 of the picture, and mirrors; shadows soften with distance and clouds have a lit side |
 | `low` | one for 3 × 3, no mirrors; what an integrated one starts with |
 | `off` | the plain light |
 
-Rays need Vulkan ray queries (`VK_KHR_ray_query`). Where they are missing, and always with `--norays`, the same light is looked for in the picture itself: corners and contact shadows remain, but nothing outside the picture gives light or is mirrored. If the level was not chosen and the game stays under 42 frames a second, it steps down by itself.
+Vulkan ray queries (`VK_KHR_ray_query`) find what a ray meets where the card has them. Elsewhere, on macOS too, and always with `--ownrays`, the shader walks boxes of its own (`bvh.rs`): one dot for 3 × 3 (`low`: 4 × 4), and a rested dot casts one frame in four. With `--norays` the same light is looked for in the picture itself: corners and contact shadows remain, but nothing outside the picture gives light or is mirrored. If the level was not chosen and the game stays under 42 frames a second, it steps down by itself.
 
 ## Checks
 
@@ -176,9 +179,12 @@ cargo test --release                                # the calendar, the timetabl
 - `cell.rs` builds a square of 512 m on another thread: ground laid over the hills, houses, what stands in the street, what is solid. It goes to the graphics card once.
 - `game.rs` keeps 5 × 5 of them round the rider and chooses each frame what is near enough to draw, and how finely.
 - `town.rs` is everything beyond: a box a house, the ground, the hills. `render.rs` and `shader.wgsl` draw. `life.rs` moves the traffic.
-- `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` the mixing desk (stereo, echo, voices, tapes), `ears.rs` what is heard and which music suits it, `score.rs` the band that plays by itself and follows the game. The sounds are those of `src/sound/cook.js` and a few more, baked by `bake/sounds.mjs`.
+- `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` the mixing desk (stereo, echo, voices, tapes), `ears.rs` what is heard and which music suits it, `score.rs` the band that plays by itself and follows the game (four written tunes, two for the day and two for the night, and what it makes up on them). The sounds are those of `src/sound/cook.js` and a few more, baked by `bake/sounds.mjs`.
 - `me.rs`, `go.rs` and `quest.rs` are parts of `game.rs`: on foot and aboard; cars, boats and the pigeon; missions, interviews, the film and the saved progress.
+- `post.rs` and `post.wgsl` are the last steps at `cinema`; `tone.wgsl` turns light into what a screen shows, at every level.
+- `bvh.rs` puts boxes round triangles, for cards without ray queries. Cells bring theirs from the thread that builds them; the library's shapes go to the card when one stands near.
 - `rays.rs` and `rays.wgsl` trace the light: a small picture of what is seen, one to three rays a dot, 48 frames gathered together (9 near the rider), four rounds of smoothing. The rays meet simplified shapes: far versions of things, one blob a tree crown, houses without balconies. `--inspect` shows what they see.
+- `alive.rs` is what makes a street more than its people: swifts, gulls and parakeets, dogs and cats, umbrellas, neighbours at the rail, falling leaves, and the glow round lamps and headlights (`vs_halo` in `shader.wgsl`). What hangs on the balconies is built with them in `cell.rs`; the calls and cries are chosen in `ears.rs` and made in `bake/sounds.mjs`. `--do 'pet'` goes to the nearest animal and prints how much is about.
 - `body.rs` holds skeletons, falls and loose things, `act.rs` what the player and the street do to each other, `ui.rs` everything written over the picture.
 - `gait.rs` is how a body carries itself, worked out and not baked: whom one makes room for and at which side (`meet`), the shoulder turned on the way past, feet on the treads of stairs, weight, and what people do while they wait, in the rain and in the heat. `manners.rs` is what happens between the player and passers-by: a brush, an apology, a thank you. To look at them, `--do` has `meet`, `seat`, `breath`, `look` and `snap FILE` (a picture on the way, also from another spot).
 - Openings in the fronts are set back into the wall by the shader alone (`sink` in `shader.wgsl`), with their own thickness and shadow; brick, stone, stains and cracks come from `assets/walls.rgba`. Awnings, glazed galleries, balconies and pipes are real shapes from `cell.rs`.

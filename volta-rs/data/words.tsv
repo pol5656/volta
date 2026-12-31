@@ -29,6 +29,7 @@ Light: {}	Llum: {}	Luz: {}
 off	apagada	apagada
 low	baixa	baja
 high	alta	alta
+cinema	cinema	cine
 The real time in Barcelona.	L’hora real de Barcelona.	La hora real de Barcelona.
 E: board, or up to the street	E: pujar al tren, o sortir al carrer	E: subir al tren, o salir a la calle
 The graphics card could not keep up. L changes it.	La targeta gràfica no hi arribava. Amb L ho pots canviar.	La tarjeta gráfica no daba abasto. Con L puedes cambiarlo.
@@ -1330,6 +1331,10 @@ The dragon lost, the princess lived, and this grew out of the blood.	El drac va 
 A novel you will finish this summer. The author has signed it.	Una novel·la que acabaràs aquest estiu. Signada per qui l'ha escrit.	Una novela que acabarás este verano. Firmada por quien la escribió.
 Poems. The seller says you have the face for it.	Poemes. Qui ven diu que en fas cara.	Poemas. Quien vende dice que tienes cara de leerlos.
 A crime story that happens two streets from here.	Una novel·la negra que passa a dos carrers d'aquí.	Una novela negra que pasa a dos calles de aquí.
+pat the dog	acaronar el gos	acariciar al perro
+stroke the cat	acaronar el gat	acariciar al gato
+Five new friends	Cinc amics nous	Cinco amigos nuevos
+E beside a dog on its lead, or a cat that has not seen you run.	E al costat d’un gos lligat, o d’un gat que no t’hagi vist córrer.	E junto a un perro con correa, o a un gato que no te haya visto correr.
 Beach volleyball at Sant Sebastià	Vòlei platja a Sant Sebastià	Vóley playa en Sant Sebastià
 play beach volleyball	jugar a vòlei platja	jugar al vóley playa
 every day from 10 to sunset, if it does not rain	cada dia de les 10 a la posta de sol, si no plou	todos los días de 10 a la puesta de sol, si no llueve

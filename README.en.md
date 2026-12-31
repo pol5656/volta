@@ -6,7 +6,7 @@
 
 ![Plaça de Catalunya and the Eixample from the air, late in the afternoon, with the Collserola hills behind](docs/fotos/ciutat.webp)
 
-Volta Enhanced is a Rust port of [Volta](https://github.com/jcllobet/volta/), the browser game by jcllobet, with many new improvements. It draws with wgpu (Vulkan, Metal or DirectX 12), needs no browser, and traces light with rays where the graphics card can.
+Volta Enhanced is a Rust port of [Volta](https://github.com/jcllobet/volta/), the browser game by jcllobet, with many new improvements. It draws with wgpu (Vulkan, Metal or DirectX 12), needs no browser, and traces light with rays on any graphics card, even one without circuits for it.
 
 ## A city that follows the calendar
 
@@ -46,6 +46,25 @@ There are also fire runs, giants, the horses of the Tres Tombs, chestnut sellers
 
 The places and the days are those of the city; some of the hours are approximate. Check the official times before you really go: the maze, for one, is being replanted until 2027.
 
+## The small things
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/gos.webp" alt="Dogs and cats. Dogs on their leads, and cats along the walls. Walk up slowly and pat them with E."><br><strong>Dogs and cats.</strong> Dogs on their leads, and cats along the walls. Walk up slowly and pat them with <code>E</code>.</td>
+<td width="50%" valign="top"><img src="docs/fotos/balcons.webp" alt="Balconies with life. Washing that moves in the wind, geraniums, and neighbours who come out to look at the street."><br><strong>Balconies with life.</strong> Washing that moves in the wind, geraniums, and neighbours who come out to look at the street.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/paraigues.webp" alt="When it rains. Umbrellas open, drops make rings in the puddles and the street lamps are wrapped in light."><br><strong>When it rains.</strong> Umbrellas open, drops make rings in the puddles and the street lamps are wrapped in light.</td>
+<td width="50%" valign="top"><img src="docs/fotos/lluna.webp" alt="The real moon. It is where it should be, in the phase it should be in, and lights the sea and the streets."><br><strong>The real moon.</strong> It is where it should be, in the phase it should be in, and lights the sea and the streets.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/mati.webp" alt="Morning on the Rambla. The sun comes through the leaves and the fronts stand in cool shade."><br><strong>Morning on the Rambla.</strong> The sun comes through the leaves and the fronts stand in cool shade.</td>
+<td width="50%" valign="top"><img src="docs/fotos/migdia.webp" alt="Noon in Barceloneta. A strong sun, shadows that soften with distance and clouds with volume."><br><strong>Noon in Barceloneta.</strong> A strong sun, shadows that soften with distance and clouds with volume.</td>
+</tr>
+</table>
+
+There are also swifts that scream at dusk from April to August, gulls, parakeets, falling leaves and jacaranda flowers, cicadas and crickets in summer, the butane man, the knife grinder and the sound of plates at lunchtime.
+
 ## Get around any way you like
 
 <table>
@@ -79,6 +98,9 @@ The places and the days are those of the city; some of the hours are approximate
 ## What is new compared with the original
 
 - **A native program** in Rust, with traced light, reflections and shadows from street lamps.
+- **Light traced with rays:** light bounces from wall to wall, and every street has its own shade and colour by the hour.
+- **Cinema light:** a warm sun, bluish shadows that soften with distance, clouds with volume and rays between the leaves of the plane trees. Where the graphics card cannot keep up, it steps down by itself.
+- **Its own music, by the hour:** calm jazz at night, with electric piano, double bass and brushes, and cheerful tunes on ocarina and clarinet by day.
 - **Ring roads and tunnels:** 37 km of roads below ground, and streets without humps.
 - **More city:** 3,865 houses and 110 churches that were missing, the Carretera de les Aigües, and tram lines T1 to T6.
 - **People with lives:** each has a name, an age, a job and a plan for the day. Follow them with `F`, even into the metro.
@@ -88,6 +110,7 @@ The places and the days are those of the city; some of the hours are approximate
 - **Activities to play:** climb a castell, dance sardanes, petanca, busk with a violin, a round of tapas, and an album of fifteen photos.
 - **A free hour:** ten things people in Barcelona really do, each in its place and at its hour.
 - **Feats:** parachute jumps, penalties at the Camp Nou, the bank job, and delivering food by motorbike.
+- **Details that bring it to life:** animals, balconies, palms that sway in the wind, umbrellas, leaves, the moon, and trades that still announce themselves in the street.
 - **New sound:** voices with intonation, footsteps that depend on the ground, radio, and music that follows what you do.
 - **Three languages:** Catalan, Spanish and English, with `I`.
 

@@ -6,7 +6,7 @@
 
 ![La plaça de Catalunya i l’Eixample des de l’aire, a última hora de la tarda, amb Collserola al fons](docs/fotos/ciutat.webp)
 
-Volta Enhanced és un port a Rust de [Volta](https://github.com/jcllobet/volta/), el joc de navegador de jcllobet, amb moltes millores noves. Dibuixa amb wgpu (Vulkan, Metal o DirectX 12), sense navegador, i traça la llum amb raigs si la targeta gràfica ho permet.
+Volta Enhanced és un port a Rust de [Volta](https://github.com/jcllobet/volta/), el joc de navegador de jcllobet, amb moltes millores noves. Dibuixa amb wgpu (Vulkan, Metal o DirectX 12), sense navegador, i traça la llum amb raigs en qualsevol targeta gràfica, encara que no tingui circuits per fer-ho.
 
 ## Una ciutat que segueix el calendari
 
@@ -46,6 +46,25 @@ Amb `J`, *Una hora lliure*, tens la llista amb els horaris i el camí. També hi
 
 Els llocs i els dies són els de la ciutat; algunes hores són aproximades. Mira l’horari oficial abans d’anar-hi de debò: el laberint, per exemple, es replanta fins al 2027.
 
+## Els detalls petits
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/gos.webp" alt="Gossos i gats. Gossos amb la corretja, i gats arran de paret. Acosta-t’hi a poc a poc i acarona’ls amb E."><br><strong>Gossos i gats.</strong> Gossos amb la corretja, i gats arran de paret. Acosta-t’hi a poc a poc i acarona’ls amb <code>E</code>.</td>
+<td width="50%" valign="top"><img src="docs/fotos/balcons.webp" alt="Balcons amb vida. Roba estesa que es mou amb el vent, geranis i veïns que surten a mirar el carrer."><br><strong>Balcons amb vida.</strong> Roba estesa que es mou amb el vent, geranis i veïns que surten a mirar el carrer.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/paraigues.webp" alt="Quan plou. S’obren els paraigües, les gotes fan anells als bassals i els fanals queden envoltats de llum."><br><strong>Quan plou.</strong> S’obren els paraigües, les gotes fan anells als bassals i els fanals queden envoltats de llum.</td>
+<td width="50%" valign="top"><img src="docs/fotos/lluna.webp" alt="La lluna de debò. És on toca i amb la fase que toca, i il·lumina el mar i els carrers."><br><strong>La lluna de debò.</strong> És on toca i amb la fase que toca, i il·lumina el mar i els carrers.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/mati.webp" alt="Matí a la Rambla. El sol passa entre les fulles i les façanes queden a l’ombra fresca."><br><strong>Matí a la Rambla.</strong> El sol passa entre les fulles i les façanes queden a l’ombra fresca.</td>
+<td width="50%" valign="top"><img src="docs/fotos/migdia.webp" alt="Migdia a la Barceloneta. Sol fort, ombres que s’estoven amb la distància i núvols amb volum."><br><strong>Migdia a la Barceloneta.</strong> Sol fort, ombres que s’estoven amb la distància i núvols amb volum.</td>
+</tr>
+</table>
+
+També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres, fulles i flors de xicranda que cauen, cigales i grills a l’estiu, el butaner, l’esmolador i el soroll de plats a l’hora de dinar.
+
 ## Mou-te com vulguis
 
 <table>
@@ -79,6 +98,9 @@ Els llocs i els dies són els de la ciutat; algunes hores són aproximades. Mira
 ## Què hi ha de nou respecte a l’original
 
 - **Programa natiu** en Rust, amb llum traçada, reflexos i ombres dels fanals.
+- **Llum traçada amb raigs:** la llum rebota de paret a paret, i cada carrer té la seva ombra i el seu color segons l’hora.
+- **Llum de cine:** sol càlid, ombres blavoses que s’estoven amb la distància, núvols amb volum i raigs entre les fulles dels plàtans. Si la targeta gràfica no hi arriba, baixa de nivell sola.
+- **Música pròpia que segueix l’hora:** jazz tranquil a la nit, amb piano elèctric, contrabaix i escombretes, i tonades alegres d’ocarina i clarinet durant el dia.
 - **Rondes i túnels:** 37 km de vies sota terra, i carrers sense bonys.
 - **Més ciutat:** 3 865 cases i 110 esglésies que faltaven, la Carretera de les Aigües i les línies de tram T1 a T6.
 - **Gent amb vida pròpia:** cadascú té nom, edat, feina i un pla per al dia. Segueix-los amb `F`, fins i tot dins del metro.
@@ -88,6 +110,7 @@ Els llocs i els dies són els de la ciutat; algunes hores són aproximades. Mira
 - **Activitats per jugar:** fer un castell, ballar sardanes, petanca, tocar el violí, ronda de tapes i un àlbum de quinze fotos.
 - **Una hora lliure:** deu coses que la gent fa de debò a Barcelona, cadascuna al seu lloc i a la seva hora.
 - **Proeses:** salts en paracaigudes, penals al Camp Nou, el cop al banc i repartir menjar amb moto.
+- **Detalls que donen vida:** animals, balcons, palmeres que es gronxen amb el vent, paraigües, fulles, lluna i oficis que encara criden pel carrer.
 - **So nou:** veus amb entonació, passes segons el terra, ràdio i una música que segueix el que fas.
 - **Tres llengües:** català, castellà i anglès, amb `I`.
 

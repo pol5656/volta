@@ -3,7 +3,7 @@
 use crate::body::{Joints, Pose, Rigs, B};
 use crate::world::hash;
 use glam::{Quat, Vec3};
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::PI;
 
 fn soft(a: f32, b: f32, v: f32) -> f32 { let k = ((v - a) / (b - a)).clamp(0.0, 1.0); k * k * (3.0 - 2.0 * k) }
 
@@ -65,7 +65,7 @@ pub fn hands(rigs: &Rigs, who: usize, g: &str, k: f32, t: f32, yaw: f32, j: &mut
         "cover" => for s in [-1.0f32, 1.0] { to(s, head + w(0.10 * s, 0.22, -0.13)); }, "huddle" => for s in [-1.0f32, 1.0] { to(s, chest + w(-0.03 * s, -0.10 - 0.04 * s, -0.25)); },
         "wipe" => to(1.0, head + w(0.08 * (t * 2.2).sin(), 0.13, -0.15)), "fan" => to(1.0, head + w(0.13 + 0.05 * (t * 13.0).sin(), -0.06, -0.25)),
         "thanks" => to(1.0, chest + w(0.24, 0.20, -0.28)), "hi" => to(1.0, head + w(0.26 + 0.05 * (t * 10.0).sin(), 0.06, -0.20)),
-        "brolly" => to(1.0, chest + w(0.13, 0.04, -0.27)), "strap" => to(1.0, head + w(0.16, 0.36, -0.12)),
+        "strap" => to(1.0, head + w(0.16, 0.36, -0.12)),
         "winded" => { to(-1.0, knee[0] + w(-0.02, 0.10, -0.05)); to(1.0, knee[1] + w(0.02, 0.10, -0.05)); }
         _ => {}
     }
@@ -75,14 +75,8 @@ pub fn waiting(id: i32, t: f32) -> Option<&'static str> {
     let h = hash(id, 73); let turn = 4.5 + 4.5 * h; let n = t / turn + h * 31.0; let q = hash(id, 200 + n.floor() as i32 % 5000); let short = n.fract() * turn < 2.6;
     if q < 0.14 { short.then_some("watch").or(Some("sway")) } else if q < 0.30 { Some("peek") } else if q < 0.37 { short.then_some("yawn") } else if q < 0.44 { short.then_some("scratch") } else if q < 0.62 { Some("sway") } else if q < 0.74 { Some("phone") } else if q < 0.82 { Some("folded") } else if q < 0.90 { Some("pocket") } else { None }
 }
-/// In the rain: 0 nothing against it, 1 an umbrella, 2 the hands over the head, 3 huddled up.
+/// In the rain, for those without an umbrella: 0 nothing against it, 1 huddled up, 2 the hands over the head, 3 huddled up.
 pub fn against_rain(id: i32) -> u8 { let h = hash(id, 74); if h < 0.46 { 1 } else if h < 0.66 { 2 } else if h < 0.90 { 3 } else { 0 } }
-/// An umbrella: its shaft from the hand upwards, eight ribs, and the cloth.
-pub fn umbrella(grip: Vec3, yaw: f32, id: i32, d: &mut crate::fest::Draw) {
-    const N: usize = 8; let r = Quat::from_rotation_y(-yaw) * Quat::from_rotation_x(-0.10); let up = r * Vec3::Y; let top = grip + up * 0.86; let col = [[0.015, 0.016, 0.02], [0.02, 0.03, 0.08], [0.25, 0.015, 0.02], [0.02, 0.10, 0.07], [0.30, 0.20, 0.03], [0.10, 0.10, 0.11]][(hash(id, 75) * 5.99) as usize];
-    d.tube(grip - up * 0.10, top + up * 0.05, 0.007, 0.005, 0, [0.12, 0.12, 0.13]); d.tube(grip - up * 0.14, grip - up * 0.02, 0.016, 0.014, 0, [0.10, 0.045, 0.015]);
-    let ring = |q: f32, y: f32, k: usize| { let g = (k % N) as f32 / N as f32 * TAU; top + r * Vec3::new(g.cos() * q, y, g.sin() * q) }; for k in 0..N { for (q0, y0, q1, y1) in [(0.0, 0.0, 0.30, -0.055), (0.30, -0.055, 0.54, -0.20)] { let (a, b, c, e) = (ring(q0, y0, k), ring(q1, y1, k), ring(q1, y1, k + 1), ring(q0, y0, k + 1)); let n = (b - a).cross(c - a).normalize_or(up); let n = if n.dot(up) < 0.0 { -n } else { n }; d.sheet([a, b, c, e], n, col); d.sheet([a, b, c, e], -n, col.map(|v| v * 0.6)); } }
-}
 
 // ---------- the length of a step
 /// Metres that one turn of the walk covers. The clip of the walk is made at the speed that suits each of them, so its feet stay where they stand only at that length.
