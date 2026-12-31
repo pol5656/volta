@@ -306,7 +306,7 @@ struct XO { @builtin(position) p: vec4<f32>, @location(0) q: vec2<f32>, @locatio
   o.d = d; return o;
 }
 @fragment fn fs_vein(i: XO) -> @location(0) vec4<f32> {
-  let far = exp(-max(i.d - 2500., 0.) / 4500.); let k = g.cam.w * far; let bright = i.col / max(max(i.col.r, max(i.col.g, i.col.b)), .25); var c = mix(i.col, bright, .55); var a = 0.; let x = abs(i.q.x);
+  let far = exp(-max(i.d - 2500., 0.) / 4500.); let k = g.cam.w * far * smoothstep(12., 70., i.d); let bright = i.col / max(max(i.col.r, max(i.col.g, i.col.b)), .25); var c = mix(i.col, bright, .55); var a = 0.; let x = abs(i.q.x);
   if (i.kind < 1.5) { let core = 1. - smoothstep(.72, 1., x); let halo = (1. - smoothstep(.6, 1.7, x)) * .30; let flow = .92 + .08 * sin(i.along * .02 - g.m.x * 1.2); a = max(core * .80 * flow, halo); c = mix(c, c * 1.25 + .08, 1. - smoothstep(0., .5, x)); }
   else if (i.kind < 3.) { let e = min(i.along, 1. - i.along); let core = (1. - smoothstep(.72, .95, x)) * smoothstep(0., .03, e); let white = 1. - smoothstep(.34, .5, x); a = max(core * .98, (1. - smoothstep(.7, 1.7, x)) * .45 * smoothstep(0., .08, e)); c = mix(c, vec3(1.), white * smoothstep(.04, .1, e)); }
   else { let r = length(i.q); if (i.kind < 5.5) { a = 1. - smoothstep(.92, 1.08, r); c = mix(vec3(.95), i.col, smoothstep(.58, .70, r)); } else { let b = .5 + .5 * sin(g.m.x * 3.1); a = max(1. - smoothstep(.72, .86, r), (1. - smoothstep(.7, 1.6 + .4 * b, r)) * .5); c = mix(vec3(1.), c, smoothstep(.36, .5, r)); } }
