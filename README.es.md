@@ -100,7 +100,7 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 - **Programa nativo** en Rust, con luz trazada, reflejos y sombras de las farolas.
 - **Luz trazada con rayos:** la luz rebota de pared en pared, y cada calle tiene su sombra y su color según la hora.
 - **Luz de cine:** sol cálido, sombras azuladas que se suavizan con la distancia, nubes con volumen y rayos entre las hojas de los plátanos. Si la tarjeta gráfica no llega, baja de nivel sola.
-- **Música propia que sigue la hora:** jazz tranquilo de noche, con piano eléctrico, contrabajo y escobillas, y melodías alegres de ocarina y clarinete durante el día.
+- **Música propia que sigue la hora:** jazz tranquilo de noche, con piano eléctrico, contrabajo y escobillas, y melodías alegres de ocarina durante el día. Cuando la paloma sube por encima de los tejados, flautas, oboe y trompa llevan a una canción propia para volar: mayor de día y menor de noche.
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.

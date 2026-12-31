@@ -23,6 +23,7 @@ mod riders;
 mod render;
 mod sound;
 mod station;
+mod band;
 mod score;
 mod porch;
 mod vicenc;
