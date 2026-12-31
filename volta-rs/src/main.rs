@@ -39,6 +39,8 @@ mod rooms;
 mod bvh;
 mod post;
 mod wood;
+mod wardrobe;
+mod year;
 mod world;
 
 use game::Game;
@@ -51,7 +53,8 @@ const HELP: &str = "volta-enhanced [options]
   --size 1600x900   size of the window or picture
   --at X,Z,YAW      where to start (yaw in degrees)   --start N  one of the starts of the game
   --time T          HH:MM, or morning, noon, golden or night (default: the hour it is in Barcelona)
-  --day D           monday to sunday, or YYYY-MM-DD    --rain  --dry  the weather
+  --day D           monday to sunday, or YYYY-MM-DD    --rain  --dry  --snow  the weather
+  --season S        spring, summer, autumn or winter: the day on which it is most itself
   --view 0|1        own eyes or from behind            --mute  no sound   --fresh  without the saved progress
   --lang ca|es|en   the language (default: Catalan, or what was chosen last; I changes it in the game)
   --light L         off, low, high or cinema: how much is done for the light (default: what suits the graphics card)
@@ -133,8 +136,9 @@ fn run() -> Result<(), String> {
     if let Some(a) = val("--at") { let n: Vec<f32> = a.split(',').filter_map(|v| v.parse().ok()).collect(); if n.len() < 2 { return Err("--at wants X,Z,YAW".into()); } game.go_to(n[0], n[1], n.get(2).copied().unwrap_or(0.0).to_radians()); }
     if let Some(l) = val("--lang") { if !lang::choose(&l) { return Err(format!("no such language: {l}. There are ca, es and en")); } game.tongue = true; }
     let mut day = game.clock.today(); if let Some(d) = val("--day") { let n: Vec<i64> = d.split('-').filter_map(|v| v.parse().ok()).collect(); if n.len() == 3 { day = clock::days(n[0], n[1], n[2]); } else { let k = clock::DAYS.iter().position(|q| q.eq_ignore_ascii_case(&d)).ok_or(format!("no such day: {d}"))? as i64; while clock::weekday(day) != k { day += 1; } } let h = game.clock.hour(); game.set_time(clock::at(day, h)); }
+    if let Some(s) = val("--season") { let k = year::NAMES.iter().position(|n| n.eq_ignore_ascii_case(&s)).ok_or(format!("no such season: {s}"))?; let t = year::best(&game.clock, k); game.set_time(t); day = game.clock.today(); }
     if let Some(t) = val("--time") { let h = match t.as_str() { "morning" => 9.5, "noon" => 13.0, "golden" => { game.clock.sunset() - 0.75 } "night" => 22.0, t => t.split_once(':').and_then(|(h, m)| Some(h.parse::<f32>().ok()? + m.parse::<f32>().ok()? / 60.0)).ok_or(format!("no such time: {t}"))? }; game.set_time(clock::at(day, h)); }
-    if has("--rain") || has("--dry") { game.sky = Some(has("--rain")); game.rain = has("--rain") as i32 as f32; game.snap_light(); }
+    if has("--rain") || has("--dry") || has("--snow") { game.sky = Some(!has("--dry")); game.flake = Some(has("--snow")); let t = game.clock.t; game.set_time(t); }
     if let Some(v) = val("--view") { game.bike.view = (v != "0") as u8; }
     if let Some(l) = val("--light") { game.level = Some(["off", "low", "high", "cinema"].iter().position(|n| *n == l).ok_or(format!("no such light: {l}"))? as u8); } game.rays = if has("--norays") { rays::How::Not } else if has("--ownrays") { rays::How::Own } else { rays::How::Card }; game.inspect = has("--inspect");
     let checking = ["--sim", "--bench", "--shot", "--demo"].iter().any(|k| has(k)); let placed = has("--at") || has("--start"); if !checking { if !has("--fresh") { let at = (game.bike.x, game.bike.z, game.bike.yaw); game.restore(); if placed { game.go_to(at.0, at.1, at.2); } } if has("--mute") { game.volume = 0.0; } match sound::Sound::open(&dir, &format!("{root}/assets"), game.volume) { Ok(s) => game.sound = Some(s), Err(e) => eprintln!("no sound: {e}") } }

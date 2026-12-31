@@ -17,7 +17,7 @@ const PELVIS: usize = 0; const CHEST: usize = 3; const NECK: usize = 4; const HE
 #[derive(Clone, Copy)] pub struct Joints { pub p: [Vec3; B], pub q: [Quat; B] }
 type Clips = HashMap<String, Vec<Pose>>;
 pub struct Rig { pub name: String, pub speed: f32, looks: Vec<u8>, parts: [[usize; 4]; 3], rest: [Vec3; B], pub h: f32, clips: Arc<Clips> }
-pub struct Rigs { v: Vec<V>, i: Vec<u32>, w: Vec<[u8; 8]>, pub rigs: Vec<Rig>, parents: [usize; B], pub sheets: usize }
+pub struct Rigs { /** what they wear: one of the four of wardrobe.rs */ pub wear: usize, v: [Vec<V>; 4], i: Vec<u32>, w: Vec<[u8; 8]>, pub rigs: Vec<Rig>, parents: [usize; B], pub sheets: usize }
 
 impl Pose {
     pub fn mix(&self, o: &Pose, k: f32) -> Pose { if k <= 0.0 { return *self; } if k >= 1.0 { return *o; } Pose { hip: self.hip.lerp(o.hip, k), q: std::array::from_fn(|i| self.q[i].lerp(o.q[i], k)) } }
@@ -36,10 +36,13 @@ impl Rigs {
         let f = |v: &serde_json::Value| v.as_f64().unwrap_or(0.0) as f32; let p3 = |v: &serde_json::Value| Vec3::new(f(&v[0]), f(&v[1]), f(&v[2])); let mut rigs = Vec::new(); let mut last: Arc<Clips> = Arc::default();
         for r in head["rigs"].as_array().into_iter().flatten() { if let Some(c) = r["clips"].as_object() { last = Arc::new(c.iter().map(|(k, l)| (k.clone(), l.as_array().into_iter().flatten().map(|q| Pose { hip: p3(q), q: std::array::from_fn(|j| Quat::from_xyzw(f(&q[3 + j * 4]), f(&q[4 + j * 4]), f(&q[5 + j * 4]), f(&q[6 + j * 4])).normalize()) }).collect())).collect()); }
             rigs.push(Rig { name: r["name"].as_str().unwrap_or("").into(), speed: f(&r["speed"]), looks: r["looks"].as_array().into_iter().flatten().map(|v| v.as_u64().unwrap_or(0) as u8).collect(), parts: std::array::from_fn(|k| std::array::from_fn(|j| r["parts"][k][j].as_u64().unwrap_or(0) as usize)), rest: std::array::from_fn(|j| p3(&r["J"][j])), h: f(&r["H"]), clips: last.clone() }); }
-        if head["sheets"].is_null() || rigs.iter().any(|r: &Rig| r.looks.len() != crate::dress::LOOKS * 33) { return Err(format!("{path} is from an older game. Run: node volta-rs/bake/bake.mjs rigs")); } let parents = std::array::from_fn(|k| head["parents"][k].as_i64().unwrap_or(0).max(0) as usize); Ok(Rigs { v, i, w, rigs, parents, sheets: n("sheets") })
+        if head["sheets"].is_null() || rigs.iter().any(|r: &Rig| r.looks.len() != crate::dress::LOOKS * 33) { return Err(format!("{path} is from an older game. Run: node volta-rs/bake/bake.mjs rigs")); } let parents = std::array::from_fn(|k| head["parents"][k].as_i64().unwrap_or(0).max(0) as usize); let sheets = n("sheets"); let file = std::fs::File::open(format!("{assets}/people.rgba")).map_err(|e| format!("people.rgba: {e}"))?; let side = (file.metadata().map_err(|e| e.to_string())?.len() as f64 / 4.0 / sheets.max(1) as f64).sqrt() as u64;
+        let mut texel = |q: &V| -> [u8; 4] { use std::io::{Read, Seek, SeekFrom}; let mut c = [0; 4]; let at = |v: u32| (v as f64 / 65535.0 * (side - 1) as f64) as u64; let _ = (&file).seek(SeekFrom::Start((((q.col >> 8 & 0xff) as u64 * side + at(q.uv >> 16)) * side + at(q.uv & 0xffff)) * 4)).and_then(|_| (&file).read_exact(&mut c)); c };
+        let mut all = crate::wardrobe::Closet::default(); for r in &mut rigs { let c = crate::wardrobe::sew(&crate::wardrobe::Body { name: &r.name, rest: &r.rest, parts: r.parts }, &v, &i, &w, &mut texel); let (vo, io) = (all.w.len(), all.i.len()); r.parts = c.parts.map(|p| [p[0] + vo, p[1], p[2] + io, p[3]]); all.w.extend(c.w); all.i.extend(c.i); for (a, b) in all.v.iter_mut().zip(c.v) { a.extend(b); } }
+        Ok(Rigs { wear: crate::wardrobe::MILD, v: all.v, i: all.i, w: all.w, rigs, parents, sheets })
     }
-    /// Every look of everybody, a row each: eleven colours, four bytes.
-    pub fn looks(&self) -> Vec<u8> { self.rigs.iter().flat_map(|r| r.looks.chunks_exact(3).flat_map(|c| [c[0], c[1], c[2], 255])).collect() }
+    /// Every look of everybody, a row each: the baked colours and those of the wardrobe, four bytes each.
+    pub fn looks(&self) -> Vec<u8> { let mut o = Vec::new(); for (who, r) in self.rigs.iter().enumerate() { for (k, l) in r.looks.chunks_exact(33).enumerate() { for c in l.chunks_exact(3) { o.extend([c[0], c[1], c[2], 255]); } crate::wardrobe::colours(who, k, &mut o); } } o }
     fn clip(&self, who: usize, name: &str, t: f32) -> Pose { let c = &self.rigs[who].clips; let l = c.get(name).or_else(|| c.get("idle")).unwrap(); let n = l.len(); let t = t.rem_euclid(1.0) * n as f32; let k = t as usize % n; l[k].mix(&l[(k + 1) % n], t.fract()) }
     pub fn rest(&self, who: usize) -> &[Vec3; B] { &self.rigs[who].rest }
     pub fn leg(&self, who: usize) -> f32 { let r = &self.rigs[who].rest; r[THIGH_L].y - r[FOOT_L].y }
@@ -76,7 +79,7 @@ impl Rigs {
     /// Bends the skin over the bones and adds it to a mesh whose corners are measured from `from`. grain: 0 with fingers and folds, for whoever is very close, to 2 for far away. look: how they are dressed; without it the instance says so.
     pub fn skin(&self, who: usize, look: Option<u16>, j: &Joints, from: Vec3, grain: usize, v: &mut Vec<V>, i: &mut Vec<u32>) {
         let r = &self.rigs[who]; let m: [(Mat3, Vec3); B] = std::array::from_fn(|b| { let q = Mat3::from_quat(j.q[b]); (q, j.p[b] - from - q * r.rest[b]) }); let [vo, n, io, c] = r.parts[grain]; let dress = look.map_or(0, |l| (crate::dress::tint(who, l) & 0xffff) << 16); let o = v.len() as u32;
-        v.extend(self.v[vo..vo + n].iter().zip(&self.w[vo..vo + n]).map(|(q, w)| { let p = Vec3::from(q.pos); let d = Vec3::new((q.nm as u8 as i8) as f32, ((q.nm >> 8) as u8 as i8) as f32, ((q.nm >> 16) as u8 as i8) as f32); let (mut a, mut e, mut s) = (Vec3::ZERO, Vec3::ZERO, 0.0f32); for k in 0..4 { if w[4 + k] == 0 { continue; } let g = w[4 + k] as f32; let (q, t) = &m[w[k] as usize]; a += (*q * p + *t) * g; e += *q * d * g; s += g; } V { pos: (a / s.max(1.0)).to_array(), nm: nm(e.normalize_or_zero().to_array(), q.nm >> 24), col: q.col | dress, uv: q.uv } })); i.extend(self.i[io..io + c].iter().map(|k| k + o));
+        v.extend(self.v[self.wear][vo..vo + n].iter().zip(&self.w[vo..vo + n]).map(|(q, w)| { let p = Vec3::from(q.pos); let d = Vec3::new((q.nm as u8 as i8) as f32, ((q.nm >> 8) as u8 as i8) as f32, ((q.nm >> 16) as u8 as i8) as f32); let (mut a, mut e, mut s) = (Vec3::ZERO, Vec3::ZERO, 0.0f32); for k in 0..4 { if w[4 + k] == 0 { continue; } let g = w[4 + k] as f32; let (q, t) = &m[w[k] as usize]; a += (*q * p + *t) * g; e += *q * d * g; s += g; } V { pos: (a / s.max(1.0)).to_array(), nm: nm(e.normalize_or_zero().to_array(), q.nm >> 24), col: q.col | dress, uv: q.uv } })); i.extend(self.i[io..io + c].iter().map(|k| k + o));
     }
 }
 

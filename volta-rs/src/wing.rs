@@ -23,14 +23,14 @@ fn lift(x: f32, from: f32, wide: f32) -> f32 { ((x - from) / wide).clamp(0.0, 1.
 
 impl Score {
     /// Beats a minute of what plays now.
-    pub(super) fn bpm(&self) -> f32 { if self.wing.up { if self.wing.dark { 86.0 } else { 100.0 } } else { self.tune().map_or(MOODS[self.mood].bpm, |t| t.bpm) } }
+    pub(super) fn bpm(&self) -> f32 { self.pace() * if self.wing.up { if self.wing.dark { 86.0 } else { 100.0 } } else { self.tune().map_or(MOODS[self.mood].bpm, |t| t.bpm) } }
     pub(super) fn sky_chord(&self, bar: usize) -> [u8; 5] { chord(WAY[bar % 32], self.wing.dark).map(|m| (m as f32 + self.wing.key) as u8) }
     /// A step of the scale as a note.
     fn tone(&self, k: i32) -> f32 { 74.0 + self.wing.key + SCALES[self.wing.dark as usize][k.rem_euclid(7) as usize] + 12.0 * k.div_euclid(7) as f32 }
     /// How much of a player of the street is left at this height: drums and bass go first.
-    pub(super) fn thin(&self, kind: Kind) -> f32 { if self.wing.up { return 1.0; } let h = self.wing.high[0]; match kind { Kind::Low | Kind::Slap | Kind::Palms | Kind::Shaker | Kind::Ride | Kind::Brush => 1.0 - lift(h, 0.02, 0.33), Kind::Bass => 1.0 - 0.8 * lift(h, 0.10, 0.35), _ => 1.0 - 0.35 * lift(h, 0.1, 0.35) } }
+    pub(super) fn thin(&self, kind: Kind) -> f32 { if self.wing.up { return 1.0; } let h = self.wing.high[0]; match kind { Kind::Low | Kind::Slap | Kind::Palms | Kind::Shaker | Kind::Bells | Kind::Bongo | Kind::Ride | Kind::Brush => 1.0 - lift(h, 0.02, 0.33), Kind::Bass => 1.0 - 0.8 * lift(h, 0.10, 0.35), _ => 1.0 - 0.35 * lift(h, 0.1, 0.35) } }
     /// What the hour and the tune of the street ask of the song: its scale, and the key nearest to the one just heard.
-    fn dress(&mut self) { self.wing.dark = self.want == NIGHT; self.wing.key = match (self.wing.dark, self.mood) { (true, NIGHT) if self.turn & 1 == 1 => -3.0, (false, GOLDEN) => -2.0, _ => 0.0 }; }
+    fn dress(&mut self) { self.wing.dark = self.want == NIGHT; self.wing.key = match (self.wing.dark, self.mood) { (true, NIGHT) if self.turn & 1 == 1 => -3.0, (false, GOLDEN) => -2.0, _ => 0.0 } + versions::KEYS[self.season[0]].min(1.0); }
     /// Before each step: whether to change songs. The change falls on the next half bar that leaves time for a run up to it.
     pub(super) fn steer(&mut self) {
         let h = self.wing.high[0]; let per = if self.wing.up || self.tune().is_some() { 8 } else { 16 }; let q = per / 8; let half = per / 2; let want = if self.wing.up { h > 0.24 } else { h > 0.42 };
@@ -52,14 +52,14 @@ impl Score {
     }
     /// One quaver of the song.
     pub(super) fn soar(&mut self) {
-        let (h, heat, s, q) = (self.wing.high[0], self.heat[0], self.step, self.sixteenth()); if s == 0 && self.bar % 8 == 0 && self.bar > 0 && self.wing.dark != (self.want == NIGHT) { self.wing.dark = !self.wing.dark; self.wing.drift = 7.0; }
+        let (h, heat, s, q) = (self.wing.high[0], self.heat[0], self.step, self.sixteenth()); let season = self.season[1]; if s == 0 { self.season[0] = season; } if s == 0 && self.bar % 8 == 0 && self.bar > 0 && self.wing.dark != (self.want == NIGHT) { self.wing.dark = !self.wing.dark; self.wing.drift = 7.0; }
         let b = self.bar % 32; let part = b / 8; let round = self.bar / 32; let dark = self.wing.dark; let c = self.chord(b); let n = |k: usize| c[k] as f32; let next = self.chord(b + 1); let far = lift(h, 0.45, 0.35); let human = 0.004 + self.r() * 0.012; let here = (b * 8 + s) as u16;
         self.ripple(c, s, q, 0.75 + 0.35 * far);
         // strings under the wings: a whole bar at a time, wider the higher it goes
         if s == 0 { for k in 1..5 { self.blow(Who::Viola, n(k), 0.044 + 0.040 * far, -0.5 + 0.2 * k as f32, 8.0 * q, 0.0, 0); } self.blow(Who::Cello, n(0), 0.090 + 0.030 * far, 0.2, 8.0 * q, 0.0, 0); self.blow(Who::Cello, if n(0) > 40.0 { n(0) - 5.0 } else { n(0) + 7.0 }, 0.050 + 0.035 * far, 0.35, 8.0 * q, 0.0, 0); }
         let bass = match s { 0 => Some(n(0)), 3 if heat > 0.3 => Some(n(0) + 12.0), 6 => Some(if next[0] > c[0] { next[0] as f32 - 2.0 } else { n(0) + 7.0 }), _ => None }; if let Some(m) = bass { self.add(Kind::Bass, m, if s == 0 { 0.17 } else { 0.10 }, 0.0, 2.6 * q, human); }
         // a pulse of three, three and two, that carries; the faster the flight the more of it
-        let beat = lift(heat, 0.32, 0.25); if beat > 0.02 && b % 16 != 15 { if matches!(s, 0 | 3 | 6) { self.add(Kind::Low, 0.0, 0.17 * beat * if s == 0 { 1.2 } else { 0.8 }, 0.0, 0.2, human); } self.add(Kind::Shaker, 60.0, 0.030 * beat * [1.0, 0.4, 0.6, 1.0, 0.4, 0.6, 1.0, 0.5][s], 0.4, 0.05, human); }
+        let beat = lift(heat, [0.32, 0.12, 0.45, 0.40][season], 0.25); if beat > 0.02 && b % 16 != 15 { if matches!(s, 0 | 3 | 6) { self.add(Kind::Low, 0.0, 0.17 * beat * if s == 0 { 1.2 } else { 0.8 }, 0.0, 0.2, human); } self.add(if season == versions::WINTER { Kind::Bells } else { Kind::Shaker }, 60.0, 0.030 * beat * [1.0, 0.4, 0.6, 1.0, 0.4, 0.6, 1.0, 0.5][s], 0.4, 0.05, human); }
         if s == 0 && b % 8 == 0 { self.add(Kind::Brush, 60.0, 0.055, -0.3, 6.0 * q, 0.0); }
         // the horn answers from below while the melody holds its breath
         if far > 0.05 && (part >= 2 || b % 4 >= 2 || round % 2 == 1) { let line = match (s, b % 2) { (0, _) => Some((n(2), 4.0)), (4, 0) => Some((n(3), 4.0)), (4, _) => Some((n(4), 3.4)), _ => None }; if let Some((m, l)) = line { self.blow(Who::Horn, m - if m > 66.0 { 12.0 } else { 0.0 }, 0.105 * far, 0.35, l * q, human, 4); } }
@@ -67,6 +67,8 @@ impl Score {
         if let Some(&(_, k, long)) = AIR.iter().find(|a| a.0 == here) {
             let m = self.tone(k as i32); let dur = long as f32 * q; let v = (0.116 + 0.022 * far) * (0.90 + 0.16 * self.r()) * if m > 88.0 { 0.80 } else { 1.0 }; let grace = long > 2 && self.r() < 0.38; let after = if grace { 0.075 } else { 0.0 }; let up = self.tone(k as i32 + 1);
             let lead: &[(Who, f32, f32, u8)] = match (dark, part, round % 2) { (false, 0, 0) | (false, 2, _) => &[(Who::Flute, 0.0, 1.0, 1)], (false, 0, _) => &[(Who::Oboe, 0.0, 0.85, 1)], (false, _, _) => &[(Who::Flute, 0.0, 1.0, 1), (Who::Oboe, -12.0, 0.42, 5)], (true, 0, _) => &[(Who::Clarinet, -12.0, 1.05, 5)], (true, 1, 0) | (true, 2, _) => &[(Who::Flute, 0.0, 0.92, 1)], (true, 1, _) => &[(Who::Oboe, 0.0, 0.75, 1)], (true, _, _) => &[(Who::Flute, 0.0, 0.80, 1), (Who::Clarinet, -12.0, 0.80, 5)] };
+            // the season has a word in it: a fuller oboe in spring, a marimba in summer, violas in autumn, and in winter the music box, very high up
+            match season { versions::SPRING if !dark => self.blow(Who::Oboe, m - 12.0, v * 0.30, 0.3, dur, human, 7), versions::SUMMER => { self.add(Kind::Marimba, m - 12.0, v * 0.55, 0.3, 0.9, human); if long > 2 { self.add(Kind::Marimba, m - 12.0, v * 0.30, 0.3, 0.7, human + q); } } versions::AUTUMN => self.blow(Who::Viola, (m - 12.0).min(76.0), v * 0.62, 0.25, dur, human, 7), versions::WINTER => { self.add(Kind::Celesta, m, v * 0.50, 0.25, 1.6, human); if long > 3 { self.add(Kind::Celesta, m + 12.0, v * 0.20, -0.3, 1.4, human + q); } } _ => {} }
             for &(who, oct, g, lane) in lead { let pan = if lane == 1 { 0.05 } else { -0.2 }; if grace && lane == 1 { self.blow(who, up + oct, v * g * 0.7, pan, 0.08, human, lane); } let w = if lane == 1 { after } else { 0.0 }; self.blow(who, m + oct, v * g, pan, dur - w - if long > 5 { 0.25 * q } else { 0.0 }, human + w, lane); }
         }
         // climbing and falling are heard: a flourish that goes the way the bird goes
