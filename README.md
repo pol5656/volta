@@ -100,12 +100,16 @@ També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres
 - **Programa natiu** en Rust, amb llum traçada, reflexos i ombres dels fanals.
 - **Llum traçada amb raigs:** la llum rebota de paret a paret, i cada carrer té la seva ombra i el seu color segons l’hora.
 - **Llum de cine:** sol càlid, ombres blavoses que s’estoven amb la distància, núvols amb volum i raigs entre les fulles dels plàtans. Si la targeta gràfica no hi arriba, baixa de nivell sola.
+- **Cel viu:** núvols amb volum que el colom pot travessar, i un xàfec de tant en tant. Els llamps i els trons només venen amb algunes tempestes, i el tro arriba més tard com més lluny cau el llamp.
+- **Aigua de port i de mar:** onades de moltes mides que es calmen amb la distància, reflexos, i cercles quan plou.
+- **Ocells de cada època:** estols d’estornells al capvespre d’hivern, corbs marins en V, cigonyes i falcons que planegen, i pardals, merles, garses i tórtores als arbres i a les cornises.
 - **Música pròpia que segueix l’hora:** jazz tranquil a la nit, amb piano elèctric, contrabaix i escombretes, i tonades alegres d’ocarina durant el dia. Quan el colom puja per sobre dels terrats, flautes, oboè i trompa porten a una cançó pròpia per volar: major de dia i menor de nit.
 - **Rondes i túnels:** 37 km de vies sota terra, i carrers sense bonys.
 - **Més ciutat:** 3 865 cases i 110 esglésies que faltaven, la Carretera de les Aigües i les línies de tram T1 a T6.
 - **Gent amb vida pròpia:** cadascú té nom, edat, feina i un pla per al dia. Segueix-los amb `F`, fins i tot dins del metro.
 - **Maneres de carrer:** la gent es fa lloc en creuar-se i gira les espatlles, saluda els coneguts, puja i baixa les escales graó a graó i obre el paraigua quan plou. Si hi xoques, trontolleu tots dos i algú demana perdó.
-- **Conductors diferents** a cada bici i moto, i el teu personatge quan hi puges tu.
+- **Conductors diferents** a cada bici i moto, i el teu personatge quan hi puges tu. Les motos s’inclinen als revolts i, si xoques, surts disparat.
+- **Busos amb seny:** paren als semàfors, fan cua i no travessen ningú, i igualment arriben a l’hora.
 - **Física de cossos:** la gent cau, rodola i s’aixeca, i cadires, papereres i senyals surten volant.
 - **Activitats per jugar:** fer un castell, ballar sardanes, petanca, tocar el violí, ronda de tapes i un àlbum de quinze fotos.
 - **Una hora lliure:** deu coses que la gent fa de debò a Barcelona, cadascuna al seu lloc i a la seva hora.
@@ -138,7 +142,7 @@ El tercer pas baixa el joc original: alguns interiors i edificis surten del seu 
 | `Z`, `Tab` | baixar de la bici, volar fet un colom |
 | `V`, ratolí | canviar de vista, mirar al voltant |
 | `T` `,` `.` `G` `U` | moure l’hora, passar de dia, tornar a l’hora real |
-| `K`, `L` | pluja, qualitat de la llum |
+| `K`, `L` | temps (pluja, tempesta, sec), qualitat de la llum |
 | `M`, `J` | mapa, diari amb activitats i missions |
 | `F`, `P` | seguir algú, càmera de fotos |
 | `I`, `F1` | llengua, ajuda |

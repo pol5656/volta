@@ -100,12 +100,16 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 - **Programa nativo** en Rust, con luz trazada, reflejos y sombras de las farolas.
 - **Luz trazada con rayos:** la luz rebota de pared en pared, y cada calle tiene su sombra y su color según la hora.
 - **Luz de cine:** sol cálido, sombras azuladas que se suavizan con la distancia, nubes con volumen y rayos entre las hojas de los plátanos. Si la tarjeta gráfica no llega, baja de nivel sola.
+- **Cielo vivo:** nubes con volumen que la paloma puede atravesar, y un chaparrón de vez en cuando. Los rayos y los truenos solo llegan con algunas tormentas, y el trueno tarda más cuanto más lejos cae el rayo.
+- **Agua de puerto y de mar:** olas de muchos tamaños que se calman con la distancia, reflejos, y círculos cuando llueve.
+- **Aves de cada época:** bandadas de estorninos al atardecer de invierno, cormoranes en V, cigüeñas y halcones que planean, y gorriones, mirlos, urracas y tórtolas en los árboles y las cornisas.
 - **Música propia que sigue la hora:** jazz tranquilo de noche, con piano eléctrico, contrabajo y escobillas, y melodías alegres de ocarina durante el día. Cuando la paloma sube por encima de los tejados, flautas, oboe y trompa llevan a una canción propia para volar: mayor de día y menor de noche.
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.
 - **Modales de calle:** la gente se hace sitio al cruzarse y gira los hombros, saluda a sus conocidos, sube y baja las escaleras peldaño a peldaño y abre el paraguas cuando llueve. Si chocas con alguien, os tambaleáis los dos y alguien pide perdón.
-- **Conductores distintos** en cada bici y moto, y tu personaje cuando subes tú.
+- **Conductores distintos** en cada bici y moto, y tu personaje cuando subes tú. Las motos se inclinan en las curvas y, si chocas, sales disparado.
+- **Autobuses con cabeza:** paran en los semáforos, hacen cola y no atraviesan a nadie, y aun así llegan a su hora.
 - **Física de cuerpos:** la gente cae, rueda y se levanta, y sillas, papeleras y señales salen volando.
 - **Actividades para jugar:** subir un castell, bailar sardanas, petanca, tocar el violín, ronda de tapas y un álbum de quince fotos.
 - **Una hora libre:** diez cosas que la gente hace de verdad en Barcelona, cada una en su sitio y a su hora.
@@ -138,7 +142,7 @@ El tercer paso descarga el juego original: algunos interiores y edificios salen 
 | `Z`, `Tab` | bajar de la bici, volar como paloma |
 | `V`, ratón | cambiar de vista, mirar alrededor |
 | `T` `,` `.` `G` `U` | mover la hora, pasar de día, volver a la hora real |
-| `K`, `L` | lluvia, calidad de la luz |
+| `K`, `L` | tiempo (lluvia, tormenta, seco), calidad de la luz |
 | `M`, `J` | mapa, diario con actividades y misiones |
 | `F`, `P` | seguir a alguien, cámara de fotos |
 | `I`, `F1` | idioma, ayuda |

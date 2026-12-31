@@ -173,6 +173,8 @@ impl Sound {
     pub fn shot(&mut self, name: &str, p: Put, wait: f32, bus: Bus) { if p.gain < 0.0015 || self.level < 0.01 { return; } if let Some(c) = self.pick(name) { self.send(Msg::Shot(c, p, wait, bus)); } else { debug_assert!(false, "no sound {name}"); } }
     /// A sound that goes on for as long as it is asked for, frame after frame. The key tells two alike apart.
     pub fn bed(&self, key: u64, name: &str, p: Put, tau: f32) { if let Some(c) = self.bank.get(name) { self.send(Msg::Loop(key.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ name.bytes().fold(7, |a, b| a * 31 + b as u64) | 1, c.clone(), p, tau)); } }
+    /// Thunder from so many metres away. It is worked out while its sound is still on its way.
+    pub fn thunder(&mut self, far: f32, ground: bool, n: i32, pan: f32, shut: f32) { if self.level < 0.01 { return; } let (tx, start) = (self.tx.clone(), std::time::Instant::now()); let tape = self.tape.is_some(); let make = move || { let v = crate::game::storm::clap(far, ground, n, 24000.0); let late = if tape { 0.0 } else { start.elapsed().as_secs_f32() }; let _ = tx.send(Msg::Shot(Arc::new(Clip::of(24000.0, &v)), Put::at(1.25 * shut / (1.0 + (far / 1700.0).powf(1.3))).pan(pan).low(if shut < 0.9 { 700.0 } else { 14000.0 }).send(0.25), (far / 340.0 - late).max(0.0), Bus::Town)); }; if tape { make(); } else { std::thread::spawn(make); } }
     pub fn space(&mut self, s: Space) { if s != self.space { self.space = s; self.send(Msg::Space(s)); } }
     pub fn muffle(&self, hz: f32) { self.send(Msg::Muffle(hz)); }
     pub fn score(&self, on: f32, heat: f32, mood: usize) { self.send(Msg::Score(on, heat, mood)); }

@@ -15,7 +15,7 @@ pub static BOXES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 
 /// The shader for this card: the passages that are not for it are left out. RT: with rays, HW: by the card, SW: by itself, SS: without rays.
 pub fn source(how: How) -> String {
-    let mut out = String::from(concat!(include_str!("tone.wgsl"), include_str!("shader.wgsl"))); let mut skip: Vec<&str> = Vec::new(); let out_of = |t: &str| match t { "RT" => how == How::Not, "SS" => how != How::Not, "HW" => how != How::Card, "SW" => how != How::Own, _ => false };
+    let mut out = String::from(concat!(include_str!("tone.wgsl"), include_str!("shader.wgsl"), include_str!("cloud.wgsl"))); let mut skip: Vec<&str> = Vec::new(); let out_of = |t: &str| match t { "RT" => how == How::Not, "SS" => how != How::Not, "HW" => how != How::Card, "SW" => how != How::Own, _ => false };
     for l in include_str!("rays.wgsl").lines() { let t = l.trim(); if let Some(n) = t.strip_prefix("//").and_then(|t| t.strip_suffix('{')).filter(|n| n.len() == 2) { if out_of(n) { skip.push(n); } } else if let Some(n) = t.strip_prefix("//}") { skip.retain(|q| *q != n); } else if skip.is_empty() { out.push_str(l); out.push('\n'); } } out
 }
 
