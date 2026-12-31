@@ -69,7 +69,7 @@ There are also swifts that scream at dusk from April to August, gulls, parakeets
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, trains, trams and buses on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens."><br><strong>Metro, trains, trams and buses</strong> on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens.</td>
+<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, Rodalies, FGC, trams and buses on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens."><br><strong>Metro, Rodalies, FGC, trams and buses</strong> on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="The harbour cable car, with the city at your feet."><br><strong>The harbour cable car</strong>, with the city at your feet.</td>
 </tr>
 <tr>
@@ -160,6 +160,6 @@ To bring in new things from the original, update the copy in `../volta-original`
 
 **Volta Enhanced exists thanks to [Volta](https://github.com/jcllobet/volta/), by jcllobet and its contributors.** The idea, the models, the prepared city data and much of the content come from there. You can play the original in your browser: [tourbarcelona.live](https://tourbarcelona.live/). Volta itself began as a fork of [Boris Bikes](https://github.com/terminum-labs/boris-bikes).
 
-The code is published under the original’s [MIT licence](LICENSE). The data for streets, tunnels and trees include © OpenStreetMap contributors (ODbL). Models, textures, music and fonts have their own licences: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) and [`docs/licences/`](docs/licences).
+The code is published under the original’s [MIT licence](LICENSE). The data for streets, rails, tunnels and trees include © OpenStreetMap contributors (ODbL), in part by way of Overture Maps. Rodalies timetables: Renfe Operadora ([data.renfe.com](https://data.renfe.com), CC BY 4.0), adapted. Models, textures, music and fonts have their own licences: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) and [`docs/licences/`](docs/licences).
 
 The matches and scenes in the game are invented. The project has no connection with the companies, clubs or institutions that appear in it.
