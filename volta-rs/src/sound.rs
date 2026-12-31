@@ -31,7 +31,7 @@ impl Default for Space { fn default() -> Space { Space { t60: 0.8, wet: 0.2, dam
 /// How a tape is heard: as it is, out of the speakers of a car, or from a stage across the square.
 #[derive(Clone, Copy, PartialEq)] pub enum Ear { Plain, Car, Stage }
 
-enum Msg { Shot(Arc<Clip>, Put, f32, Bus), Loop(u64, Arc<Clip>, Put, f32), Space(Space), Tape(u32, Tape, Ear), Play(u32, Put, f32), Score(f32, f32, usize), Sky(f32, f32), Sting(u8, f32), Level(f32), Muffle(f32), Sweep }
+enum Msg { Shot(Arc<Clip>, Put, f32, Bus), Loop(u64, Arc<Clip>, Put, f32), Space(Space), Tape(u32, Tape, Ear), Play(u32, Put, f32), Score(f32, f32, usize), Sky(f32, f32), Year(usize), Sting(u8, f32), Level(f32), Muffle(f32), Sweep }
 
 struct Tape { it: Box<dyn Iterator<Item = f32> + Send>, ch: u16, rate: f32, k: f32, a: [f32; 2], b: [f32; 2], over: bool }
 impl Tape {
@@ -79,7 +79,7 @@ impl Desk {
             Msg::Space(s) => self.echo.to = s, Msg::Level(v) => self.level[1] = v, Msg::Muffle(v) => self.muffle[1] = v,
             Msg::Tape(id, tape, ear) => self.decks.push(Deck { id, tape, ear, now: Ramp::default(), to: Put::at(0.0), tau: 0.5, fresh: true, age: 0.0, z: [[0.0; 6]; 2] }),
             Msg::Play(id, p, tau) => if let Some(d) = self.decks.iter_mut().find(|d| d.id == id) { d.to = p; d.tau = tau; d.fresh = true; }
-            Msg::Score(on, heat, mood) => self.score.ask(on, heat, mood), Msg::Sky(high, lean) => self.score.sky(high, lean), Msg::Sting(k, v) => self.score.sting(k, v),
+            Msg::Score(on, heat, mood) => self.score.ask(on, heat, mood), Msg::Sky(high, lean) => self.score.sky(high, lean), Msg::Year(k) => self.score.year(k), Msg::Sting(k, v) => self.score.sting(k, v),
             Msg::Sweep => { for v in self.voices.iter_mut().filter(|v| v.key != 0) { if !v.fresh { v.to = Ramp { l: 0.0, r: 0.0, s: 0.0, ..v.to }; v.tau = v.tau.min(0.3); } v.fresh = false; } for d in &mut self.decks { if !d.fresh { d.to.gain = 0.0; } d.fresh = false; } }
         } }
     }
@@ -179,6 +179,7 @@ impl Sound {
     pub fn muffle(&self, hz: f32) { self.send(Msg::Muffle(hz)); }
     pub fn score(&self, on: f32, heat: f32, mood: usize) { self.send(Msg::Score(on, heat, mood)); }
     /// How high the pigeon is, 0 to 1, and how steeply it goes up or down: see wing.rs.
+    pub fn year(&self, season: usize) { self.send(Msg::Year(season)); }
     pub fn sky(&self, high: f32, lean: f32) { self.send(Msg::Sky(high, lean)); }
     /// A few notes for something that happened, out of the chord that sounds just then: 0 a touch, 1 found, 2 a great thing done.
     pub fn sting(&self, k: u8, v: f32) { self.send(Msg::Sting(k, v)); }

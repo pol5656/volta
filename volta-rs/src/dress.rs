@@ -16,10 +16,18 @@ pub fn tint(who: usize, look: u16) -> u32 { (who * LOOKS + look as usize + 1) as
 const NEAR: [&str; 10] = ["idle", "sit", "sitphone", "sittalk", "sitcall", "phone", "call", "talk", "folded", "pocket"];
 pub const FAR: usize = 8 + NEAR.len();
 pub type Forms = [usize; FAR + 6];
+/// Somebody in one shape: what is needed to draw it again when they change their clothes. helmet: its colour, and whether it is the closed one.
+pub struct Fitting { mesh: usize, who: usize, grain: usize, at: crate::body::Joints, helmet: Option<([f32; 3], bool)> }
+impl Fitting {
+    fn cut(&self, rigs: &Rigs) -> (Vec<crate::models::V>, Vec<u32>) { let (mut v, mut i) = (Vec::new(), Vec::new()); rigs.skin(self.who, None, &self.at, Vec3::ZERO, self.grain, &mut v, &mut i); if let Some((c, full)) = self.helmet { crate::wardrobe::bare(&mut v, self.at.p[5]); crate::riders::helmet(&self.at, c, full, &mut v, &mut i); } (v, i) }
+    pub fn add(name: &str, rigs: &Rigs, lib: &mut Library, who: usize, grain: usize, at: crate::body::Joints, helmet: Option<([f32; 3], bool)>) -> usize { let mut f = Fitting { mesh: 0, who, grain, at, helmet }; let (v, i) = f.cut(rigs); lib.add(name, &v, &i); f.mesh = lib.find(name).unwrap(); let m = f.mesh; lib.people.push(f); m }
+}
+/// Everybody changes: their shapes are cut anew, a few at a time on each processor, and handed over with the number of the mesh they replace.
+pub fn change(rigs: &Rigs, all: &[Fitting], mut put: impl FnMut(usize, &[crate::models::V])) { let n = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8); for part in all.chunks(n * 24) { let done: Vec<_> = std::thread::scope(|s| part.chunks(24).map(|l| s.spawn(move || l.iter().map(|f| (f.mesh, f.cut(rigs).0)).collect::<Vec<_>>())).collect::<Vec<_>>().into_iter().map(|h| h.join().unwrap()).collect()); for (m, v) in done.iter().flatten() { put(*m, v); } } }
 pub fn forms(rigs: &Rigs, who: usize, lib: &mut Library) -> Forms {
     let n = rigs.rigs[who].name.clone(); std::array::from_fn(|k| {
         let (d, grain) = if k < 8 { (Doing { v: 1.4, go: 1.0, phase: k as f32 / 8.0, ..Default::default() }, 1) } else if k < FAR { (Doing { t: 3.0, gest: (k > 8).then(|| (NEAR[k - 8], 1.0)), ..Default::default() }, 1) } else if k < FAR + 4 { (Doing { v: 1.4, go: 1.0, phase: (k - FAR) as f32 / 4.0, ..Default::default() }, 2) } else { (Doing { gest: (k == FAR + 5).then_some(("sit", 1.0)), ..Default::default() }, 2) };
-        let j = rigs.joints(who, &rigs.pose(who, &d), Vec3::ZERO, 0.0); let (mut v, mut i) = (Vec::new(), Vec::new()); rigs.skin(who, None, &j, Vec3::ZERO, grain, &mut v, &mut i); let name = format!("{n}/{k}"); lib.add(&name, &v, &i); lib.find(&name).unwrap()
+        let j = rigs.joints(who, &rigs.pose(who, &d), Vec3::ZERO, 0.0); Fitting::add(&format!("{n}/{k}"), rigs, lib, who, grain, j, None)
     })
 }
 /// The shape for somebody who walks (how far through a step) or does something.

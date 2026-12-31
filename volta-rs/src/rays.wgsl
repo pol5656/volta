@@ -38,13 +38,13 @@ fn open_light(n: vec3<f32>) -> vec3<f32> {
 fn heaven(d: vec3<f32>) -> vec3<f32> { if (d.y < 0.) { return (g.hor.rgb * .30 + g.sunc.rgb * .06) * 1.7; } let c = sky(d, false); let k = smoothstep(.02, .5, g.m.y); return mix(c, vec3(lum(c)), mix(.58, .68, k)) * vec3(1.05, 1., .93) * mix(2.25, 1.95, k); }
 
 // ---------- what a small picture remembers
-struct PO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @location(1) n: vec3<f32>, @location(2) uv: vec2<f32>, @location(3) @interpolate(flat) mat: u32, @location(4) @interpolate(flat) kind: u32 };
-@vertex fn vs_seen_model(v: IV, i: II) -> PO { let q = place(v, i); var o: PO; o.p = q.p; o.r = q.r; o.n = q.n; o.uv = q.uv; o.mat = q.mat; o.kind = select(select(2u, 1u, i.phase == 0.), 4u, i.phase < 0.); return o; }
+struct PO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @location(1) n: vec3<f32>, @location(2) uv: vec2<f32>, @location(3) @interpolate(flat) mat: u32, @location(4) @interpolate(flat) kind: u32, @location(5) @interpolate(flat) lf: vec4<f32>, @location(6) @interpolate(flat) kin: vec2<f32>, @location(7) l: vec3<f32> };
+@vertex fn vs_seen_model(v: IV, i: II) -> PO { let q = place(v, i); var o: PO; o.p = q.p; o.r = q.r; o.n = q.n; o.uv = q.uv; o.mat = q.mat; o.lf = q.lf; o.kin = q.kin; o.l = q.l; o.kind = select(select(2u, 1u, i.phase == 0.), 4u, i.phase < 0.); return o; }
 @vertex fn vs_seen_wall(v: WV, i: II) -> PO { var o: PO; o.r = v.pos + (i.at - g.cam.xyz); o.p = g.vp * vec4(o.r, 1.); o.n = v.nm.xyz; o.uv = v.uv; o.mat = 0u; o.kind = select(1u, 9u, (u32(v.col.a * 255. + .5) & 64u) > 0u); return o; }
 @fragment fn fs_seen(i: PO) -> @location(0) vec4<u32> {
   if (i.kind == 9u || (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy))) { discard; } // railings let the light through
   var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } var k = i.kind;
-  if (i.mat == 10u) { if (textureSampleLevel(tLeaf, sLeaf, i.uv, 1.).a < .36) { discard; } n = vec3(0., 1., 0.); k = 3u; }
+  if (i.mat == 10u) { let on = hangs(i.uv, i.l, i.lf, i.kin, .02); if (on < .5 || on < 1.5 && textureSampleLevel(tLeaf, sLeaf, i.uv, 1.).a < .36) { discard; } n = vec3(0., 1., 0.); k = 3u; }
   return vec4(enc(n), bitcast<u32>(length(i.r)), k, 0u);
 }
 
@@ -96,7 +96,7 @@ fn made(r: vec3<f32>, d: vec3<f32>, h: Hit, fine: f32) -> S {
     let fl = u32(col.a * 255. + .5); if ((fl & 15u) >= 9u) { s = below_far(p.y - bitcast<f32>(facts[f]), fl, normalize(n)); } else { s = front_(vec2(bitcast<f32>(facts[f + 1u]) + dot(p.xz, unpack2x16snorm(facts[f + 2u])), p.y - bitcast<f32>(facts[f])), vec2(bitcast<f32>(facts[f + 3u]), bitcast<f32>(facts[f + 4u])), col.rgb * col.rgb, facts[f + 6u], u32(col.a * 255. + .5), r, normalize(n), px); }
   } else {
     let f = at + h.tri * 2u; let col = unpack4x8unorm(facts[f]); let nm = facts[f + 1u]; let mat = nm >> 24u; var n = normalize(turn(unpack4x8snorm(nm).xyz, bitcast<f32>(b.y)) + vec3(0., 1e-4, 0.)); if (dot(n, d) > 0.) { n = -n; }
-    var c = col.rgb * col.rgb; let t = unpack4x8unorm(b.z).rgb; if (mat == 9u) { c *= t * t; } else if (mat == 10u || mat == 12u) { c *= t * t * 2.; } s = material(mat, c, col.a, r, n, vec2(px)); s.n = normalize(s.n);
+    var c = col.rgb * col.rgb; let t4 = unpack4x8unorm(b.z); let t = t4.rgb; let code = code_of(t4.a); if (mat == 9u) { c *= t * t; } else if (mat == 10u || mat == 12u) { c *= t * t * 2.; } if ((mat == 10u || mat == 12u) && code > 0u) { c = round_(c, code, leaves(code, .5), r + g.cam.xyz); } bare_ = mat == 0u; s = material(mat, c, col.a, r, n, vec2(px)); s.n = normalize(s.n);
   }
   s.c = clamp(s.c * (1. - s.metal * .5), vec3(0.), vec3(.9)); return s;
 }

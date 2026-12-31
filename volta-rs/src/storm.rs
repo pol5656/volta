@@ -21,10 +21,11 @@ pub fn forecast(t: f64) -> Sky {
 
 impl Game {
     /// The sky as it should be now: as somebody asked for it, or as it comes.
-    pub fn wanted(&self) -> Sky { let f = forecast(self.clock.t); match self.sky { Some(true) => Sky { cover: 1.0, rain: 1.0, storm: if self.thunder { 0.9 } else { 0.0 } }, Some(false) => Sky { cover: if f.rain > 0.0 || f.cover > 0.66 { 0.45 } else { f.cover }, rain: 0.0, storm: 0.0 }, None => f } }
+    pub fn wanted(&self) -> Sky { let f = forecast(self.clock.t); match self.sky { Some(true) => Sky { cover: 1.0, rain: 1.0, storm: if self.thunder && self.flake != Some(true) { 0.9 } else { 0.0 } }, Some(false) => Sky { cover: if f.rain > 0.0 || f.cover > 0.66 { 0.45 } else { f.cover }, rain: 0.0, storm: 0.0 }, None => Sky { storm: if self.snows() { 0.0 } else { f.storm }, ..f } } }
     /// It rains or it does not, at once: for a new hour of the day.
-    pub fn set_weather(&mut self) { let w = self.wanted(); self.rain = w.rain; self.cover = w.cover; self.storm = Storm::default(); }
+    pub fn set_weather(&mut self) { let w = self.wanted(); self.rain = w.rain; self.cover = w.cover; let snows = self.snows(); self.snow = snows as i32 as f32; self.white = if snows && w.rain > 0.0 { 1.0 } else if self.sky.is_none() && self.snowed() { 0.55 } else { 0.0 }; self.storm = Storm::default(); }
     pub fn weather(&mut self, dt: f32) {
+        self.clothe(); self.year = crate::year::Year::at(&self.clock); if self.wanted().rain > 0.0 { self.snow += (self.snows() as i32 as f32 - self.snow).clamp(-dt * 0.3, dt * 0.3); } self.white = (self.white + if self.rain > 0.3 && self.snow > 0.5 { dt / 45.0 } else { -dt / 400.0 - self.wet() * dt / 30.0 }).clamp(0.0, 1.0);
         let summer = (6..=9).contains(&crate::clock::date(self.clock.today()).1); self.hot = summer && (12.0..18.5).contains(&self.clock.hour()) && self.rain < 0.1; let w = self.wanted(); let k = if self.sky.is_some() { 0.16 } else { 0.05 } * dt; self.cover += (w.cover - self.cover).clamp(-k, k); let to = if self.cover > w.cover - 0.25 { w.rain } else { 0.0 }; self.rain += (to - self.rain).clamp(-dt * 0.12, dt * 0.12);
         let now = self.time; let s = &mut self.storm; s.bolts.retain(|b| now - b.t < 3.0); if w.storm <= 0.0 || self.rain < 0.12 { s.wait = 3.0; return; }
         s.wait -= dt; if s.wait > 0.0 { return; } s.n += 1; let n = s.n; let r = |j| hash(n, 900 + j); s.wait = (5.0 - 20.0 * (1.0 - r(0)).max(0.02).ln()) / (0.4 + w.storm); let far = 450.0 + 7500.0 * r(1).powf(1.35); let a = r(2) * std::f32::consts::TAU; let ground = r(3) < 0.55; let mut strokes = vec![(0.0, 0.6 + 0.4 * r(4))]; let mut t = 0.0; for j in 0..(r(5) * 4.0) as i32 { t += 0.045 + 0.11 * r(10 + j); strokes.push((t, 0.35 + 0.65 * r(20 + j))); }

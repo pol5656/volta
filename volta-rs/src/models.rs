@@ -18,7 +18,7 @@ pub fn hex(h: u32) -> [f32; 3] { [16, 8, 0].map(|s| { let v = (h >> s & 255) as 
 pub struct Range { pub vo: u32, pub io: u32, pub n: u32, pub r: f32, pub h: f32 }
 
 #[derive(Default)]
-pub struct Library { pub v: Vec<V>, pub i: Vec<u32>, pub mesh: Vec<Range>, by: HashMap<String, usize>, pub heads: Vec<serde_json::Value> }
+pub struct Library { pub v: Vec<V>, pub i: Vec<u32>, pub mesh: Vec<Range>, by: HashMap<String, usize>, pub heads: Vec<serde_json::Value>, /** the people among them, who change with the weather */ pub people: Vec<crate::dress::Fitting> }
 impl Library {
     pub fn read(&mut self, path: &str, prefix: &str) -> Result<(), String> {
         let b = std::fs::read(path).map_err(|e| format!("{path}: {e}. Run: node volta-rs/bake/bake.mjs"))?;
