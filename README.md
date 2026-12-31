@@ -82,6 +82,7 @@ Els llocs i els dies són els de la ciutat; algunes hores són aproximades. Mira
 - **Rondes i túnels:** 37 km de vies sota terra, i carrers sense bonys.
 - **Més ciutat:** 3 865 cases i 110 esglésies que faltaven, la Carretera de les Aigües i les línies de tram T1 a T6.
 - **Gent amb vida pròpia:** cadascú té nom, edat, feina i un pla per al dia. Segueix-los amb `F`, fins i tot dins del metro.
+- **Maneres de carrer:** la gent es fa lloc en creuar-se i gira les espatlles, saluda els coneguts, puja i baixa les escales graó a graó i obre el paraigua quan plou. Si hi xoques, trontolleu tots dos i algú demana perdó.
 - **Conductors diferents** a cada bici i moto, i el teu personatge quan hi puges tu.
 - **Física de cossos:** la gent cau, rodola i s’aixeca, i cadires, papereres i senyals surten volant.
 - **Activitats per jugar:** fer un castell, ballar sardanes, petanca, tocar el violí, ronda de tapes i un àlbum de quinze fotos.

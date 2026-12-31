@@ -22,6 +22,8 @@ impl Room {
     pub fn own(&self, x: f32, z: f32) -> [f32; 2] { let (s, c) = self.yaw.sin_cos(); let (dx, dz) = (x - self.at[0], z - self.at[2]); [c * dx + s * dz, s * dx - c * dz] }
     /// The floor under a spot, not higher than one can step from y.
     pub fn floor(&self, u: f32, w: f32, y: f32) -> Option<f32> { self.plates.iter().filter_map(|p| p.at(u, w)).filter(|h| *h < y + 0.65).max_by(|a, b| a.total_cmp(b)) }
+    /// The same, but the top of the step somebody stands on where the floor is a flight of stairs.
+    pub fn tread(&self, u: f32, w: f32, y: f32) -> Option<f32> { let (h, p) = self.plates.iter().filter_map(|p| p.at(u, w).map(|h| (h, p))).filter(|q| q.0 < y + 0.65).max_by(|a, b| a.0.total_cmp(&b.0))?; let (rise, run) = ((p.y[1] - p.y[0]).abs(), p.hi[p.axis] - p.lo[p.axis]); if rise < 0.05 || rise / run.max(0.01) < 0.3 { return Some(h); } let n = (rise / 0.17).ceil(); let low = p.y[0].min(p.y[1]); Some(low + (((h - low) / rise * n - 1e-3).ceil().max(1.0)) * rise / n) }
     /// Keeps somebody out of the walls; None where there is no floor.
     pub fn keep(&self, p: &mut [f32; 2], y: f32, r: f32) { for _ in 0..3 { for w in &self.walls { if y + 1.7 < w[4] || y + 0.45 > w[5] { continue; } let (q, _) = near(p[0], p[1], [w[0], w[1]], [w[2], w[3]]); let d = [p[0] - q[0], p[1] - q[1]]; let l = d[0].hypot(d[1]); if l < r && l > 1e-5 { p[0] += d[0] / l * (r - l); p[1] += d[1] / l * (r - l); } } for c in &self.rounds { if y + 0.3 > c[3] { continue; } let d = [p[0] - c[0], p[1] - c[1]]; let l = d[0].hypot(d[1]).max(1e-4); let k = c[2] + r; if l < k { p[0] += d[0] / l * (k - l); p[1] += d[1] / l * (k - l); } } } }
     /// How far a look from here goes before a wall or a column.

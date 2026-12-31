@@ -82,6 +82,7 @@ Los sitios y los días son los de la ciudad; algunas horas son aproximadas. Mira
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.
+- **Modales de calle:** la gente se hace sitio al cruzarse y gira los hombros, saluda a sus conocidos, sube y baja las escaleras peldaño a peldaño y abre el paraguas cuando llueve. Si chocas con alguien, os tambaleáis los dos y alguien pide perdón.
 - **Conductores distintos** en cada bici y moto, y tu personaje cuando subes tú.
 - **Física de cuerpos:** la gente cae, rueda y se levanta, y sillas, papeleras y señales salen volando.
 - **Actividades para jugar:** subir un castell, bailar sardanas, petanca, tocar el violín, ronda de tapas y un álbum de quince fotos.
