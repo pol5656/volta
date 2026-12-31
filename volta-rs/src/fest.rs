@@ -84,7 +84,7 @@ impl Draw<'_> {
     }
     /// One side of a piece of cloth.
     pub fn sheet(&mut self, q: [Vec3; 4], n: Vec3, col: [f32; 3]) { let o = self.v.len() as u32; for p in q { self.v.push(V { pos: (p - self.from).to_array(), nm: nm(n.to_array(), 0), col: rgba(col, 1.0), uv: 0 }); } self.i.extend([o, o + 1, o + 2, o, o + 2, o + 3]); }
-    fn orb(&mut self, c: Vec3, r: f32, col: [f32; 3]) { ball(self.v, self.i, c - self.from, r, col); }
+    pub fn orb(&mut self, c: Vec3, r: f32, col: [f32; 3]) { ball(self.v, self.i, c - self.from, r, col); }
     fn rose(&mut self, a: Vec3, up: Vec3) { self.tube(a, a + up * 0.30, 0.005, 0.005, 0, [0.05, 0.20, 0.04]); self.orb(a + up * 0.32, 0.032, [0.55, 0.01, 0.02]); self.block(a + up * 0.16 + Vec3::X * 0.02, Quat::IDENTITY, [0.022, 0.004, 0.012], 0, [0.06, 0.25, 0.05]); }
 }
 const WOOD: [f32; 3] = [0.42, 0.16, 0.05]; const BLACK: [f32; 3] = [0.02, 0.02, 0.022]; const STEEL: [f32; 3] = [0.5, 0.5, 0.52]; const GOLD: [f32; 3] = [0.75, 0.50, 0.08];

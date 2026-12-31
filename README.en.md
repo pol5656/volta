@@ -30,7 +30,21 @@ The game knows the day and the hour in Barcelona, and the city changes with them
 </tr>
 </table>
 
-There are also fire runs, giants, the Santa Llúcia fair, New Year’s Eve grapes, petanca, swing, weddings, and Canaletes when Barça wins.
+There are also fire runs, giants, the horses of the Tres Tombs, chestnut sellers, the Santa Llúcia fair, New Year’s Eve grapes, petanca, swing, weddings, and Canaletes when Barça wins.
+
+## A free hour
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/fotos/barques.webp" alt="Boats in the Ciutadella. An oar in each hand, and half an hour to get round the lake."><br><strong>Boats in the Ciutadella.</strong> An oar in each hand, and half an hour to get round the lake.</td>
+<td width="33%" valign="top"><img src="docs/fotos/tres-tombs.webp" alt="The Tres Tombs. Horses in Plaça de Catalunya, on a Saturday in January."><br><strong>The Tres Tombs.</strong> Horses in Plaça de Catalunya, on a Saturday in January.</td>
+<td width="33%" valign="top"><img src="docs/fotos/cinema.webp" alt="Films under the stars. A silent film at the castle of Montjuïc, and three questions."><br><strong>Films under the stars.</strong> A silent film at the castle of Montjuïc, and three questions.</td>
+</tr>
+</table>
+
+`J`, *A free hour*, lists them with their hours and shows the way. There is also beach volleyball at Sant Sebastià, the climbers’ tunnel of la Foixarda, the Friday skate, the colours of the Magic Fountain, cards at Sant Antoni, the auction at the Encants, ping-pong and the maze of Horta. All of them begin with `E`.
+
+The places and the days are those of the city; some of the hours are approximate. Check the official times before you really go: the maze, for one, is being replanted until 2027.
 
 ## Get around any way you like
 
@@ -71,7 +85,8 @@ There are also fire runs, giants, the Santa Llúcia fair, New Year’s Eve grape
 - **Street manners:** people make room as they pass and turn their shoulders, greet those they know, take the stairs step by step and open umbrellas in the rain. Bump into somebody and you both stagger, and one of you says sorry.
 - **Different riders** on every bike and motorbike, and your own character when you ride.
 - **Body physics:** people fall, roll and get up, and chairs, bins and signs go flying.
-- **Activities to play:** climb a castell, dance sardanes, petanca, busk with a violin, a round of tapas, and an album of twelve photos.
+- **Activities to play:** climb a castell, dance sardanes, petanca, busk with a violin, a round of tapas, and an album of fifteen photos.
+- **A free hour:** ten things people in Barcelona really do, each in its place and at its hour.
 - **Feats:** parachute jumps, penalties at the Camp Nou, the bank job, and delivering food by motorbike.
 - **New sound:** voices with intonation, footsteps that depend on the ground, radio, and music that follows what you do.
 - **Three languages:** Catalan, Spanish and English, with `I`.
