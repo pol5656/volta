@@ -69,7 +69,7 @@ There are also swifts that scream at dusk from April to August, gulls, parakeets
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, trains, trams and buses on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens."><br><strong>Metro, trains, trams and buses</strong> on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens.</td>
+<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, Rodalies, FGC, trams and buses on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens."><br><strong>Metro, Rodalies, FGC, trams and buses</strong> on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="The harbour cable car, with the city at your feet."><br><strong>The harbour cable car</strong>, with the city at your feet.</td>
 </tr>
 <tr>
@@ -95,17 +95,37 @@ There are also swifts that scream at dusk from April to August, gulls, parakeets
 </tr>
 </table>
 
+## The four seasons
+
+The city changes with the date: every kind of tree buds, flowers, turns and sheds its leaves in its own time, people dress for the weather and the music plays the same songs in another way. Press `9` for the next season.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/primavera.webp" alt="Spring. Young leaves, blossom, fluff from the plane trees, butterflies and blackbirds. The band sounds like a Catalan cobla."><br><strong>Spring.</strong> Young leaves, blossom, fluff from the plane trees, butterflies and blackbirds. The band sounds like a Catalan cobla.</td>
+<td width="50%" valign="top"><img src="docs/fotos/estiu.webp" alt="Summer. Deep shade, short sleeves, straw hats and parasols on the beach. Rumba by day and bossa nova by night."><br><strong>Summer.</strong> Deep shade, short sleeves, straw hats and parasols on the beach. Rumba by day and bossa nova by night.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/tardor.webp" alt="Autumn. Golden plane trees, leaves on the ground and jackets. The songs turn to minor, with cello and piano."><br><strong>Autumn.</strong> Golden plane trees, leaves on the ground and jackets. The songs turn to minor, with cello and piano.</td>
+<td width="50%" valign="top"><img src="docs/fotos/hivern.webp" alt="Winter. Bare branches, coats, scarves and woolly hats, Christmas lights, flocks of starlings at dusk and, with <code>K</code>, snow. A music box, a horn and sleigh bells."><br><strong>Winter.</strong> Bare branches, coats, scarves and woolly hats, Christmas lights, flocks of starlings at dusk and, with <code>K</code>, snow. A music box, a horn and sleigh bells.</td>
+</tr>
+</table>
+
 ## What is new compared with the original
 
+- **Four seasons:** trees, light, weather, clothes, street life and music change with the date; `9` goes to the next.
 - **A native program** in Rust, with traced light, reflections and shadows from street lamps.
 - **Light traced with rays:** light bounces from wall to wall, and every street has its own shade and colour by the hour.
 - **Cinema light:** a warm sun, bluish shadows that soften with distance, clouds with volume and rays between the leaves of the plane trees. Where the graphics card cannot keep up, it steps down by itself.
+- **A living sky:** clouds with volume that the pigeon can fly through, and a shower now and then. Lightning and thunder come with only some storms, and the further the lightning, the later the thunder.
+- **Water of harbour and sea:** waves of many sizes that calm down with distance, mirrors, and rings when it rains.
+- **Birds of each season:** clouds of starlings on winter evenings, cormorants in a V, storks and falcons that glide, and sparrows, blackbirds, magpies and doves in the trees and on the cornices.
 - **Its own music, by the hour:** calm jazz at night, with electric piano, double bass and brushes, and cheerful tunes on ocarina by day. When the pigeon climbs above the roofs, flutes, oboe and horn lead into a song of its own for flying: major by day, minor by night.
 - **Ring roads and tunnels:** 37 km of roads below ground, and streets without humps.
 - **More city:** 3,865 houses and 110 churches that were missing, the Carretera de les Aigües, and tram lines T1 to T6.
 - **People with lives:** each has a name, an age, a job and a plan for the day. Follow them with `F`, even into the metro.
 - **Street manners:** people make room as they pass and turn their shoulders, greet those they know, take the stairs step by step and open umbrellas in the rain. Bump into somebody and you both stagger, and one of you says sorry.
-- **Different riders** on every bike and motorbike, and your own character when you ride.
+- **Different riders** on every bike and motorbike, and your own character when you ride. Motorbikes lean into the bends, and a crash throws you off.
+- **Buses with sense:** they stop at the lights, queue and go through nobody, and still keep the timetable.
 - **Body physics:** people fall, roll and get up, and chairs, bins and signs go flying.
 - **Activities to play:** climb a castell, dance sardanes, petanca, busk with a violin, a round of tapas, and an album of fifteen photos.
 - **A free hour:** ten things people in Barcelona really do, each in its place and at its hour.
@@ -138,7 +158,8 @@ The third step downloads the original game: some interiors and buildings come fr
 | `Z`, `Tab` | off the bike, fly as a pigeon |
 | `V`, mouse | change view, look around |
 | `T` `,` `.` `G` `U` | move the clock, next day, back to real time |
-| `K`, `L` | rain, light quality |
+| `K`, `L` | weather (rain, thunderstorm, snow in winter, dry), light quality |
+| `9` | the next season |
 | `M`, `J` | map, journal with activities and missions |
 | `F`, `P` | follow somebody, photo camera |
 | `I`, `F1` | language, help |
@@ -160,6 +181,6 @@ To bring in new things from the original, update the copy in `../volta-original`
 
 **Volta Enhanced exists thanks to [Volta](https://github.com/jcllobet/volta/), by jcllobet and its contributors.** The idea, the models, the prepared city data and much of the content come from there. You can play the original in your browser: [tourbarcelona.live](https://tourbarcelona.live/). Volta itself began as a fork of [Boris Bikes](https://github.com/terminum-labs/boris-bikes).
 
-The code is published under the original’s [MIT licence](LICENSE). The data for streets, tunnels and trees include © OpenStreetMap contributors (ODbL). Models, textures, music and fonts have their own licences: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) and [`docs/licences/`](docs/licences).
+The code is published under the original’s [MIT licence](LICENSE). The data for streets, rails, tunnels and trees include © OpenStreetMap contributors (ODbL), in part by way of Overture Maps. Rodalies timetables: Renfe Operadora ([data.renfe.com](https://data.renfe.com), CC BY 4.0), adapted. Models, textures, music and fonts have their own licences: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) and [`docs/licences/`](docs/licences).
 
 The matches and scenes in the game are invented. The project has no connection with the companies, clubs or institutions that appear in it.

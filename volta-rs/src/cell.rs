@@ -28,7 +28,7 @@ impl Names {
     pub fn new(list: Vec<String>) -> Names { let by = list.iter().enumerate().map(|(i, n)| (n.clone(), i as u16)).collect(); Names { list, by } }
     pub fn of(&self, n: &str) -> Option<u16> { self.by.get(n).copied() }
 }
-pub struct Ctx { pub dir: String, pub net: std::sync::Arc<Net>, pub land: std::sync::Arc<Land>, pub hidden: HashMap<String, HashSet<u32>>, pub extra: HashMap<String, Value>, pub tram: Value, /** the ways down to the metro */ pub wells: Vec<crate::metro::Well>, pub trails: std::sync::Arc<crate::trail::Trails>, pub stairs: crate::steps::Stairs, /** the outlines of the landmarks */ pub halls: Vec<([f32; 4], Vec<[f32; 2]>)>, pub names: Names, pub woods: std::sync::Arc<crate::wood::Woods>, pub trees: Vec<String>, pub plants: Vec<Option<String>> }
+pub struct Ctx { pub dir: String, pub net: std::sync::Arc<Net>, pub land: std::sync::Arc<Land>, pub hidden: HashMap<String, HashSet<u32>>, pub extra: HashMap<String, Value>, pub tram: Value, /** the ways down to the metro */ pub wells: Vec<crate::metro::Well>, pub trails: std::sync::Arc<crate::trail::Trails>, pub stairs: crate::steps::Stairs, /** the outlines of the landmarks */ pub halls: Vec<([f32; 4], Vec<[f32; 2]>)>, pub names: Names, pub woods: std::sync::Arc<crate::wood::Woods>, pub trees: Vec<String>, pub plants: Vec<Option<String>>, /** the ground each model covers: from where to where to its right, from where to where behind it, and how high it is */ pub foot: Vec<[f32; 5]> }
 
 const ASPHALT: u32 = 13; const PANOT: u32 = 14; const GRASS: u32 = 15; const GRAVEL: u32 = 16; const SAND: u32 = 17; const STONE: u32 = 18; const PAINT: u32 = 19; const SOIL: u32 = 20; const ROOF: u32 = 21; const POOL: u32 = 8;
 pub const CARS: [(&str, u32, f32, f32); 7] = [("car_hatch", 22, 4.15, 0.9), ("car_suv", 18, 4.5, 0.94), ("car_saloon", 11, 4.7, 0.93), ("white_van", 8, 5.55, 1.02), ("taxi_bcn", 4, 4.65, 0.92), ("car_small", 17, 3.85, 0.88), ("car_electric", 12, 4.7, 0.94)];
@@ -156,6 +156,7 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let open = |x: f32, z: f32| -> bool { let Some(q) = c.net.nearest(x, z, 34.0, 9) else { return false }; let (dx, dz) = (q.at.x - x, q.at.z - z); let l = dx.hypot(dz); let n = (l / 0.4) as i32; !(1..n).any(|k| { let t = k as f32 / n as f32; let (px, pz) = (x + dx * t, z + dz * t); let mut hit = false; near.near(px, pz, 0.21, |w| hit |= crate::world::seg_dist(px, pz, [w[0], w[1]], [w[2], w[3]]).0 < 0.21 && (w[0] - w[2]).hypot(w[1] - w[3]) > 1.0); hit }) };
     let tables: Vec<u16> = c.names.list.iter().enumerate().filter(|n| n.1.starts_with("terrassa") || n.1.as_str() == "cadira").map(|n| n.0 as u16).collect();
     let grown: Vec<u16> = c.trees.iter().filter_map(|t| c.names.of(t)).collect(); out.puts.retain(|p| { let q = p.inst.pos; !(grown.contains(&p.model) && c.trails.blocks(key, q[0], q[2])) && !railed(q[0], q[2], 1.9) && !within(q[0], q[2]) && (!tables.contains(&p.model) || open(q[0], q[2])) }); out.posts.retain(|p| !within(p[0], p[1]) && !railed(p[0], p[1], 1.9)); out.lamps.retain(|p| !within(p[0], p[2]) && !railed(p[0], p[2], 1.9));
+    tidy(c, key, &mut out);
     c.stairs.lay(c, key, &mut m, &mut out, within);
     below(c, key, &low, &mut out);
     // the entrances of the metro, and nothing else where they are
@@ -168,6 +169,21 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     if crate::rays::BOXES.load(std::sync::atomic::Ordering::Relaxed) { let w = &out.walls; let n = w.1.len() - out.fine as usize; out.trees = [crate::bvh::solid(|k| m.v[k as usize].pos, &m.i), crate::bvh::solid(|k| w.0[k as usize].pos, &w.1[..n])]; }
     out.ground = (m.v, m.i);
     Some(out)
+}
+
+/// How readily a thing makes room for another that stands on the same spot; 0 stays where it is.
+fn gives(n: &str) -> u8 { if n.starts_with("contenidor") { 1 } else if ["works", "road_works", "tanca_obra", "skip", "scaffold"].iter().any(|k| n.starts_with(k)) { 2 } else if n == "van_white_bcn" || CARS.iter().any(|q| q.0 == n) { 3 } else if n.starts_with("aparcabicis") || n == "bicing_dock" { 4 } else if n.starts_with("moto_") { 5 } else if n.contains("bike") || n == "patinet" || n.starts_with("row") { 6 } else if ["trade_bin", "bin_side", "paperera", "cones", "kegs", "highbox", "notice", "pub_seat"].iter().any(|k| n.starts_with(k)) { 7 } else { 0 } }
+/// The lists of the city know nothing of each other: where two things would stand in one another, the one that is easier to miss is left out, with what it would block.
+fn tidy(c: &Ctx, key: Key, out: &mut Built) {
+    struct Spot { q: [f32; 5], r: f32, k: usize, rank: u8 }
+    let mut l: Vec<Spot> = out.puts.iter().enumerate().filter_map(|(k, p)| { let n = c.names.list.get(p.model as usize)?; let f = c.foot.get(p.model as usize)?; let i = &p.inst; let rank = gives(n); if f[4] < 0.3 && rank == 0 { return None; }
+        let slim = rank == 0 && f[4] * i.sy > 2.3 && !["parada", "quiosc", "metro", "scaffold"].iter().any(|q| n.starts_with(q)); let (x0, x1, z0, z1) = if slim { (-0.14, 0.14, -0.14, 0.14) } else { (f[0] * i.sx, f[1] * i.sx, f[2] * i.sx, f[3] * i.sx) }; if (x1 - x0).max(z1 - z0) > 14.0 { return None; }
+        let (mx, mz) = ((x0 + x1) / 2.0, (z0 + z1) / 2.0); let (s, o) = i.yaw.sin_cos(); let (long, wide) = (((z1 - z0) / 2.0 - 0.06).max(0.05), ((x1 - x0) / 2.0 - 0.06).max(0.05)); Some(Spot { q: [i.pos[0] + mx * o - mz * s, i.pos[2] + mx * s + mz * o, i.yaw, long, wide], r: long.hypot(wide), k, rank }) }).collect();
+    l.sort_by_key(|s| (s.rank, s.k)); let mut near: crate::world::Grid<u32> = crate::world::Grid::new(8.0); let mut gone = HashSet::new(); let docks = (c.names.of("bicing_dock"), c.names.of("bicing_bike"));
+    for (n, s) in l.iter().enumerate() { let mut hit = false; if s.rank > 0 { near.near(s.q[0], s.q[1], s.r, |m| { let o = &l[m as usize]; let pair = Some(out.puts[o.k].model) == docks.0 && Some(out.puts[s.k].model) == docks.1; if !hit && !pair && (o.q[0] - s.q[0]).hypot(o.q[1] - s.q[1]) < o.r + s.r && crate::life::apart(o.q, s.q).is_some() { hit = true; } }); }
+        if hit { gone.insert(s.k); } else { let r = s.r; near.add(key, n as u32, s.q[0] - r, s.q[1] - r, s.q[0] + r, s.q[1] + r); } }
+    if gone.is_empty() { return; } let at: Vec<([f32; 2], f32)> = l.iter().filter(|s| gone.contains(&s.k)).map(|s| ([out.puts[s.k].inst.pos[0], out.puts[s.k].inst.pos[2]], if s.rank == 3 { s.r + 0.2 } else { 0.0 })).collect(); let mut k = 0; out.puts.retain(|_| { k += 1; !gone.contains(&(k - 1)) });
+    out.posts.retain(|p| !at.iter().any(|(q, _)| (p[0] - q[0]).abs() < 0.02 && (p[1] - q[1]).abs() < 0.02)); out.solid.retain(|w| !at.iter().any(|(q, r)| *r > 0.0 && (w[0] - q[0]).hypot(w[1] - q[1]) < *r && (w[2] - q[0]).hypot(w[3] - q[1]) < *r && (w[0] - w[2]).hypot(w[1] - w[3]) < 5.8));
 }
 
 fn ground(p: &Pack, m: &mut Maker, out: &mut Built) {
@@ -212,10 +228,13 @@ fn ground(p: &Pack, m: &mut Maker, out: &mut Built) {
     }
     let quay = rgba([0.36, 0.33, 0.29], 1.0);
     for k in ["bank", "parapet", "pondedge"] { let l = p.lines(k); let sandy: Vec<u8> = p.get("bankkind"); for i in 0..l.len() { let q = l.of(i); for w in q.windows(2) { out.solid.push([w[0][0], w[0][1], w[1][0], w[1][1]]); } if k == "bank" && sandy.get(i) == Some(&1) { continue; } if k == "parapet" { m.strip(&q, -1.5, 1.05, STONE, quay); } else { m.strip(&q, -3.0, KERB, STONE, quay); } } }
+    // squares by the quays: earth only where there is a pavement, or its corners would stick out over the water
+    let mut shore = vec![false; 64 * 64]; let l = p.lines("bank"); for i in 0..l.len() { for w in l.of(i).windows(2) { let n = ((w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]) / 2.0).ceil().max(1.0) as i32; for k in 0..=n { let u = k as f32 / n as f32; let (a, b) = ((w[0][0] + (w[1][0] - w[0][0]) * u - m.ox) / 8.0, (w[0][1] + (w[1][1] - w[0][1]) * u - m.oz) / 8.0); for (e, f) in [(-0.7f32, -0.7f32), (0.0, -0.7), (0.7, -0.7), (-0.7, 0.0), (0.0, 0.0), (0.7, 0.0), (-0.7, 0.7), (0.0, 0.7), (0.7, 0.7)] { let (i, j) = ((a + e).floor(), (b + f).floor()); if (0.0..64.0).contains(&i) && (0.0..64.0).contains(&j) { shore[j as usize * 64 + i as usize] = true; } } } } }
     // earth under everything, a hand lower, so that no slit shows the sky
     let col = rgba([0.12, 0.105, 0.075], 1.0);
     for j in 0..64 { for i in 0..64 { if wet[j * 64 + i] { continue; } let (x, z) = (m.ox + i as f32 * 8.0, m.oz + j as f32 * 8.0);
         if [(0.0, 0.0), (8.0, 0.0), (0.0, 8.0), (8.0, 8.0)].iter().all(|(a, b)| m.land.height(x + a, z + b).abs() < 0.02) && surface(&out.rasters, x + 4.0, z + 4.0) < 0 { continue; } // the sea
+        if shore[j * 64 + i] { for r in 0..8 { let z = z + r as f32; let mut from = None; for k in 0..=8 { let dry = k < 8 && [(0.1, 0.1), (0.9, 0.1), (0.1, 0.9), (0.9, 0.9)].iter().all(|(a, b)| surface(&out.rasters, x + k as f32 + a, z + b) >= 0); if dry && from.is_none() { from = Some(k); } if !dry { if let Some(a) = from.take() { let (a, b) = (x + a as f32, x + k as f32); m.fan(&[[a, z], [b, z], [b, z + 1.0], [a, z + 1.0]], -0.3, SOIL, col); } } } } continue; }
         let q = [[x, z], [x + 8.0, z], [x + 8.0, z + 8.0], [x, z + 8.0]]; for p in pierce(q.to_vec(), &m.holes.iter().filter(|h| !apart(&q, *h)).copied().collect::<Vec<_>>()) { m.fan(&p, -0.3, SOIL, col); } } }
 }
 pub fn surface(r: &[(Key, Vec<i8>)], x: f32, z: f32) -> i8 { let (tx, tz) = ((x / 256.0).floor(), (z / 256.0).floor()); r.iter().find(|q| q.0 == (tx as i32, tz as i32)).map_or(-1, |q| q.1[(((z - tz * 256.0) * 2.0) as usize).min(511) * 512 + (((x - tx * 256.0) * 2.0) as usize).min(511)]) }

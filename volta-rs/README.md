@@ -30,7 +30,8 @@ Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` o
 | Wheel, V | nearer or further, own eyes |
 | T, `,` and `.`, G | later in the day, an hour back or on, the next day |
 | U | back to the real time in Barcelona |
-| K, O | rain, sound |
+| K, O | weather (rain, thunderstorm, in winter also snow, dry), sound |
+| 9 | the next season |
 | X, Y | the next station of the car radio, the radio on and off (at the wheel) |
 | L | traced light: off, low, high |
 | M | map: click marks a place and the way there, right click takes you there, the wheel zooms, 1 to 8 hide and show signs |
@@ -44,7 +45,7 @@ Progress is kept in `~/.local/share/volta/save.json` (or under `$XDG_DATA_HOME`)
 
 The top right corner shows the day of the week, the date and the hour in Barcelona. Both decide what goes on: shops and offices open and close, metro, trains and buses keep the timetable of that day, and there are gatherings at their own days and hours (sardanes, a party in the squares, guided tours, musicians, runners). The journal lists what is on now.
 
-No metro, train or bus is there for show: each is a run of the companies' own timetables (TMB, FGC and AMB; [TIMETABLE.md](https://github.com/jcllobet/volta/blob/66a9fe824dafe3325cd4a6dfb3d0fbe340c4aa12/docs/TIMETABLE.md)) on that day, placed by the clock. The sign over a bus near by gives its line, where it goes and when it is due at the next stop; aboard, the list shows the stops to come. The clock starts at the real time in Barcelona and U returns to it. Days outside the timetables take the same weekday of their last whole week. Delays of the real day are not known.
+No metro, train or bus is there for show: each is a run of the companies' own timetables (TMB, FGC, AMB and Renfe; [TIMETABLE.md](https://github.com/jcllobet/volta/blob/66a9fe824dafe3325cd4a6dfb3d0fbe340c4aa12/docs/TIMETABLE.md)) on that day, placed by the clock. The sign over a bus near by gives its line, where it goes and when it is due at the next stop; aboard, the list shows the stops to come. The clock starts at the real time in Barcelona and U returns to it. Days outside the timetables take the same weekday of their last whole week. Delays of the real day are not known.
 
 Everybody has a name, an age, a job and a plan for the day, made from the day of the week and the weather. They go from one place to the next on foot, by metro (with a change if need be) or by bus, down the real stairs and aboard the vehicle that the timetable sends. Follow somebody with F and they stay until you let go, through doors and tunnels too. Of those nobody follows, the ones far away are forgotten, and new people are made where you are.
 
@@ -77,6 +78,15 @@ To add another: a line in `PLACES`, its hours in `open()`, a struct with `Pastim
 
 Traffic and people on foot follow the hour, with a curve each for working days, Saturdays, and Sundays and public holidays; August, Christmas and rain change them. The curves are in `src/clock.rs`. They are estimates, not counts.
 
+## The four seasons
+
+The date decides the season, and nothing jumps: `src/year.rs` gives, for any day, how many leaves each kind of tree has, how far they have turned, what is in flower, how dry the grass is and how warm it is. The trees differ: planes hold brown leaves until the middle of December, jacarandas flower in June before their leaves, tipuanas in early summer, palms and pines never change. `9` goes to the next season, `--season spring|summer|autumn|winter` starts in one, `--snow` starts with snow.
+
+- `wardrobe.rs` cuts four wardrobes out of the same baked people: heat, mild (as baked), cool and cold. They are chosen by the average temperature of the day, not by the name of the season. All four must keep the same corners, and a test sees to it.
+- `season.rs` puts on the streets what comes and goes with the year: leaves and petals under the trees that shed them, parasols and bathers, strings of light in December, starlings at dusk, breath in the cold, butterflies.
+- `versions.rs` plays the written tunes of `score.rs` in each season's way. The melody stays note for note; players, speed, key, chords and beat change, and two rounds in six are the first version. `VOLTA_TAPES=folder cargo test --release every_season` keeps 80 seconds of each to listen to.
+- When something falls is up to `storm.rs`; `year.rs` says whether it is snow. Snow on Barcelona's streets is rare, so it does not fall by itself except on a few winter days; `K` asks for it.
+
 ## Languages
 
 Catalan by default, Spanish and English with I or `--lang ca|es|en`. The code is written in English, and `data/words.tsv` has one line for each text: English, Catalan, Spanish, separated by tabs. What people say in the street is in `src/voices.rs`. A `--do` run prints the texts it met without a translation. The job interviews (`talks.json`, about a million characters) are still in English.
@@ -106,6 +116,8 @@ Press E at the door of any landmark that is a building: the Sagrada Família (th
 The metro stairs and lifts lead on foot to a hall with ticket machines and gates, on to each platform and aboard the train, without a cut. 102 stations are joined up this way. Where there is no room for stairs, on viaducts and outside the city, E takes the eye through the ground to the platform instead. A ticket lasts 75 minutes on everything. Without one, Space jumps over a gate, unless an inspector is about.
 
 `bake/doors.py` writes `data/doors.json` from the city's layout: where each metro entrance is, which way its steps go down, and whether it is stairs, an escalator, a lift or only a sign. `station.rs` plans the way from each entrance to each platform, round the tunnels that are there; `lobby.rs` turns the plan into walls, signs, gates and lifts in the colours measured in that station; `down.rs` moves the player, the lifts and the people in it, and works on another thread for the stations near by. `cargo test --release` walks every way that people take. `metro.rs` draws the entrances themselves.
+
+Rodalies (R1, R2, R3, R4, R11 and R13 to R17) runs on its own tracks from the map and on the timetable of Renfe ([data.renfe.com](https://data.renfe.com), CC BY 4.0), at 17 stations between El Prat, Sant Joan Despí, Montcada and Sant Adrià. `bake/rodalies.py` writes `data/rodalies.json` from that timetable and from the rails that `bake/overture.py` fetches; the first lines of both tell how. The timetable covers 28 December 2026 to 26 January 2027; outside it the game takes the same weekday of the last whole week. Trains come out of nowhere at the edge of the area. Some things are worked out or drawn from memory, not measured: how deep the tracks lie, the colours of the platforms, and the train, a five-car Civia. Where stations gave no room, the platforms of Catalunya are shorter than they are. The stations outside the city have no entrance from the street, only from the train. After pulling this, run `node volta-rs/bake/bake.mjs trains` again.
 
 `veins.rs` draws what the pigeon sees through the city from 50 metres up: every line of metro, FGC, funicular and tram along its real track, each train where the timetable has it now, and the names of stations, quarters and sights. After pulling this, run `node volta-rs/bake/bake.mjs small` again: bikes, scooters and their riders are now baked apart.
 
@@ -183,6 +195,9 @@ cargo test --release                                # the calendar, the timetabl
 - `bvh.rs` puts boxes round triangles, for cards without ray queries. Cells bring theirs from the thread that builds them; the library's shapes go to the card when one stands near.
 - `rays.rs` and `rays.wgsl` trace the light: a small picture of what is seen, one to three rays a dot, 48 frames gathered together (9 near the rider), four rounds of smoothing. The rays meet simplified shapes: far versions of things, one blob a tree crown, houses without balconies. `--inspect` shows what they see.
 - `alive.rs` is what makes a street more than its people: swifts, gulls and parakeets, dogs and cats, umbrellas, neighbours at the rail, falling leaves, and the glow round lamps and headlights (`vs_halo` in `shader.wgsl`). What hangs on the balconies is built with them in `cell.rs`; the calls and cries are chosen in `ears.rs` and made in `bake/sounds.mjs`. `--do 'pet'` goes to the nearest animal and prints how much is about.
+- `storm.rs` is the weather: a forecast by the clock, so that everybody has the same showers (some 7 % of the time, more in autumn, most of it without thunder), lightning, and thunder made from the length of the bolt and its distance. `--rain`, `--storm`, `--snow` and `--dry` choose it; `--do 'bolt 1500'` strikes so many metres ahead. `cloud.rs` and `cloud.wgsl` draw clouds from 640 to 1,010 metres up in a small picture of their own, laid over the city by distance, so that one can fly through them; the water is in `cloud.wgsl` too (`swell`, `water`).
+- `birds.rs` is the birds besides swifts and gulls: flocks by season and hour, and small ones that sit and move on. `--do 'birds 4'` sends cormorants; the numbers are at the top of the file.
+- `coach.rs` drives the buses near the player: `transit.rs` says when each is due, `coach.rs` how it gets there, with lights, queues and people in the way. It never leaves a stop early and makes up for lost time. `--do 'buses'` prints how late each is, `'redbus'` looks at one that waits.
 - `body.rs` holds skeletons, falls and loose things, `act.rs` what the player and the street do to each other, `ui.rs` everything written over the picture.
 - `gait.rs` is how a body carries itself, worked out and not baked: whom one makes room for and at which side (`meet`), the shoulder turned on the way past, feet on the treads of stairs, weight, and what people do while they wait, in the rain and in the heat. `manners.rs` is what happens between the player and passers-by: a brush, an apology, a thank you. To look at them, `--do` has `meet`, `seat`, `breath`, `look` and `snap FILE` (a picture on the way, also from another spot).
 - Openings in the fronts are set back into the wall by the shader alone (`sink` in `shader.wgsl`), with their own thickness and shadow; brick, stone, stains and cracks come from `assets/walls.rgba`. Awnings, glazed galleries, balconies and pipes are real shapes from `cell.rs`.

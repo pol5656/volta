@@ -69,7 +69,7 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, tren, tranvía y bus con los horarios de las compañías. Baja a pie o en ascensor hasta el andén y sube al tren, sin pantallas de carga."><br><strong>Metro, tren, tranvía y bus</strong> con los horarios de las compañías. Baja a pie o en ascensor hasta el andén y sube al tren, sin pantallas de carga.</td>
+<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, Rodalies, FGC, tranvía y bus con los horarios de las compañías. Baja a pie o en ascensor hasta el andén y sube al tren, sin pantallas de carga."><br><strong>Metro, Rodalies, FGC, tranvía y bus</strong> con los horarios de las compañías. Baja a pie o en ascensor hasta el andén y sube al tren, sin pantallas de carga.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="El teleférico del puerto, con la ciudad a los pies."><br><strong>El teleférico del puerto</strong>, con la ciudad a los pies.</td>
 </tr>
 <tr>
@@ -95,17 +95,37 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 </tr>
 </table>
 
+## Las cuatro estaciones
+
+La ciudad cambia con la fecha: cada especie de árbol brota, florece, amarillea y se desnuda cuando toca, la gente se viste según el tiempo que hace y la música toca las mismas canciones de otra manera. Pulsa `9` para pasar a la estación siguiente.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/primavera.webp" alt="Primavera. Hojas tiernas, flores, pelusa de los plátanos, mariposas y mirlos. La banda suena como una cobla."><br><strong>Primavera.</strong> Hojas tiernas, flores, pelusa de los plátanos, mariposas y mirlos. La banda suena como una cobla.</td>
+<td width="50%" valign="top"><img src="docs/fotos/estiu.webp" alt="Verano. Sombra espesa, manga corta, sombreros de paja y sombrillas en la playa. Rumba de día y bossa nova de noche."><br><strong>Verano.</strong> Sombra espesa, manga corta, sombreros de paja y sombrillas en la playa. Rumba de día y bossa nova de noche.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/tardor.webp" alt="Otoño. Plátanos dorados, hojas por el suelo y chaquetas. Las canciones pasan a menor, con violonchelo y piano."><br><strong>Otoño.</strong> Plátanos dorados, hojas por el suelo y chaquetas. Las canciones pasan a menor, con violonchelo y piano.</td>
+<td width="50%" valign="top"><img src="docs/fotos/hivern.webp" alt="Invierno. Ramas desnudas, abrigos, bufandas y gorros, luces de Navidad, bandadas de estorninos al atardecer y, con <code>K</code>, nieve. Caja de música, trompa y cascabeles."><br><strong>Invierno.</strong> Ramas desnudas, abrigos, bufandas y gorros, luces de Navidad, bandadas de estorninos al atardecer y, con <code>K</code>, nieve. Caja de música, trompa y cascabeles.</td>
+</tr>
+</table>
+
 ## Qué hay de nuevo respecto al original
 
+- **Cuatro estaciones:** árboles, luz, tiempo, ropa, calle y música cambian con la fecha; `9` pasa a la siguiente.
 - **Programa nativo** en Rust, con luz trazada, reflejos y sombras de las farolas.
 - **Luz trazada con rayos:** la luz rebota de pared en pared, y cada calle tiene su sombra y su color según la hora.
 - **Luz de cine:** sol cálido, sombras azuladas que se suavizan con la distancia, nubes con volumen y rayos entre las hojas de los plátanos. Si la tarjeta gráfica no llega, baja de nivel sola.
+- **Cielo vivo:** nubes con volumen que la paloma puede atravesar, y un chaparrón de vez en cuando. Los rayos y los truenos solo llegan con algunas tormentas, y el trueno tarda más cuanto más lejos cae el rayo.
+- **Agua de puerto y de mar:** olas de muchos tamaños que se calman con la distancia, reflejos, y círculos cuando llueve.
+- **Aves de cada época:** bandadas de estorninos al atardecer de invierno, cormoranes en V, cigüeñas y halcones que planean, y gorriones, mirlos, urracas y tórtolas en los árboles y las cornisas.
 - **Música propia que sigue la hora:** jazz tranquilo de noche, con piano eléctrico, contrabajo y escobillas, y melodías alegres de ocarina durante el día. Cuando la paloma sube por encima de los tejados, flautas, oboe y trompa llevan a una canción propia para volar: mayor de día y menor de noche.
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.
 - **Modales de calle:** la gente se hace sitio al cruzarse y gira los hombros, saluda a sus conocidos, sube y baja las escaleras peldaño a peldaño y abre el paraguas cuando llueve. Si chocas con alguien, os tambaleáis los dos y alguien pide perdón.
-- **Conductores distintos** en cada bici y moto, y tu personaje cuando subes tú.
+- **Conductores distintos** en cada bici y moto, y tu personaje cuando subes tú. Las motos se inclinan en las curvas y, si chocas, sales disparado.
+- **Autobuses con cabeza:** paran en los semáforos, hacen cola y no atraviesan a nadie, y aun así llegan a su hora.
 - **Física de cuerpos:** la gente cae, rueda y se levanta, y sillas, papeleras y señales salen volando.
 - **Actividades para jugar:** subir un castell, bailar sardanas, petanca, tocar el violín, ronda de tapas y un álbum de quince fotos.
 - **Una hora libre:** diez cosas que la gente hace de verdad en Barcelona, cada una en su sitio y a su hora.
@@ -138,7 +158,8 @@ El tercer paso descarga el juego original: algunos interiores y edificios salen 
 | `Z`, `Tab` | bajar de la bici, volar como paloma |
 | `V`, ratón | cambiar de vista, mirar alrededor |
 | `T` `,` `.` `G` `U` | mover la hora, pasar de día, volver a la hora real |
-| `K`, `L` | lluvia, calidad de la luz |
+| `K`, `L` | tiempo (lluvia, tormenta, nieve en invierno, seco), calidad de la luz |
+| `9` | la estación siguiente |
 | `M`, `J` | mapa, diario con actividades y misiones |
 | `F`, `P` | seguir a alguien, cámara de fotos |
 | `I`, `F1` | idioma, ayuda |
@@ -160,6 +181,6 @@ Para traer novedades del original, actualiza la copia de `../volta-original` y v
 
 **Volta Enhanced existe gracias a [Volta](https://github.com/jcllobet/volta/), de jcllobet y las personas que han contribuido.** De ahí vienen la idea, los modelos, los datos preparados de la ciudad y buena parte de los contenidos. Puedes jugar al original en el navegador: [tourbarcelona.live](https://tourbarcelona.live/). Volta, a su vez, nació como un fork de [Boris Bikes](https://github.com/terminum-labs/boris-bikes).
 
-El código se publica con la [licencia MIT](LICENSE) del original. Los datos de calles, túneles y árboles incluyen © colaboradores de OpenStreetMap (ODbL). Modelos, texturas, música y letras tienen sus propias licencias: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) y [`docs/licences/`](docs/licences).
+El código se publica con la [licencia MIT](LICENSE) del original. Los datos de calles, vías, túneles y árboles incluyen © colaboradores de OpenStreetMap (ODbL), en parte a través de Overture Maps. Horarios de Rodalies: Renfe Operadora ([data.renfe.com](https://data.renfe.com), CC BY 4.0), adaptados. Modelos, texturas, música y letras tienen sus propias licencias: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) y [`docs/licences/`](docs/licences).
 
 Los partidos y las escenas del juego son inventados. El proyecto no tiene ningún vínculo con las empresas, clubes o instituciones que aparecen.

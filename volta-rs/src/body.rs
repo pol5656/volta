@@ -17,7 +17,7 @@ const PELVIS: usize = 0; const CHEST: usize = 3; const NECK: usize = 4; const HE
 #[derive(Clone, Copy)] pub struct Joints { pub p: [Vec3; B], pub q: [Quat; B] }
 type Clips = HashMap<String, Vec<Pose>>;
 pub struct Rig { pub name: String, pub speed: f32, looks: Vec<u8>, parts: [[usize; 4]; 3], rest: [Vec3; B], pub h: f32, clips: Arc<Clips> }
-pub struct Rigs { v: Vec<V>, i: Vec<u32>, w: Vec<[u8; 8]>, pub rigs: Vec<Rig>, parents: [usize; B], pub sheets: usize }
+pub struct Rigs { /** what they wear: one of the four of wardrobe.rs */ pub wear: usize, v: [Vec<V>; 4], i: Vec<u32>, w: Vec<[u8; 8]>, pub rigs: Vec<Rig>, parents: [usize; B], pub sheets: usize }
 
 impl Pose {
     pub fn mix(&self, o: &Pose, k: f32) -> Pose { if k <= 0.0 { return *self; } if k >= 1.0 { return *o; } Pose { hip: self.hip.lerp(o.hip, k), q: std::array::from_fn(|i| self.q[i].lerp(o.q[i], k)) } }
@@ -36,10 +36,13 @@ impl Rigs {
         let f = |v: &serde_json::Value| v.as_f64().unwrap_or(0.0) as f32; let p3 = |v: &serde_json::Value| Vec3::new(f(&v[0]), f(&v[1]), f(&v[2])); let mut rigs = Vec::new(); let mut last: Arc<Clips> = Arc::default();
         for r in head["rigs"].as_array().into_iter().flatten() { if let Some(c) = r["clips"].as_object() { last = Arc::new(c.iter().map(|(k, l)| (k.clone(), l.as_array().into_iter().flatten().map(|q| Pose { hip: p3(q), q: std::array::from_fn(|j| Quat::from_xyzw(f(&q[3 + j * 4]), f(&q[4 + j * 4]), f(&q[5 + j * 4]), f(&q[6 + j * 4])).normalize()) }).collect())).collect()); }
             rigs.push(Rig { name: r["name"].as_str().unwrap_or("").into(), speed: f(&r["speed"]), looks: r["looks"].as_array().into_iter().flatten().map(|v| v.as_u64().unwrap_or(0) as u8).collect(), parts: std::array::from_fn(|k| std::array::from_fn(|j| r["parts"][k][j].as_u64().unwrap_or(0) as usize)), rest: std::array::from_fn(|j| p3(&r["J"][j])), h: f(&r["H"]), clips: last.clone() }); }
-        if head["sheets"].is_null() || rigs.iter().any(|r: &Rig| r.looks.len() != crate::dress::LOOKS * 33) { return Err(format!("{path} is from an older game. Run: node volta-rs/bake/bake.mjs rigs")); } let parents = std::array::from_fn(|k| head["parents"][k].as_i64().unwrap_or(0).max(0) as usize); Ok(Rigs { v, i, w, rigs, parents, sheets: n("sheets") })
+        if head["sheets"].is_null() || rigs.iter().any(|r: &Rig| r.looks.len() != crate::dress::LOOKS * 33) { return Err(format!("{path} is from an older game. Run: node volta-rs/bake/bake.mjs rigs")); } let parents = std::array::from_fn(|k| head["parents"][k].as_i64().unwrap_or(0).max(0) as usize); let sheets = n("sheets"); let file = std::fs::File::open(format!("{assets}/people.rgba")).map_err(|e| format!("people.rgba: {e}"))?; let side = (file.metadata().map_err(|e| e.to_string())?.len() as f64 / 4.0 / sheets.max(1) as f64).sqrt() as u64;
+        let mut texel = |q: &V| -> [u8; 4] { use std::io::{Read, Seek, SeekFrom}; let mut c = [0; 4]; let at = |v: u32| (v as f64 / 65535.0 * (side - 1) as f64) as u64; let _ = (&file).seek(SeekFrom::Start((((q.col >> 8 & 0xff) as u64 * side + at(q.uv >> 16)) * side + at(q.uv & 0xffff)) * 4)).and_then(|_| (&file).read_exact(&mut c)); c };
+        let mut all = crate::wardrobe::Closet::default(); for r in &mut rigs { let c = crate::wardrobe::sew(&crate::wardrobe::Body { name: &r.name, rest: &r.rest, parts: r.parts }, &v, &i, &w, &mut texel); let (vo, io) = (all.w.len(), all.i.len()); r.parts = c.parts.map(|p| [p[0] + vo, p[1], p[2] + io, p[3]]); all.w.extend(c.w); all.i.extend(c.i); for (a, b) in all.v.iter_mut().zip(c.v) { a.extend(b); } }
+        Ok(Rigs { wear: crate::wardrobe::MILD, v: all.v, i: all.i, w: all.w, rigs, parents, sheets })
     }
-    /// Every look of everybody, a row each: eleven colours, four bytes.
-    pub fn looks(&self) -> Vec<u8> { self.rigs.iter().flat_map(|r| r.looks.chunks_exact(3).flat_map(|c| [c[0], c[1], c[2], 255])).collect() }
+    /// Every look of everybody, a row each: the baked colours and those of the wardrobe, four bytes each.
+    pub fn looks(&self) -> Vec<u8> { let mut o = Vec::new(); for (who, r) in self.rigs.iter().enumerate() { for (k, l) in r.looks.chunks_exact(33).enumerate() { for c in l.chunks_exact(3) { o.extend([c[0], c[1], c[2], 255]); } crate::wardrobe::colours(who, k, &mut o); } } o }
     fn clip(&self, who: usize, name: &str, t: f32) -> Pose { let c = &self.rigs[who].clips; let l = c.get(name).or_else(|| c.get("idle")).unwrap(); let n = l.len(); let t = t.rem_euclid(1.0) * n as f32; let k = t as usize % n; l[k].mix(&l[(k + 1) % n], t.fract()) }
     pub fn rest(&self, who: usize) -> &[Vec3; B] { &self.rigs[who].rest }
     pub fn leg(&self, who: usize) -> f32 { let r = &self.rigs[who].rest; r[THIGH_L].y - r[FOOT_L].y }
@@ -76,13 +79,13 @@ impl Rigs {
     /// Bends the skin over the bones and adds it to a mesh whose corners are measured from `from`. grain: 0 with fingers and folds, for whoever is very close, to 2 for far away. look: how they are dressed; without it the instance says so.
     pub fn skin(&self, who: usize, look: Option<u16>, j: &Joints, from: Vec3, grain: usize, v: &mut Vec<V>, i: &mut Vec<u32>) {
         let r = &self.rigs[who]; let m: [(Mat3, Vec3); B] = std::array::from_fn(|b| { let q = Mat3::from_quat(j.q[b]); (q, j.p[b] - from - q * r.rest[b]) }); let [vo, n, io, c] = r.parts[grain]; let dress = look.map_or(0, |l| (crate::dress::tint(who, l) & 0xffff) << 16); let o = v.len() as u32;
-        v.extend(self.v[vo..vo + n].iter().zip(&self.w[vo..vo + n]).map(|(q, w)| { let p = Vec3::from(q.pos); let d = Vec3::new((q.nm as u8 as i8) as f32, ((q.nm >> 8) as u8 as i8) as f32, ((q.nm >> 16) as u8 as i8) as f32); let (mut a, mut e, mut s) = (Vec3::ZERO, Vec3::ZERO, 0.0f32); for k in 0..4 { if w[4 + k] == 0 { continue; } let g = w[4 + k] as f32; let (q, t) = &m[w[k] as usize]; a += (*q * p + *t) * g; e += *q * d * g; s += g; } V { pos: (a / s.max(1.0)).to_array(), nm: nm(e.normalize_or_zero().to_array(), q.nm >> 24), col: q.col | dress, uv: q.uv } })); i.extend(self.i[io..io + c].iter().map(|k| k + o));
+        v.extend(self.v[self.wear][vo..vo + n].iter().zip(&self.w[vo..vo + n]).map(|(q, w)| { let p = Vec3::from(q.pos); let d = Vec3::new((q.nm as u8 as i8) as f32, ((q.nm >> 8) as u8 as i8) as f32, ((q.nm >> 16) as u8 as i8) as f32); let (mut a, mut e, mut s) = (Vec3::ZERO, Vec3::ZERO, 0.0f32); for k in 0..4 { if w[4 + k] == 0 { continue; } let g = w[4 + k] as f32; let (q, t) = &m[w[k] as usize]; a += (*q * p + *t) * g; e += *q * d * g; s += g; } V { pos: (a / s.max(1.0)).to_array(), nm: nm(e.normalize_or_zero().to_array(), q.nm >> 24), col: q.col | dress, uv: q.uv } })); i.extend(self.i[io..io + c].iter().map(|k| k + o));
     }
 }
 
 // ---------- points and rods
 /// A car as something to hit: its middle, heading, half its length and width, its height, and how high the road lies.
-#[derive(Clone, Copy)] pub struct Block { pub x: f32, pub z: f32, pub yaw: f32, pub long: f32, pub wide: f32, pub tall: f32, pub y: f32 }
+#[derive(Clone, Copy)] pub struct Block { pub x: f32, pub z: f32, pub yaw: f32, pub long: f32, pub wide: f32, pub tall: f32, pub y: f32, /** parked: its walls belong to the street as well, and only this box knows how low they are */ pub stands: bool }
 impl Block { /// How high the car is at a spot along it: bonnet, windscreen, roof, boot.
     fn top(&self, a: f32) -> f32 { let k = a / self.long; if self.tall > 2.0 { return self.tall; } let hood = self.tall * 0.62; if k > 0.45 { hood - (k - 0.45) * 0.3 } else if k > 0.05 { hood + (0.45 - k) / 0.4 * (self.tall - hood) } else if k > -0.55 { self.tall } else { self.tall - (-0.55 - k) / 0.45 * (self.tall - hood) * 0.9 } } }
 pub struct Site<'a> { pub land: &'a Land, pub st: &'a Streets, pub cars: &'a [Block] }
@@ -98,11 +101,11 @@ impl Points {
     /// Moves on by dt. more: whatever else holds the points in shape.
     fn step(&mut self, dt: f32, s: &Site, soft: f32, more: impl Fn(&mut [Vec3])) {
         self.left += dt.min(0.05); while self.left >= H { self.left -= H; let n = self.p.len(); let mean = (0..n).map(|k| self.p[k] - self.q[k]).sum::<Vec3>() / n as f32;
-            for k in 0..n { let mut v = self.p[k] - self.q[k]; v = mean + (v - mean) * 0.992; let l = v.length(); if l > 17.0 * H { v *= 17.0 * H / l; } self.q[k] = self.p[k]; self.p[k] += v * 0.9992 - Vec3::Y * 9.81 * H * H; }
+            for k in 0..n { let mut v = self.p[k] - self.q[k]; v = mean + (v - mean) * 0.992; let l = v.length(); if l > 34.0 * H { v *= 34.0 * H / l; } self.q[k] = self.p[k]; self.p[k] += v * 0.9992 - Vec3::Y * 9.81 * H * H; }
             for _ in 0..7 { for &(a, b, l, k) in &self.rods { let d = self.p[b] - self.p[a]; let e = d.length().max(1e-4); let k = if k < 0.0 { soft * -k } else { k }; let c = d * ((e - l) / e * 0.5 * k); self.p[a] += c; self.p[b] -= c; } for &(a, b, l) in &self.apart { let d = self.p[b] - self.p[a]; let e = d.length().max(1e-4); if e < l { let c = d * ((e - l) / e * 0.35); self.p[a] += c; self.p[b] -= c; } } more(&mut self.p); }
             for k in 0..n { let r = self.r[k]; let p = &mut self.p[k];
                 for c in s.cars { let (dx, dz) = (p.x - c.x, p.z - c.z); if dx.abs() + dz.abs() > c.long * 1.5 + 2.0 { continue; } let (hx, hz) = (c.yaw.sin(), -c.yaw.cos()); let (a, b) = (dx * hx + dz * hz, -dx * hz + dz * hx); let (ea, eb) = (c.long + r - a.abs(), c.wide + r - b.abs()); if ea <= 0.0 || eb <= 0.0 { continue; } let up = c.y + c.top(a) + r - p.y; if up <= 0.0 { continue; } if up < 0.30 || up < ea.min(eb) { p.y += up; let d = *p - self.q[k]; self.q[k].x += d.x * 0.02; self.q[k].z += d.z * 0.02; } else if ea < eb { let q = ea * a.signum(); p.x += hx * q; p.z += hz * q; } else { let q = eb * b.signum(); p.x -= hz * q; p.z += hx * q; } }
-                let y = s.floor(p.x, p.z) + r; let fall = (self.q[k].y - p.y) / H; if p.y < y + 2.2 { let mut w = [p.x, p.z]; if s.st.resolve(&mut w, r).is_some() { let hit = (w[0] - p.x).hypot(w[1] - p.z) / H; self.hard = self.hard.max(hit.min(12.0)); (p.x, p.z) = (w[0], w[1]); self.q[k] = self.q[k].lerp(*p, 0.25); } }
+                let y = s.floor(p.x, p.z) + r; let fall = (self.q[k].y - p.y) / H; let over = s.cars.iter().any(|c| c.stands && { let (dx, dz) = (p.x - c.x, p.z - c.z); let (hx, hz) = (c.yaw.sin(), -c.yaw.cos()); (dx * hx + dz * hz).abs() < c.long + r + 0.12 && (-dx * hz + dz * hx).abs() < c.wide + r + 0.12 }); if p.y < y + 2.2 && !over { let mut w = [p.x, p.z]; if s.st.resolve(&mut w, r).is_some() { let hit = (w[0] - p.x).hypot(w[1] - p.z) / H; self.hard = self.hard.max(hit.min(12.0)); (p.x, p.z) = (w[0], w[1]); self.q[k] = self.q[k].lerp(*p, 0.25); } }
                 let y = s.floor(p.x, p.z).min(y + 0.3 - r) + r; if p.y < y { self.hard = self.hard.max(fall); p.y = y; let d = *p - self.q[k]; let g = self.grip; self.q[k].x += d.x * g; self.q[k].z += d.z * g; self.q[k].y = y + fall.min(0.0) * 0.0 - (fall * 0.12).min(1.0) * H; } }
         }
     }
@@ -164,7 +167,11 @@ impl Loose {
     pub fn step(&mut self, dt: f32, s: &Site) { self.age += dt; if self.sleep > 1.0 && !s.cars.iter().any(|c| (c.x - self.pts.p[0].x).hypot(c.z - self.pts.p[0].z) < c.long + self.size.max_element() * 2.0 + 0.6) { return; } self.pts.step(dt, s, 1.0, |_| {}); if self.pts.speed() < 0.3 { self.sleep += dt; } else { self.sleep = 0.0; } }
     /// How it lies: its turn, and where the middle of its foot is.
     pub fn place(&self) -> (Quat, Vec3) { let p = &self.pts.p; let sum = |a: usize| -> Vec3 { (0..8).map(|k| if k & a > 0 { p[k] } else { -p[k] }).sum() }; let y = sum(2).normalize_or(Vec3::Y); let x = sum(1); let x = (x - y * x.dot(y)).normalize_or(y.any_orthonormal_vector()); let q = Quat::from_mat3(&Mat3::from_cols(x, y, x.cross(y))); (q, self.pts.mid() - y * self.size.y) }
-    pub fn mesh(&self, part: &(Vec<V>, Vec<u32>), from: Vec3, v: &mut Vec<V>, i: &mut Vec<u32>) { let (q, at) = self.place(); let m = Mat3::from_quat(q); let o = v.len() as u32; let s = Vec3::new(self.scale[0], self.scale[1], self.scale[0]); let t = [0, 8, 16].map(|k| ((self.tint >> k) & 255) as f32 / 255.0); v.extend(part.0.iter().map(|w| { let d = Vec3::new((w.nm as u8 as i8) as f32, ((w.nm >> 8) as u8 as i8) as f32, ((w.nm >> 16) as u8 as i8) as f32) / 127.0; let mat = w.nm >> 24; let col = if mat == 9 { (0..3).fold(w.col & 0xff000000, |c, k| c | ((((w.col >> (8 * k)) & 255) as f32 * t[k]) as u32) << (8 * k)) } else { w.col }; V { pos: (at - from + m * (Vec3::from(w.pos) * s)).to_array(), nm: nm((m * d).to_array(), mat), col, uv: w.uv } })); i.extend(part.1.iter().map(|k| k + o)); }
+    pub fn mesh(&self, part: &(Vec<V>, Vec<u32>), from: Vec3, v: &mut Vec<V>, i: &mut Vec<u32>) { let (q, at) = self.place(); turned(part, q, at - from, Vec3::new(self.scale[0], self.scale[1], self.scale[0]), self.tint, v, i); }
+}
+/// A thing turned any way, its paint in the colour it has.
+pub fn turned(part: &(Vec<V>, Vec<u32>), q: Quat, at: Vec3, s: Vec3, tint: u32, v: &mut Vec<V>, i: &mut Vec<u32>) {
+    { let m = Mat3::from_quat(q); let o = v.len() as u32; let t = [0, 8, 16].map(|k| ((tint >> k) & 255) as f32 / 255.0); v.extend(part.0.iter().map(|w| { let d = Vec3::new((w.nm as u8 as i8) as f32, ((w.nm >> 8) as u8 as i8) as f32, ((w.nm >> 16) as u8 as i8) as f32) / 127.0; let mat = w.nm >> 24; let col = if mat == 9 { (0..3).fold(w.col & 0xff000000, |c, k| c | ((((w.col >> (8 * k)) & 255) as f32 * t[k]) as u32) << (8 * k)) } else { w.col }; V { pos: (at + m * (Vec3::from(w.pos) * s)).to_array(), nm: nm((m * d).to_array(), mat), col, uv: w.uv } })); i.extend(part.1.iter().map(|k| k + o)); }
 }
 /// A knee that gives: springs towards 0 after a landing.
 #[derive(Clone, Copy, Default)] pub struct Spring { pub x: f32, pub v: f32 }

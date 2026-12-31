@@ -31,7 +31,7 @@ impl Default for Space { fn default() -> Space { Space { t60: 0.8, wet: 0.2, dam
 /// How a tape is heard: as it is, out of the speakers of a car, or from a stage across the square.
 #[derive(Clone, Copy, PartialEq)] pub enum Ear { Plain, Car, Stage }
 
-enum Msg { Shot(Arc<Clip>, Put, f32, Bus), Loop(u64, Arc<Clip>, Put, f32), Space(Space), Tape(u32, Tape, Ear), Play(u32, Put, f32), Score(f32, f32, usize), Sky(f32, f32), Sting(u8, f32), Level(f32), Muffle(f32), Sweep }
+enum Msg { Shot(Arc<Clip>, Put, f32, Bus), Loop(u64, Arc<Clip>, Put, f32), Space(Space), Tape(u32, Tape, Ear), Play(u32, Put, f32), Score(f32, f32, usize), Sky(f32, f32), Year(usize), Sting(u8, f32), Level(f32), Muffle(f32), Sweep }
 
 struct Tape { it: Box<dyn Iterator<Item = f32> + Send>, ch: u16, rate: f32, k: f32, a: [f32; 2], b: [f32; 2], over: bool }
 impl Tape {
@@ -79,7 +79,7 @@ impl Desk {
             Msg::Space(s) => self.echo.to = s, Msg::Level(v) => self.level[1] = v, Msg::Muffle(v) => self.muffle[1] = v,
             Msg::Tape(id, tape, ear) => self.decks.push(Deck { id, tape, ear, now: Ramp::default(), to: Put::at(0.0), tau: 0.5, fresh: true, age: 0.0, z: [[0.0; 6]; 2] }),
             Msg::Play(id, p, tau) => if let Some(d) = self.decks.iter_mut().find(|d| d.id == id) { d.to = p; d.tau = tau; d.fresh = true; }
-            Msg::Score(on, heat, mood) => self.score.ask(on, heat, mood), Msg::Sky(high, lean) => self.score.sky(high, lean), Msg::Sting(k, v) => self.score.sting(k, v),
+            Msg::Score(on, heat, mood) => self.score.ask(on, heat, mood), Msg::Sky(high, lean) => self.score.sky(high, lean), Msg::Year(k) => self.score.year(k), Msg::Sting(k, v) => self.score.sting(k, v),
             Msg::Sweep => { for v in self.voices.iter_mut().filter(|v| v.key != 0) { if !v.fresh { v.to = Ramp { l: 0.0, r: 0.0, s: 0.0, ..v.to }; v.tau = v.tau.min(0.3); } v.fresh = false; } for d in &mut self.decks { if !d.fresh { d.to.gain = 0.0; } d.fresh = false; } }
         } }
     }
@@ -173,10 +173,13 @@ impl Sound {
     pub fn shot(&mut self, name: &str, p: Put, wait: f32, bus: Bus) { if p.gain < 0.0015 || self.level < 0.01 { return; } if let Some(c) = self.pick(name) { self.send(Msg::Shot(c, p, wait, bus)); } else { debug_assert!(false, "no sound {name}"); } }
     /// A sound that goes on for as long as it is asked for, frame after frame. The key tells two alike apart.
     pub fn bed(&self, key: u64, name: &str, p: Put, tau: f32) { if let Some(c) = self.bank.get(name) { self.send(Msg::Loop(key.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ name.bytes().fold(7, |a, b| a * 31 + b as u64) | 1, c.clone(), p, tau)); } }
+    /// Thunder from so many metres away. It is worked out while its sound is still on its way.
+    pub fn thunder(&mut self, far: f32, ground: bool, n: i32, pan: f32, shut: f32) { if self.level < 0.01 { return; } let (tx, start) = (self.tx.clone(), std::time::Instant::now()); let tape = self.tape.is_some(); let make = move || { let v = crate::game::storm::clap(far, ground, n, 24000.0); let late = if tape { 0.0 } else { start.elapsed().as_secs_f32() }; let _ = tx.send(Msg::Shot(Arc::new(Clip::of(24000.0, &v)), Put::at(1.25 * shut / (1.0 + (far / 1700.0).powf(1.3))).pan(pan).low(if shut < 0.9 { 700.0 } else { 14000.0 }).send(0.25), (far / 340.0 - late).max(0.0), Bus::Town)); }; if tape { make(); } else { std::thread::spawn(make); } }
     pub fn space(&mut self, s: Space) { if s != self.space { self.space = s; self.send(Msg::Space(s)); } }
     pub fn muffle(&self, hz: f32) { self.send(Msg::Muffle(hz)); }
     pub fn score(&self, on: f32, heat: f32, mood: usize) { self.send(Msg::Score(on, heat, mood)); }
     /// How high the pigeon is, 0 to 1, and how steeply it goes up or down: see wing.rs.
+    pub fn year(&self, season: usize) { self.send(Msg::Year(season)); }
     pub fn sky(&self, high: f32, lean: f32) { self.send(Msg::Sky(high, lean)); }
     /// A few notes for something that happened, out of the chord that sounds just then: 0 a touch, 1 found, 2 a great thing done.
     pub fn sting(&self, k: u8, v: f32) { self.send(Msg::Sting(k, v)); }
