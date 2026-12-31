@@ -68,6 +68,7 @@ There are also fire runs, giants, the Santa Llúcia fair, New Year’s Eve grape
 - **Ring roads and tunnels:** 37 km of roads below ground, and streets without humps.
 - **More city:** 3,865 houses and 110 churches that were missing, the Carretera de les Aigües, and tram lines T1 to T6.
 - **People with lives:** each has a name, an age, a job and a plan for the day. Follow them with `F`, even into the metro.
+- **Street manners:** people make room as they pass and turn their shoulders, greet those they know, take the stairs step by step and open umbrellas in the rain. Bump into somebody and you both stagger, and one of you says sorry.
 - **Different riders** on every bike and motorbike, and your own character when you ride.
 - **Body physics:** people fall, roll and get up, and chairs, bins and signs go flying.
 - **Activities to play:** climb a castell, dance sardanes, petanca, busk with a violin, a round of tapas, and an album of twelve photos.

@@ -82,6 +82,8 @@ impl Draw<'_> {
         for k in 0..=N { let g = k as f32 / N as f32 * TAU; let n = x * g.cos() + y * g.sin(); for (p, r) in [(a, ra), (b, rb)] { self.v.push(V { pos: (p + n * r).to_array(), nm: nm(n.to_array(), mat), col: c, uv: 0 }); } } for k in 0..N as u32 { let q = o + k * 2; self.i.extend([q, q + 1, q + 3, q, q + 3, q + 2]); }
         for (p, r, n) in [(a, ra, -d), (b, rb, d)] { let o = self.v.len() as u32; for k in 0..N { let g = k as f32 / N as f32 * TAU; self.v.push(V { pos: (p + (x * g.cos() + y * g.sin()) * r).to_array(), nm: nm(n.to_array(), mat), col: c, uv: 0 }); } for k in 1..N as u32 - 1 { self.i.extend([o, o + k, o + k + 1]); } }
     }
+    /// One side of a piece of cloth.
+    pub fn sheet(&mut self, q: [Vec3; 4], n: Vec3, col: [f32; 3]) { let o = self.v.len() as u32; for p in q { self.v.push(V { pos: (p - self.from).to_array(), nm: nm(n.to_array(), 0), col: rgba(col, 1.0), uv: 0 }); } self.i.extend([o, o + 1, o + 2, o, o + 2, o + 3]); }
     fn orb(&mut self, c: Vec3, r: f32, col: [f32; 3]) { ball(self.v, self.i, c - self.from, r, col); }
     fn rose(&mut self, a: Vec3, up: Vec3) { self.tube(a, a + up * 0.30, 0.005, 0.005, 0, [0.05, 0.20, 0.04]); self.orb(a + up * 0.32, 0.032, [0.55, 0.01, 0.02]); self.block(a + up * 0.16 + Vec3::X * 0.02, Quat::IDENTITY, [0.022, 0.004, 0.012], 0, [0.06, 0.25, 0.05]); }
 }
@@ -107,7 +109,7 @@ pub fn props(g: &str, h: f32, j: &Joints, at: Vec3, yaw: f32, t: f32, id: u32, f
     }
 }
 /// The middle of a closed hand.
-fn hold(j: &Joints, s: f32) -> Vec3 { let (h, f) = if s < 0.0 { (9, 22) } else { (13, 24) }; j.p[h].lerp(j.p[f], 0.8) }
+pub fn hold(j: &Joints, s: f32) -> Vec3 { let (h, f) = if s < 0.0 { (9, 22) } else { (13, 24) }; j.p[h].lerp(j.p[f], 0.8) }
 const COVERS: [[f32; 3]; 8] = [[0.55, 0.05, 0.05], [0.05, 0.16, 0.40], [0.70, 0.52, 0.08], [0.06, 0.30, 0.16], [0.75, 0.72, 0.64], [0.30, 0.08, 0.32], [0.80, 0.32, 0.06], [0.08, 0.09, 0.11]];
 
 // ---------- Sant Jordi

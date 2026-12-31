@@ -227,6 +227,8 @@ impl Streets {
     /// How high the ground lies above the land: the road is the land itself.
     /// How deep the steps of a metro entrance are under the street here.
     pub fn well(&self, x: f32, z: f32) -> Option<f32> { if self.low.under() { return None; } self.wells.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32))?.iter().find_map(|w| w.down(x, z)) }
+    /// The rail beside somebody on the stairs of the metro, and its height over the street.
+    pub fn rail(&self, x: f32, z: f32) -> Option<([f32; 2], f32)> { if self.low.under() { return None; } self.wells.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32))?.iter().find_map(|w| w.rail(x, z)) }
     pub fn step(&self, x: f32, z: f32) -> f32 { if let Some(l) = self.halts.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32)) { if l.iter().any(|h| { let (dx, dz) = (x - h[0], z - h[1]); (dx * h[2] + dz * h[3]).abs() < 16.0 && (1.53..4.03).contains(&((-dx * h[3] + dz * h[2]) * h[4])) }) { return crate::tram::DECK; } } if let Some(d) = self.well(x, z) { return KERB - d; } if self.surface(x, z) == 0 { 0.0 } else { KERB } }
     pub fn resolve(&self, p: &mut [f32; 2], r: f32) -> Option<Hit> {
         if self.low.under() { return self.low.hold(p, r); } self.block(p, r)
