@@ -55,12 +55,12 @@ There are also swifts that scream at dusk from April to August, gulls, parakeets
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, trains, trams and buses on the companies’ timetables. The stairs really lead down to the hall."><br><strong>Metro, trains, trams and buses</strong> on the companies’ timetables. The stairs really lead down to the hall.</td>
+<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, trains, trams and buses on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens."><br><strong>Metro, trains, trams and buses</strong> on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="The harbour cable car, with the city at your feet."><br><strong>The harbour cable car</strong>, with the city at your feet.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Cars, motorbikes and boats to drive, with a radio."><br><strong>Cars, motorbikes and boats</strong> to drive, with a radio.</td>
-<td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Pigeon. Press Tab and fly."><br><strong>Pigeon.</strong> Press <code>Tab</code> and fly.</td>
+<td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Pigeon. Press Tab and fly: from high up you see the metro lines and their trains."><br><strong>Pigeon.</strong> Press <code>Tab</code> and fly: from high up you see the metro lines and their trains.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/xoc.webp" alt="Crashes with physics. Rider and machine go down, and then people get up again."><br><strong>Crashes with physics.</strong> Rider and machine go down, and then people get up again.</td>

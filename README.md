@@ -55,12 +55,12 @@ També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, tren, tram i bus amb els horaris de les companyies. Les escales baixen de debò fins al vestíbul."><br><strong>Metro, tren, tram i bus</strong> amb els horaris de les companyies. Les escales baixen de debò fins al vestíbul.</td>
+<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, tren, tram i bus amb els horaris de les companyies. Baixa a peu o amb ascensor fins a l’andana i puja al tren, sense pantalles de càrrega."><br><strong>Metro, tren, tram i bus</strong> amb els horaris de les companyies. Baixa a peu o amb ascensor fins a l’andana i puja al tren, sense pantalles de càrrega.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="El telefèric del port, amb la ciutat als peus."><br><strong>El telefèric del port</strong>, amb la ciutat als peus.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Cotxes, motos i barques per conduir, amb ràdio."><br><strong>Cotxes, motos i barques</strong> per conduir, amb ràdio.</td>
-<td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Colom. Prem Tab i vola."><br><strong>Colom.</strong> Prem <code>Tab</code> i vola.</td>
+<td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Colom. Prem Tab i vola: des de dalt es veuen les línies de metro i els seus trens."><br><strong>Colom.</strong> Prem <code>Tab</code> i vola: des de dalt es veuen les línies de metro i els seus trens.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/xoc.webp" alt="Xocs amb física. Conductor i vehicle cauen, i després la gent s’aixeca."><br><strong>Xocs amb física.</strong> Conductor i vehicle cauen, i després la gent s’aixeca.</td>

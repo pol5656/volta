@@ -140,7 +140,7 @@ struct Lit { c: vec3<f32>, to: vec3<f32> };
 fn lamps(r: vec3<f32>, n: vec3<f32>, back: f32, u: vec2<f32>) -> Lit {
   var sum = 0.; var o: Lit; o.to = vec3(0.); var x = u.x; let k = i32(g.n.x);
   for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); if (dd > 900.) { continue; } let l = q / sqrt(dd); let w = 1. - dd / 900.; let e = w * w * max(dot(n, l) * (1. - back) + back * .5, 0.) * smoothstep(-.1, .5, l.y) / (dd + 14.); if (e <= 0.) { continue; } sum += e; let p = e / sum; if (x < p) { o.to = q; x = x / p; } else { x = (x - p) / (1. - p); } }
-  o.c = select(vec3(1., .62, .3), vec3(.8, .74, .64), g.air.w > .5) * g.m.y * 44. * sum; return o;
+  o.c = select(vec3(1., .62, .3), vec3(.8, .74, .64), abs(g.air.w - 1.) < .5) * g.m.y * 44. * sum; return o;
 }
 
 @compute @workgroup_size(8, 8) fn trace(@builtin(global_invocation_id) id: vec3<u32>) {
