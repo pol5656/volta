@@ -50,9 +50,30 @@ Everybody has a name, an age, a job and a plan for the day, made from the day of
 
 ## Feasts, friends and things to do
 
-`src/folk.rs` (`events`) says what is on. Every week: castellers at Plaça de Sant Jaume, sardanes at the Cathedral, petanca, skaters, swing, a wedding, a birthday, friends out at night, and Canaletes when Barça wins (the matches are invented). By the calendar: Reis, Sant Jordi, Sant Joan, the Festa Major de Gràcia, the Mercè, Santa Llúcia and New Year's Eve. Friends stand talking in squares and promenades, and fill the terraces at the hours people eat.
+`src/folk.rs` (`events`) says what is on. Every week: castellers at Plaça de Sant Jaume, sardanes at the Cathedral, petanca, skaters, swing, a wedding, a birthday, friends out at night, and Canaletes when Barça wins (the matches are invented). By the calendar: Reis, Sant Jordi, Sant Joan, the Festa Major de Gràcia, the Mercè, Santa Llúcia, New Year's Eve, the Tres Tombs, the correfoc of Santa Eulàlia and the chestnut sellers of autumn. On Sundays there is the book and card market of Sant Antoni, and four mornings a week the auction at the Encants. Friends stand talking in squares and promenades, and fill the terraces at the hours people eat.
 
-`src/play.rs` holds what the player can do: climb a castell, dance a sardana, play petanca, keep a ball up, play the violin for the street, eat the twelve grapes, make a round of tapas, get people to dance, feed pigeons, and photograph twelve things for the album. Pictures are kept in `~/.local/share/volta/photos` (`%LOCALAPPDATA%\volta\photos` on Windows). The tunes are this game's own.
+`src/play.rs` holds what the player can do: climb a castell, dance a sardana, play petanca, keep a ball up, play the violin for the street, eat the twelve grapes, make a round of tapas, get people to dance, feed pigeons, and photograph fifteen things for the album. Pictures are kept in `~/.local/share/volta/photos` (`%LOCALAPPDATA%\volta\photos` on Windows). The tunes are this game's own.
+
+### A free hour
+
+`src/leisure.rs` holds ten things people in Barcelona do with a free hour: its table `PLACES` has where, what the hint says and the hours in words, and `open()` the hours themselves. J, A free hour, lists them, those open now first, marks them on the map and can go on to the next time one opens. E begins, E or Esc leaves, and nobody is left out on the lake: they are put back where they began.
+
+| What | Where | When | Keys | File |
+| --- | --- | --- | --- | --- |
+| Beach volleyball, two against two | Sant Sebastià | 10 to sunset, dry | W A S D, Space | `balls.rs` |
+| Climbing along the wall | tunnel of la Foixarda, below ground | 8–22 | W A S D | `wall.rs` |
+| Rowing boats | the lake of the Ciutadella | 10–18, until 20 in summer, dry | A and D an oar each, W both, S back | `row.rs` |
+| The Friday skate | Carrer de Salvador Espriu | Fridays 22–23:30, dry | W, S, A, D | `skates.rs` |
+| The Magic Fountain | Montjuïc | Thursday to Saturday 21–22, winter 20–21, not in November | W A S D | `shows.rs` |
+| Films under the stars | castle of Montjuïc | 10 July to 5 August: Monday, Wednesday, Friday, Saturday, from 20:45, dry | 1 to 3 | `shows.rs` |
+| Swapping cards | Mercat de Sant Antoni | Sundays 8:30–14 | Space, D | `trade.rs` |
+| The auction | Encants | Monday, Wednesday, Friday, Saturday 7:45–9 | Space | `trade.rs` |
+| Ping-pong | the Ciutadella | 7 to sunset, dry | A, D, Space | `balls.rs` |
+| The maze | Horta | 10–18, until 20 in summer | W A S D, mouse, Space for a hint | `maze.rs` |
+
+The days are those of the real ones. These hours are approximate or this game's own: volleyball, climbing and ping-pong (the real places have none), the end of the skate, the last boat, and the exact dates of the films, which change every year. Half an hour on the lake lasts 200 seconds. The film, its pictures and the tune of the fountain were made for this game, and so were the cards. The real maze is closed while its hedges are replanted, until 2027; here it stays open. The hedges one walks between are counted out again in `maze.rs` as `src/models/laberint_horta.js` does, so change both together; a test says whether there is still a way in.
+
+To add another: a line in `PLACES`, its hours in `open()`, a struct with `Pastime`, a line in `start_leisure`, its mission in `quest.rs` and its texts in `data/words.tsv`. `bot()` says what a fair player would press, and `--do 'foot; at X,Z; wait 1; key E; pastime 240; say'` then plays it to the end.
 
 Traffic and people on foot follow the hour, with a curve each for working days, Saturdays, and Sundays and public holidays; August, Christmas and rain change them. The curves are in `src/clock.rs`. They are estimates, not counts.
 
