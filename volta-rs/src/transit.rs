@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 
 const ACC: [f32; 5] = [1.0, 0.9, 0.5, 1.1, 1.0]; const LEAD: [f32; 5] = [40.0, 60.0, 60.0, 30.0, 30.0]; const TAIL: [f32; 5] = [25.0, 40.0, 40.0, 20.0, 25.0];
 pub const BUS: usize = 3; pub const TRAM: usize = 4;
-pub struct Line { pub id: String, pub name: String, op: usize, pub kind: usize, pub color: u32, pub text: u32, limit: f32, pub length: f32 }
+pub struct Line { pub id: String, pub name: String, pub op: usize, pub kind: usize, pub color: u32, pub text: u32, limit: f32, pub length: f32 }
 pub struct Stop { pub name: String, pub x: f32, pub z: f32, pub station: Option<usize>, pub at: Vec<(u32, u16)>, /** of a tram: which side of the track one waits on */ pub side: f32 }
 pub struct Station { pub name: String, pub x: f32, pub z: f32, pub lines: Vec<String>, pub mouths: Vec<usize>, pub stops: Vec<usize> }
 /// A way down: where one stands before it, which way one looks coming out, and what is built there.
@@ -21,7 +21,7 @@ pub struct Track { pub lines: Vec<String>, pub stops: Vec<(u32, f32)>, pieces: V
 #[derive(Clone, Copy, PartialEq, Debug)] pub struct Run { pub r: u32, pub t: f64 }
 /// Where it is: metres from its first stop, speed, the last stop it came to, whether it stands there, and how far its doors are open.
 #[derive(Clone, Copy, Debug)] pub struct Now { pub m: f32, pub v: f32, pub i: usize, pub stands: bool, pub open: f32 }
-pub struct Transit { pub lines: Vec<Line>, pub stops: Vec<Stop>, pub stations: Vec<Station>, pub mouths: Vec<Mouth>, pub patterns: Vec<Pattern>, pub profiles: Vec<Profile>, pub tracks: Vec<Track>, days: Vec<Days>, pieces: Vec<Value>, roads: Vec<Value>, trams: (usize, Vec<Value>), rail: Vec<OnceLock<Way>>, road: Vec<OnceLock<Way>>, grid: HashMap<(i32, i32), Vec<u32>>, pub live: Vec<Run>, from: f64, to: f64 }
+pub struct Transit { pub lines: Vec<Line>, pub stops: Vec<Stop>, pub stations: Vec<Station>, pub mouths: Vec<Mouth>, pub patterns: Vec<Pattern>, pub profiles: Vec<Profile>, pub tracks: Vec<Track>, days: Vec<Days>, pieces: Vec<Value>, roads: Vec<Value>, trams: (usize, Vec<Value>), rail: Vec<OnceLock<Way>>, road: Vec<OnceLock<Way>>, grid: HashMap<(i32, i32), Vec<u32>>, pub live: Vec<Run>, from: f64, to: f64, bare: OnceLock<HashMap<(i32, i32), Vec<(f32, f32, usize, f32)>>> }
 
 fn f(v: &Value) -> f32 { v.as_f64().unwrap_or(0.0) as f32 }
 fn n(v: &Value) -> usize { v.as_u64().unwrap_or(0) as usize }
@@ -31,21 +31,32 @@ fn sums(v: &Value) -> Vec<i64> { let mut a = 0; l(v).map(|q| { a += q.as_i64().u
 fn second(v: &Value, by: f32) -> Vec<f32> { let (mut a, mut d) = (0.0f64, 0.0f64); l(v).map(|q| { a += q.as_f64().unwrap_or(0.0); d += a; (d / by as f64) as f32 }).collect() }
 fn colour(v: &Value) -> u32 { v.as_str().and_then(|c| u32::from_str_radix(c.trim_start_matches('#'), 16).ok()).unwrap_or(0x888888) }
 
+/// The trains of Rodalies: lines, rails, stations and hours of their own (bake/rodalies.py).
+pub fn rodalies() -> Value { std::fs::read(format!("{}/data/rodalies.json", env!("CARGO_MANIFEST_DIR"))).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null) }
+/// Puts them behind what the metro and FGC have. The answer: from which line, stop and track on theirs count.
+fn join(net: &mut Value, track: &mut Value, rod: &Value) -> [usize; 3] {
+    let long = |v: &Value| v.as_array().map_or(0, |a| a.len()); let at = [long(&net["lines"]), long(&net["stops"]), long(&track["tracks"])]; let p0 = long(&track["pieces"]); let push = |to: &mut Value, l: Vec<Value>| if let Value::Array(a) = to { a.extend(l); };
+    for k in ["lines", "stops", "stations"] { push(&mut net[k], l(&rod[k]).cloned().collect()); } push(&mut track["pieces"], l(&rod["pieces"]).cloned().collect());
+    push(&mut track["tracks"], l(&rod["tracks"]).map(|t| { let mut t = t.clone(); for k in ["tail", "head"] { t[k] = (n(&t[k]) + p0).into(); } t["pieces"] = l(&t["pieces"]).map(|v| Value::from(n(v) + p0)).collect(); t["stops"] = l(&t["stops"]).map(|q| Value::from(vec![Value::from(n(&q[0]) + at[1]), q[1].clone()])).collect(); t }).collect());
+    if let Value::Array(a) = &mut net["stations"] { for q in a { if let Some(more) = rod["join"].get(q["id"].as_str().unwrap_or("")) { let have: Vec<String> = l(&q["lines"]).map(s).collect(); if let Value::Array(to) = &mut q["lines"] { to.extend(l(more).filter(|v| !have.contains(&s(v))).cloned()); } } } } at
+}
+
 impl Transit {
     pub fn load(dir: &str) -> Result<Transit, String> {
         let read = |k: &str| -> Result<Value, String> { let p = format!("{dir}/transit/{k}.json"); serde_json::from_slice(&std::fs::read(&p).map_err(|e| format!("{p}: {e}"))?).map_err(|e| format!("{p}: {e}")) };
-        let (net, track, rail, bus, roads) = std::thread::scope(|t| { let a = ["track", "rail", "bus", "buspath"].map(|k| t.spawn(move || read(k))); let net = read("net"); let mut a = a.into_iter().map(|h| h.join().unwrap_or(Err("the timetable could not be read".into()))); (net, a.next().unwrap(), a.next().unwrap(), a.next().unwrap(), a.next().unwrap()) }); let (net, track, rail, bus, roads) = (net?, track?, rail?, bus?, roads?);
+        let (net, track, rail, bus, roads) = std::thread::scope(|t| { let a = ["track", "rail", "bus", "buspath"].map(|k| t.spawn(move || read(k))); let net = read("net"); let mut a = a.into_iter().map(|h| h.join().unwrap_or(Err("the timetable could not be read".into()))); (net, a.next().unwrap(), a.next().unwrap(), a.next().unwrap(), a.next().unwrap()) }); let (mut net, mut track, rail, bus, roads) = (net?, track?, rail?, bus?, roads?); let rod = rodalies(); let rod0 = join(&mut net, &mut track, &rod);
         let mut ops: Vec<String> = Vec::new(); let mut op = |k: &str| ops.iter().position(|q| q == k).unwrap_or_else(|| { ops.push(k.into()); ops.len() - 1 });
         let mut tram: Value = std::fs::read(format!("{}/data/tram.json", env!("CARGO_MANIFEST_DIR"))).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null); let mut lines = l(&net["lines"]).map(|q| Line { id: s(&q["id"]), name: s(&q["name"]), op: op(q["op"].as_str().unwrap_or("")), kind: ["metro", "rail", "funicular", "bus"].iter().position(|k| q["kind"] == *k).unwrap_or(BUS), color: colour(&q["color"]), text: colour(&q["text"]), limit: f(&q["limit"]) / 3.6, length: f(&q["length"]) }).collect::<Vec<_>>(); let line0 = lines.len(); for q in l(&tram["lines"]) { lines.push(Line { id: s(&q["id"]), name: s(&q["name"]), op: op(q["op"].as_str().unwrap_or("")), kind: TRAM, color: colour(&q["color"]), text: colour(&q["text"]), limit: f(&q["limit"]) / 3.6, length: f(&q["length"]) }); }
         let mut by = HashMap::new(); let mut stations: Vec<Station> = l(&net["stations"]).enumerate().map(|(i, q)| { by.insert(s(&q["id"]), i); Station { name: s(&q["name"]), x: f(&q["x"]), z: f(&q["z"]), lines: l(&q["lines"]).map(s).collect(), mouths: Vec::new(), stops: Vec::new() } }).collect();
         let mut stops: Vec<Stop> = l(&net["stops"]).map(|q| Stop { name: s(&q[1]), x: f(&q[2]), z: f(&q[3]), station: q[6].as_str().and_then(|k| by.get(k)).copied(), at: Vec::new(), side: 0.0 }).collect(); let stop0 = stops.len(); stops.extend(l(&tram["stops"]).map(|q| Stop { name: s(&q[0]), x: f(&q[1]), z: f(&q[2]), station: None, at: Vec::new(), side: f(&q[3]) })); for (i, q) in stops.iter().enumerate() { if let Some(k) = q.station { stations[k].stops.push(i); } }
-        let doors = std::fs::read(format!("{}/data/doors.json", env!("CARGO_MANIFEST_DIR"))).map_err(|e| format!("volta-rs/data/doors.json: {e}")).and_then(|b| serde_json::from_slice::<Value>(&b).map_err(|e| e.to_string()))?;
+        let mut doors = std::fs::read(format!("{}/data/doors.json", env!("CARGO_MANIFEST_DIR"))).map_err(|e| format!("volta-rs/data/doors.json: {e}")).and_then(|b| serde_json::from_slice::<Value>(&b).map_err(|e| e.to_string()))?;
+        if let Value::Array(a) = &mut doors { a.extend(l(&rod["doors"]).cloned()); }
         let mouths: Vec<Mouth> = l(&doors).filter_map(|q| { let kind = n(&q[4]) as u8; let down = f(&q[3]).to_radians(); let back = if kind < 2 { 0.74 } else { 0.0 }; let w = crate::metro::Well { x: f(&q[1]) - down.sin() * back, z: f(&q[2]) + down.cos() * back, yaw: down + std::f32::consts::PI, kind, rise: 0.0 }; let p = w.at(0.0, [-2.4, -2.4, -1.7, 0.0][kind as usize & 3]); Some(Mouth { station: *by.get(q[0].as_str()?)?, x: p[0], z: p[1], yaw: w.yaw, street: s(&q[5]), well: w }) }).collect(); for (i, q) in mouths.iter().enumerate() { stations[q.station].mouths.push(i); }
         let mut tracks: Vec<Track> = l(&track["tracks"]).map(|q| Track { lines: l(&q["lines"]).map(s).collect(), stops: l(&q["stops"]).map(|a| (n(&a[0]) as u32, f(&a[1]))).collect(), pieces: l(&q["pieces"]).map(n).collect(), tail: n(&q["tail"]), head: n(&q["head"]) }).collect(); let track0 = tracks.len(); let laid = match tram["paths"].take() { Value::Array(a) => a, _ => Vec::new() }; tracks.extend(laid.iter().map(|_| Track { lines: Vec::new(), stops: Vec::new(), pieces: Vec::new(), tail: 0, head: 0 })); let Value::Array(pieces) = track["pieces"].clone() else { return Err("the tracks are not the file this game knows".into()) }; let Value::Array(roads) = roads else { return Err("the bus ways are not the file this game knows".into()) };
-        let mut t = Transit { trams: (track0, laid), lines, stops, stations, mouths, patterns: Vec::new(), profiles: Vec::new(), rail: tracks.iter().map(|_| OnceLock::new()).collect(), road: roads.iter().map(|_| OnceLock::new()).collect(), tracks, days: Vec::new(), pieces, roads, grid: HashMap::new(), live: Vec::new(), from: 0.0, to: 0.0 };
-        let mut days: HashMap<usize, Days> = HashMap::new(); for q in [&rail, &bus, &tram] { for (k, d) in q["days"].as_object().into_iter().flatten() { let first = n(&d["first"]) as i64; let first = crate::clock::days(first / 10000, first / 100 % 100, first % 100); let day: Vec<usize> = l(&d["day"]).map(n).collect(); let sunday = (0..day.len()).rev().find(|j| weekday(first + *j as i64) == 0).unwrap_or(0); days.entry(op(k)).or_insert(Days { first, sets: l(&d["sets"]).map(|q| l(q).map(|v| n(v) as u32).collect()).collect(), day, sunday }); } }
+        let mut t = Transit { trams: (track0, laid), lines, stops, stations, mouths, patterns: Vec::new(), profiles: Vec::new(), rail: tracks.iter().map(|_| OnceLock::new()).collect(), road: roads.iter().map(|_| OnceLock::new()).collect(), tracks, days: Vec::new(), pieces, roads, bare: OnceLock::new(), grid: HashMap::new(), live: Vec::new(), from: 0.0, to: 0.0 };
+        let mut days: HashMap<usize, Days> = HashMap::new(); for q in [&rail, &bus, &tram, &rod] { for (k, d) in q["days"].as_object().into_iter().flatten() { let first = n(&d["first"]) as i64; let first = crate::clock::days(first / 10000, first / 100 % 100, first % 100); let day: Vec<usize> = l(&d["day"]).map(n).collect(); let sunday = (0..day.len()).rev().find(|j| weekday(first + *j as i64) == 0).unwrap_or(0); days.entry(op(k)).or_insert(Days { first, sets: l(&d["sets"]).map(|q| l(q).map(|v| n(v) as u32).collect()).collect(), day, sunday }); } }
         for i in 0..ops.len() { t.days.push(days.remove(&i).unwrap_or(Days { first: 0, sets: vec![vec![]], day: vec![0], sunday: 0 })); }
-        t.take(&rail, false, [0; 3]); t.take(&bus, true, [0; 3]); t.take(&tram, true, [line0, stop0, track0]);
+        t.take(&rail, false, [0; 3]); t.take(&bus, true, [0; 3]); t.take(&rod, true, rod0); t.take(&tram, true, [line0, stop0, track0]);
         for (i, p) in t.patterns.iter().enumerate() { for (k, q) in p.stops.iter().enumerate() { if k + 1 < p.stops.len() { t.stops[*q as usize].at.push((i as u32, k as u16)); } } }
         for (i, q) in t.stops.iter().enumerate() { if q.station.is_none() { t.grid.entry(((q.x / 200.0).floor() as i32, (q.z / 200.0).floor() as i32)).or_default().push(i as u32); } } Ok(t)
     }
@@ -94,6 +105,11 @@ impl Transit {
         let p = &self.pieces[i]; let (mut x, mut z, mut y) = (second(&p[0], 100.0), second(&p[1], 100.0), second(&p[2], 100.0)); let _ = (&mut x, &mut z);
         if self.tracks.iter().any(|t| t.lines.iter().any(|l| l == "L12") && (t.pieces.contains(&i) || t.tail == i || t.head == i)) { for k in 0..x.len() { y[k] += 1.4 * (1.0 - ((x[k] + 3752.0).hypot(z[k] + 1312.0) - 90.0) / 420.0).clamp(0.0, 1.0); } }
         [x, z, y]
+    }
+    /// The rails of a train under the open sky that lie nearest to a place: which track, and where on it.
+    pub fn rails_near(&self, x: f32, z: f32, most: f32) -> Option<(usize, f32)> {
+        let grid = self.bare.get_or_init(|| { let mut g: HashMap<(i32, i32), Vec<(f32, f32, usize, f32)>> = HashMap::new(); for k in 0..self.tracks.len() { if self.lines.iter().find(|l| self.tracks[k].lines.contains(&l.id)).is_none_or(|l| l.kind > 2) { continue; } let w = self.track(k); if w.y.is_empty() { continue; } let mut m = 0.0; while m < w.length() { if w.kind(m) >= 2 { let p = w.point(m); g.entry(((p.x / 200.0).floor() as i32, (p.z / 200.0).floor() as i32)).or_default().push((p.x, p.z, k, m)); } m += 12.0; } } g });
+        let (i, j) = ((x / 200.0).floor() as i32, (z / 200.0).floor() as i32); (-1..=1).flat_map(|a| (-1..=1).map(move |b| (i + a, j + b))).filter_map(|c| grid.get(&c)).flatten().map(|q| ((q.0 - x).hypot(q.1 - z), (q.2, q.3))).filter(|q| q.0 < most).min_by(|a, b| a.0.total_cmp(&b.0)).map(|q| q.1)
     }
     pub fn track(&self, i: usize) -> &Way {
         if i >= self.trams.0 { return self.rail[i].get_or_init(|| self.tram_way(i, |_, _| 0.0)); } self.rail[i].get_or_init(|| { let t = &self.tracks[i]; let mut w = Way::default(); let mut m = 0.0f32;
