@@ -298,6 +298,23 @@ struct KO { @builtin(position) p: vec4<f32>, @location(0) d: vec2<f32> };
 @vertex fn vs_sky(@builtin(vertex_index) k: u32) -> KO { let c = vec2(f32(k & 1u) * 4. - 1., f32(k >> 1u) * 4. - 1.); var o: KO; o.p = vec4(c, 0., 1.); o.d = c; return o; }
 @fragment fn fs_sky(i: KO) -> @location(0) vec4<f32> { let q = g.inv * vec4(i.d, .5, 1.); let d = normalize(q.xyz / q.w); return vec4(aces(sky(vec3(d.x, max(d.y, 0.), d.z), true) * g.m.w), 1.); }
 struct TI { @location(0) pos: vec3<f32>, @location(1) uv: vec2<f32>, @location(2) col: vec4<f32> };
+// ---------- the lines of the metro, seen through the city from above. g.cam.w: how clearly
+struct XO { @builtin(position) p: vec4<f32>, @location(0) q: vec2<f32>, @location(1) col: vec3<f32>, @location(2) @interpolate(flat) kind: f32, @location(3) along: f32, @location(4) d: f32 };
+@vertex fn vs_vein(@location(0) at: vec3<f32>, @location(1) n: vec2<f32>, @location(2) s: vec3<f32>, @location(3) col: vec4<f32>) -> XO {
+  var o: XO; var r = at - g.cam.xyz; let d = length(r); o.kind = abs(s.x); if (o.kind < 3.) { let w = max(s.y, d * select(.0050, .0085, o.kind > 1.5)); r += vec3(n.x, 0., n.y) * sign(s.x) * w * .5 * 1.7; o.q = vec2(sign(s.x) * 1.7, 0.); } else { let w = max(s.y, d * select(.0062, .0090, o.kind > 5.5)) * 2.; r += (normalize(g.rx.xyz) * n.x + normalize(g.ry.xyz) * n.y) * w; o.q = n * 2.; }
+  o.p = g.vp * vec4(r, 1.); o.p.z = o.p.z / 6. * o.p.w; o.col = col.rgb * col.rgb; o.along = s.z; // as deep as six metres away: before the city, behind the pigeon
+  o.d = d; return o;
+}
+@fragment fn fs_vein(i: XO) -> @location(0) vec4<f32> {
+  let far = exp(-max(i.d - 2500., 0.) / 4500.); let k = g.cam.w * far; let bright = i.col / max(max(i.col.r, max(i.col.g, i.col.b)), .25); var c = mix(i.col, bright, .55); var a = 0.; let x = abs(i.q.x);
+  if (i.kind < 1.5) { let core = 1. - smoothstep(.72, 1., x); let halo = (1. - smoothstep(.6, 1.7, x)) * .30; let flow = .92 + .08 * sin(i.along * .02 - g.m.x * 1.2); a = max(core * .80 * flow, halo); c = mix(c, c * 1.25 + .08, 1. - smoothstep(0., .5, x)); }
+  else if (i.kind < 3.) { let e = min(i.along, 1. - i.along); let core = (1. - smoothstep(.72, .95, x)) * smoothstep(0., .03, e); let white = 1. - smoothstep(.34, .5, x); a = max(core * .98, (1. - smoothstep(.7, 1.7, x)) * .45 * smoothstep(0., .08, e)); c = mix(c, vec3(1.), white * smoothstep(.04, .1, e)); }
+  else { let r = length(i.q); if (i.kind < 5.5) { a = 1. - smoothstep(.92, 1.08, r); c = mix(vec3(.95), i.col, smoothstep(.58, .70, r)); } else { let b = .5 + .5 * sin(g.m.x * 3.1); a = max(1. - smoothstep(.72, .86, r), (1. - smoothstep(.7, 1.6 + .4 * b, r)) * .5); c = mix(vec3(1.), c, smoothstep(.36, .5, r)); } }
+  return vec4(c, a * k);
+}
+@vertex fn vs_veil(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> { return vec4(f32(i32(i & 1u) * 4 - 1), f32(i32(i >> 1u) * 4 - 1), (g.vp * vec4(0., 0., 0., 1.)).z / 6., 1.); }
+/// The city steps back a little, so that the lines stand out.
+@fragment fn fs_veil() -> @location(0) vec4<f32> { return vec4(.012, .022, .045, .26 * g.cam.w); }
 struct TO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) col: vec4<f32>, @location(2) d: f32 };
 @vertex fn vs_text(v: TI, i: II) -> TO { var o: TO; let r = v.pos + (i.at - g.cam.xyz); o.p = g.vp * vec4(r, 1.); o.uv = v.uv; o.col = v.col; o.d = length(r); return o; }
 @group(1) @binding(0) var tWord: texture_2d<f32>;
