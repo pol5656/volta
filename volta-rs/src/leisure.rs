@@ -74,9 +74,9 @@ pub trait Pastime {
     /// What a fair player would hold down and press now, for the checks.
     fn bot(&self, g: &Game) -> (Vec<KeyCode>, Vec<KeyCode>);
 }
-/// hands: where the player's hands are held, right and left. back: where they stood before. paid: the day a table last paid.
-#[derive(Default)] pub struct Leisure { pub on: Option<Box<dyn Pastime>>, pub hands: Option<[Vec3; 2]>, back: [f32; 3], pub paid: [i64; 10], kind: usize, pub glow: shows::Glow, busy: bool }
-impl Leisure { pub fn inside(&self) -> bool { self.on.as_ref().is_some_and(|p| p.inside()) } pub fn plan(&self) -> bool { self.on.as_ref().is_none_or(|p| p.plan()) } }
+/// hands: where the player's hands are held, right and left. back: where they stood before.
+#[derive(Default)] pub struct Leisure { pub on: Option<Box<dyn Pastime>>, pub hands: Option<[Vec3; 2]>, back: [f32; 3], kind: usize, pub glow: shows::Glow }
+impl Leisure { /** Where they go back to afterwards, while something is being played. */ pub fn stood(&self) -> Option<[f32; 2]> { self.on.as_ref().map(|_| [self.back[0], self.back[1]]) } pub fn inside(&self) -> bool { self.on.as_ref().is_some_and(|p| p.inside()) } pub fn plan(&self) -> bool { self.on.as_ref().is_none_or(|p| p.plan()) } }
 
 impl Game {
     fn leisure_open(&self, k: usize) -> bool { open(k, &self.clock, self.rain > 0.3) }
@@ -91,7 +91,7 @@ impl Game {
     }
     /// One step of what is being played.
     pub fn leisure_on(&mut self, dt: f32, i: &Input) {
-        let Some(mut p) = self.leisure.on.take() else { return }; self.leisure.busy = true; let over = p.step(self, dt, i); self.leisure.busy = false; self.deep = None;
+        let Some(mut p) = self.leisure.on.take() else { return }; let over = p.step(self, dt, i); self.deep = None;
         let o = &mut self.act.own; o.air = 0.0; o.lean = damp(o.lean, 0.0, 6.0, dt); if let Some(g) = &mut o.gest { g.1 = damp(g.1, (g.2 > 0.0) as i32 as f32, 9.0, dt); g.2 -= dt; if g.2 < 0.0 && g.1 < 0.02 { o.gest = None; } }
         if over { self.leave_leisure(); } else { self.leisure.on = Some(p); }
     }
@@ -99,9 +99,12 @@ impl Game {
         if matches!(c, KeyCode::Escape | KeyCode::Backspace | KeyCode::KeyE) { self.leisure.on = None; self.leave_leisure(); self.say(t!("Another time"), "", 1.5); return; } let Some(mut p) = self.leisure.on.take() else { return }; p.key(self, c); self.leisure.on = Some(p);
     }
     /// Back on their feet, where they were.
-    fn leave_leisure(&mut self) { let b = self.leisure.back; (self.me.x, self.me.z, self.me.yaw) = (b[0], b[1], b[2]); self.me.h = 0.0; self.me.vy = 0.0; self.me.v = 0.0; self.look = 0.0; self.leisure.hands = None; self.leisure.glow.own = false; let o = &mut self.act.own; o.sits = None; o.gest = None; o.go = 0.0; o.run = 0.0; o.lean = 0.0; self.fade = 1.0; }
+    fn leave_leisure(&mut self) { let b = self.leisure.back; (self.me.x, self.me.z, self.me.yaw) = (b[0], b[1], b[2]); self.me.h = 0.0; self.me.vy = 0.0; self.me.v = 0.0; self.look = 0.0; self.leisure.hands = None; self.leisure.glow.own = false; let o = &mut self.act.own; o.sits = None; o.gest = None; o.go = 0.0; o.run = 0.0; o.lean = 0.0; self.fade = 1.0; self.save(); }
+    /// Some of them pay once a day. Whether this one has today, and that it has: kept with the progress, so that starting again does not help.
+    fn paid(&self, k: usize) -> bool { self.saved.contains(&format!("paid:{}:{}", PLACES[k].id, self.clock.today())) }
+    fn pay(&mut self, k: usize) { let q = format!("paid:{}:", PLACES[k].id); self.saved.retain(|s| !s.starts_with(&q)); self.saved.insert(format!("{q}{}", self.clock.today())); }
     /// How it ended. won: it counts as the mission.
-    fn finish(&mut self, won: bool, points: u32, a: String, b: String) { self.points += points; let id = PLACES[self.leisure.kind].id; if won { self.done(id); self.fun.roar = 1.0; let c = Vec3::new(self.leisure.back[0], self.floor(self.leisure.back[0], self.leisure.back[1]) + 2.2, self.leisure.back[1]); self.confetti(c, 50); } self.say(a, b, 7.0); self.save(); }
+    fn finish(&mut self, won: bool, points: u32, a: String, b: String) { self.points += points; let id = PLACES[self.leisure.kind].id; if won { self.done(id); self.fun.roar = 1.0; let c = Vec3::new(self.leisure.back[0], self.floor(self.leisure.back[0], self.leisure.back[1]) + 2.2, self.leisure.back[1]); self.confetti(c, 50); } self.say(a, b, 7.0); }
 
     /// Walks the player's legs at a speed, without moving them.
     fn legs(&mut self, v: f32, dt: f32) { self.me.v = v; self.me.phase = (self.me.phase + v * dt / 1.45).fract(); let o = &mut self.act.own; o.go = damp(o.go, (v > 0.25) as i32 as f32, 9.0, dt); o.run = damp(o.run, (v > 2.4) as i32 as f32, 9.0, dt); }
@@ -124,7 +127,7 @@ impl Game {
     /// Name, place, whether one can join now, and the number.
     pub fn leisure_places(&self) -> Vec<(String, [f32; 2], bool, usize)> { PLACES.iter().enumerate().map(|(k, q)| (tr(q.name).to_string(), q.at, self.leisure_open(k), k)).collect() }
     pub fn leisure_page(&self) -> Menu {
-        let [x, z] = self.body(); let items = self.leisure_places().into_iter().map(|(n, at, open, k)| { let mark = if self.saved.contains(PLACES[k].id) { "√" } else { "•" }; let far = t!("{} km", format!("{:.1}", (at[0] - x).hypot(at[1] - z) / 1000.0)); (if open { t!("{0} {1}: now, {2}", mark, n, far) } else { t!("{0} {1}: {2}", mark, n, tr(PLACES[k].when)) }, Act::Say(MARK + k)) }).collect(); Menu { title: t!("A free hour"), about: t!("What people here do with it. Enter marks the place on the map."), items, at: 0 }
+        let [x, z] = self.body(); let mut l = self.leisure_places(); l.sort_by(|a, b| b.2.cmp(&a.2).then((a.1[0] - x).hypot(a.1[1] - z).total_cmp(&(b.1[0] - x).hypot(b.1[1] - z)))); let items = l.into_iter().map(|(n, at, open, k)| { let mark = if self.saved.contains(PLACES[k].id) { "√" } else { "•" }; let far = t!("{} km", format!("{:.1}", (at[0] - x).hypot(at[1] - z) / 1000.0)); (if open { t!("{0} {1}: now, {2}", mark, n, far) } else { t!("{0} {1}: {2}", mark, n, tr(PLACES[k].when)) }, Act::Say(MARK + k)) }).collect(); Menu { title: t!("A free hour"), about: t!("What people here do with it. Enter marks the place on the map."), items, at: 0 }
     }
     /// Marks a place on the map; if it is shut, one may go on to its next hour.
     pub fn leisure_mark(&mut self, i: usize) {
