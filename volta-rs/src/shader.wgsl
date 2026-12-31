@@ -1,8 +1,9 @@
 // Everything is measured from the camera, so that ten kilometres from the origin nothing trembles. Depth runs from 1 (near) to 0 (far).
-struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32>, moon: vec4<f32>, day: vec4<f32> };
+struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32>, moon: vec4<f32>, day: vec4<f32>, year: vec4<f32>, leaf: array<vec4<f32>, 16> };
 // before: the last frame's vp. rx, ry, rz: the way through a dot of the picture; their fourth numbers, where the rider is. dcam: how far the camera moved, frame number. dhero: the rider, and 1 if there is a last frame.
 // rt: level (0 none, 1 light, 2 and mirrors), rays a dot, frames to gather over, 1 to look at what the rays see. size: the picture in dots; 1 if post.rs develops it; the wind, from .3 to 1.5
 // air: 1 below the street, how wet it is, share of shops that are open
+// year: snow that lies, leaves that lie, dry grass, spring. leaf: for each kind of tree (the fourth number of its tint) how many leaves hang, how far they have turned, what is in flower, how young they are; see year.rs
 // m: time, night, fog per metre, exposure. n: lamps in use, cloud, near half width of the shadow, far half width
 @group(0) @binding(0) var<uniform> g: G;
 @group(0) @binding(1) var tShadow: texture_depth_2d_array;
@@ -22,7 +23,7 @@ fn turn(p: vec3<f32>, y: f32) -> vec3<f32> { let c = cos(y); let s = sin(y); ret
 
 struct IV { @location(0) pos: vec3<f32>, @location(1) nm: vec4<f32>, @location(2) mat: vec4<u32>, @location(3) col: vec4<f32>, @location(4) uv: vec2<f32> };
 struct II { @location(8) at: vec3<f32>, @location(9) yaw: f32, @location(10) s: vec2<f32>, @location(11) tint: vec4<f32>, @location(12) phase: f32 };
-struct VO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @location(1) n: vec3<f32>, @location(2) col: vec4<f32>, @location(3) uv: vec2<f32>, @location(4) @interpolate(flat) mat: u32, @location(5) l: vec3<f32> };
+struct VO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @location(1) n: vec3<f32>, @location(2) col: vec4<f32>, @location(3) uv: vec2<f32>, @location(4) @interpolate(flat) mat: u32, @location(5) l: vec3<f32>, @location(6) @interpolate(flat) lf: vec4<f32>, @location(7) @interpolate(flat) kin: vec2<f32> };
 
 /// What the wind does to a leaf. Gusts run through the city, so that one tree after another takes them; a palm frond nods about its foot.
 fn blown(at: vec3<f32>, i: II, uv: vec2<f32>) -> vec3<f32> {
@@ -31,14 +32,38 @@ fn blown(at: vec3<f32>, i: II, uv: vec2<f32>) -> vec3<f32> {
     let k = min(length(at.xz) / 3., 1.3); let q = dot(normalize(at.xz + 1e-4), vec2(3.1, 5.3)) + i.phase * 40.; let nod = .6 * sin(t * 1.6 + q) + .3 * sin(t * 3.9 + q * 2.3) + .12 * sin(t * 9. + q * 5. + at.y * 3.); return k * k * w * (to * (.20 + .16 * nod) + vec3(0., .26 * nod - .05, 0.)); }
   let q = t * 1.3 + i.phase * 40. + dot(at, vec3(1.7, .9, 2.3)); return (vec3(sin(q), .4 * sin(q * 1.7), cos(q * .9)) * (.012 + .022 * w) + to * w * (.03 + .03 * sin(t * 1.1 + i.phase * 40.))) * min(at.y * i.s.y * .15, 1.);
 }
+// ---------- the year in the trees
+const TURNED = array<vec3<f32>, 12>(vec3(.3), vec3(.50, .235, .035), vec3(.56, .39, .045), vec3(.40, .31, .05), vec3(.56, .41, .05), vec3(.62, .43, .035), vec3(.44, .34, .05), vec3(.66, .42, .02), vec3(.17, .16, .07), vec3(.2, .2, .05), vec3(.26, .17, .06), vec3(.50, .38, .15));
+const BLOOM = array<vec3<f32>, 12>(vec3(.6), vec3(.6), vec3(.6), vec3(.84, .54, .02), vec3(.58, .56, .38), vec3(.55, .54, .22), vec3(.6), vec3(.6), vec3(.6), vec3(.80, .78, .72), vec3(.6), vec3(.6));
+/// The leaves of one tree: some are a little ahead of the others of their kind.
+fn leaves(code: u32, own: f32) -> vec4<f32> { if (code == 0u || code > 11u) { return vec4(1., 0., 1., 0.); } let y = g.leaf[code]; return vec4(clamp(y.xy + (own - .5) * vec2(-2.4, 2.8) * y.xy * (1. - y.xy), vec2(0.), vec2(1.)), y.zw); }
+fn code_of(a: f32) -> u32 { let k = u32(a * 255. + .5); return select(0u, k, k < 12u); }
+/// The colour of a leaf on its day. m: whether this one turns early (0) or late (1).
+fn hue(c: vec3<f32>, code: u32, y: vec4<f32>, m: f32) -> vec3<f32> {
+  if (code == 0u) { return c; } let l = dot(c, vec3(.32, .62, .06)); var o = mix(c, select(c * vec3(1.42, 1.30, .60), l * vec3(.62, 1.15, .20), code == 11u), y.w); let k = clamp(y.y * 1.9 - m * .9, 0., 1.);
+  return mix(o, mix(TURNED[code], vec3(.24, .095, .03), clamp(y.y * 2.4 - 1.5 - m * .7, 0., 1.) * .6) * min(l * 5.2, 1.5), k);
+}
+/// Whether a dot of a leaf picture shows a leaf (1), the twig that it hung on (2) or nothing. px: how much of the picture lies under one dot.
+fn hangs(uv: vec2<f32>, l: vec3<f32>, y: vec4<f32>, kin: vec2<f32>, px: f32) -> f32 {
+  let code = u32(kin.x); if (code == 0u) { return 1.; } let q = fract(uv * vec2(4., 7.)); let seed = kin.y * 17.; let m = vnoise(q * 13. + seed);
+  if (code == 6u && uv.x < .25 && uv.y > 3. / 7. && uv.y < 4. / 7.) { return step(smoothstep(.15, .85, m), y.z * 1.1 - .05); } // the flowers of a jacaranda come before its leaves
+  if (y.x > .995 || smoothstep(.2, .8, mix(m, clump(l, .9), .4)) < y.x * 1.1 - .05) { return 1.; } if (code > 7u) { return 0.; }
+  if (px > .06) { return 2. * step(h21(floor(q * 18.) + seed), .055); } // far off a haze of twigs
+  let p = vec2(q.x - .5, 1. - q.y); let bend = (vnoise(q * 4. + seed) - .5) * .16; let x = p.x + bend; let v = p.y - abs(x) * .95; let s = v * 5. + select(0., .5, x > 0.) + bend * 3.; let f = v * 17. + select(0., .5, fract(s) > .5) - abs(x) * 9.;
+  var d = abs(x) + step(.93, p.y); if (v > .08 && abs(x) < .40 * (1.12 - p.y) + .03) { d = min(d, min(abs(fract(s) - .5) * .145, abs(fract(f) - .5) * .05 + step(h21(floor(vec2(s, f)) + seed), .72))); }
+  return 2. * step(d + step(.52, clump(l + seed, 2.3)), max(.0045, px * .30));
+}
+fn twig(l: vec3<f32>) -> vec3<f32> { return vec3(.150, .122, .095) * (.65 + .7 * vnoise(l.xz * 3. + l.y)); }
+/// A crown that is drawn as something round. Bare, it is a haze of twigs.
+fn round_(c: vec3<f32>, code: u32, y: vec4<f32>, q: vec3<f32>) -> vec3<f32> { if (code == 0u) { return c; } let m = clump(q, 1.7); let o = hue(c, code, y, m); return mix(vec3(.15, .128, .105) * (.7 + .5 * m), mix(o, BLOOM[code] * min(dot(c, vec3(.32, .62, .06)) * 6., 1.2), y.z * step(vnoise(q.xz * 5. + q.y * 3.), .42) * step(2.5, f32(code)) * step(f32(code), 9.5)), smoothstep(.0, .55, y.x)); }
 fn place(v: IV, i: II) -> VO {
-  var o: VO; var p = v.pos * vec3(i.s.x, i.s.y, i.s.x); let mat = v.mat.w;
+  var o: VO; o.lf = vec4(1., 0., 1., 0.); o.kin = vec2(0.); var p = v.pos * vec3(i.s.x, i.s.y, i.s.x); let mat = v.mat.w;
   if (mat == 10u) { p += blown(v.pos, i, v.uv); }
   if (i.phase > 8.) { p.y -= p.z * (i.phase - 10.); } // on a slope
   o.r = turn(p, i.yaw) + (i.at - g.cam.xyz); o.p = g.vp * vec4(o.r, 1.); o.n = turn(v.nm.xyz, i.yaw); o.l = p;
   var c = v.col.rgb * v.col.rgb; let t = i.tint.rgb * i.tint.rgb;
-  if (mat == 9u) { c *= t; } else if (mat == 10u || mat == 12u) { c *= t * 2.; }
-  if (mat == 30u) { let own = u32(v.col.b * 255. + .5) + 256u * u32(v.col.a * 255. + .5); let row = select(u32(i.tint.r * 255. + .5) + 256u * u32(i.tint.g * 255. + .5), own, own > 0u); c = textureLoad(tLook, vec2<i32>(i32(v.col.r * 255. + .5), i32(max(row, 1u)) - 1), 0).rgb; c *= c; o.col = vec4(c, v.col.g * 255. + select(0., 128., u32(v.col.r * 255. + .5) == 2u)); o.uv = v.uv; o.mat = mat; return o; }
+  if (mat == 9u) { c *= t; } else if (mat == 10u || mat == 12u) { c *= t * 2.; let own = fract(i.phase * 7.31); let k = code_of(i.tint.a); o.kin = vec2(f32(k), own); o.lf = leaves(k, own); }
+  if (mat == 30u) { let own = u32(v.col.b * 255. + .5) + 256u * u32(v.col.a * 255. + .5); let row = select(u32(i.tint.r * 255. + .5) + 256u * u32(i.tint.g * 255. + .5), own, own > 0u); let worn = textureLoad(tLook, vec2<i32>(i32(v.col.r * 255. + .5), i32(max(row, 1u)) - 1), 0); if (worn.a < .5) { o.p = vec4(0., 0., -1., 1.); } c = worn.rgb; c *= c; o.col = vec4(c, v.col.g * 255. + select(0., 128., u32(v.col.r * 255. + .5) == 2u)); o.uv = v.uv; o.mat = mat; return o; }
   o.col = vec4(c, v.col.a); o.uv = v.uv; o.mat = mat; return o;
 }
 @vertex fn vs_model(v: IV, i: II) -> VO { return place(v, i); }
@@ -121,6 +146,12 @@ fn fade(w: vec2<f32>, size: f32) -> f32 { return clamp(1.6 - max(w.x, w.y) / siz
 /// Leaves in clumps, the same on every side of a crown; and the light that falls on them from every way.
 fn clump(q: vec3<f32>, k: f32) -> f32 { return .5 * (vnoise(q.xz * k) + vnoise(vec2(q.x * .8 + q.z * .6, q.y) * k + 7.)); }
 fn lumpy(q: vec3<f32>, n: vec3<f32>, k: f32, by: f32) -> vec3<f32> { let e = .35; let a = clump(q, k); return normalize(n + vec3(a - clump(q + vec3(e, 0., 0.), k), a - clump(q + vec3(0., e, 0.), k), a - clump(q + vec3(0., 0., e), k)) * by * 3.); }
+/// Snow. What lies on a leaf, a roof, a bench: the flatter the more, and in patches while there is little of it. bare_: it does not stay on this, for it is alive.
+const SNOW = vec3(.74, .79, .86);
+var<private> bare_: bool = false; var<private> unsnowed: vec3<f32>;
+fn r_noise(q: vec3<f32>) -> f32 { return vnoise(q.xz * .8) * .55 + vnoise(q.xz * 3.7 + q.y) * .45; }
+fn lies(up: f32, m: f32, k: f32) -> f32 { return smoothstep(.30, .70, up) * smoothstep(.95 - k * 1.05, 1.18 - k * 1.05, m + .12); }
+fn snowy(c: vec3<f32>, n: vec3<f32>, m: f32) -> vec3<f32> { if (g.year.x < .01) { return c; } return mix(c, SNOW, lies(n.y, m, g.year.x)); }
 fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: vec2<f32>) -> S {
   var s: S; s.c = base; s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = 1.; s.thin = 0.; let p = r.xz + g.cam.xz; let night = g.m.y;
   switch (mat) {
@@ -146,8 +177,12 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
       let near = fade(w2, .05); s.c *= mix(vec3(1.), t.rgb * 3., 1.15) * mix(vec3(1.), t2.rgb * 3., .6); s.c = max(s.c, vec3(.004)); s.ao = mix(1., .7 + .5 * t.a, near); s.thin = .12 * near;
       if (base.r + base.g > .02) { // the floor of a wood: needles and leaves, and dry grass where light comes in
         let speck = mix(.5, h21(floor(p * 22.)), fade(w2, .05)); let litter = mix(vec3(.115, .075, .042), vec3(.17, .115, .065), vnoise(p * 1.9)) * (.62 + .75 * speck); let dry = mix(vec3(.17, .155, .062), vec3(.085, .11, .035), smoothstep(.35, .65, vnoise(p * .23))) * (.7 + .3 * fine + .3 * speck);
-        let k = smoothstep(.25, .75, vnoise(p * .42 + 9.) * .7 + base.r * .55); s.c = mix(s.c, mix(dry, litter, k * base.r), clamp(base.r + base.g, 0., 1.)); } }
-    case 26u: { let q = r + g.cam.xyz; let f = fade(w2, 1.2); s.c = base * mix(1., .4 + .65 * clump(q, 1.3) + .6 * clump(q, 3.9), f); s.n = lumpy(q, n, .75, 1.); s.thin = .25; }
+        let k = smoothstep(.25, .75, vnoise(p * .42 + 9.) * .7 + base.r * .55); s.c = mix(s.c, mix(dry, litter, k * base.r), clamp(base.r + base.g, 0., 1.)); }
+      // straw in August, and in spring it is greener and in flower
+      let l = dot(s.c, vec3(.32, .62, .06)); s.c = mix(s.c, vec3(1.75, 1.32, .52) * l, g.year.z * (.35 + .5 * smoothstep(.3, .7, big))); s.c *= mix(vec3(1.), vec3(.88, 1.16, .78), g.year.w);
+      let q3 = p / .16; let id = floor(q3); let h = h21(id + 31.); let some = g.year.w * near * smoothstep(.45, .75, vnoise(p * .33 + 60.)); if (h < some * .16) { let o = fract(q3) - .5 - (vec2(h21(id + 1.), h21(id + 2.)) - .5) * .5; let kind_ = h21(floor(p * .4) + 3.); let c = select(select(vec3(.80, .80, .74), vec3(.78, .56, .02), kind_ > .5), vec3(.62, .03, .015), kind_ > .84); let d = length(o); s.c = mix(s.c, select(c, vec3(.75, .5, .02), d < .05 && kind_ < .5), step(d, .15)); } }
+    case 26u: { let q = r + g.cam.xyz; let f = fade(w2, 1.2); s.c = base * mix(1., .4 + .65 * clump(q, 1.3) + .6 * clump(q, 3.9), f); s.c *= mix(vec3(1.), vec3(1.12, 1.16, .80), g.year.w) * mix(vec3(1.), vec3(1.14, 1.02, .92), g.year.z);
+      if (a < .75) { s.c = mix(round_(s.c, 2u, leaves(2u, vnoise(p * .2)), q), s.c, .15); } s.n = lumpy(q, n, .75, 1.); s.thin = .25; }
     case 16u: { s.c = vec3(.36, .29, .19) * (.8 + .25 * vnoise(p * .8) + .34 * (grains(p) - .5) * fade(w2, .05)); }
     case 27u: { s.c *= .80 + .28 * vnoise(p * .55) + .16 * vnoise(p * 3.) + .34 * (grains(p) - .5) * fade(w2, .05); }
     case 17u: { s.c = vec3(.50, .41, .27) * (.85 + .2 * vnoise(p * .5) + .12 * vnoise(p * 5.)); }
@@ -161,6 +196,9 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
     case 25u: { s.c = vec3(0.); s.glow = base * 1.5 / max(g.m.w, .1); } // fire: the same to the eye by day and by night
     default: {}
   }
+  unsnowed = s.c; if (g.year.y > .02 && n.y > .8 && (mat == 13u || mat == 14u || mat == 15u || mat == 16u || mat == 21u || mat == 1u)) { // leaves that the wind has left
+    let near = fade(w2, .10); if (near > .01) { let q = p / .19; let id = floor(q); let h = h21(id); let much = smoothstep(.46, .74, vnoise(p * .21 + 3.)) * g.year.y * select(.20, .42, mat == 15u); if (h < much) { let a = h21(id + 9.) * 6.283; let o = (fract(q) - .5 - (vec2(h21(id + 3.), h21(id + 5.)) - .5) * .5) * mat2x2(cos(a), sin(a), -sin(a), cos(a)); let d = length(o * vec2(1.7, 1.)) - .19 - .06 * cos(5. * atan2(o.x, o.y)); s.c = mix(s.c, mix(vec3(.36, .17, .03), vec3(.17, .075, .03), h21(id + 7.)) * (.8 + .5 * abs(o.x) * 4.), step(d, 0.) * near); s.gloss = 0.; } } }
+  if (g.year.x > .01 && !bare_ && mat != 8u && mat != 5u && mat != 6u && mat < 24u) { let road = mat == 13u; let m = r_noise(r + g.cam.xyz); let k = lies(n.y, m, g.year.x * select(1., .74, road)) * select(1., .6, mat == 4u); let fine = fade(w2, .06); s.c = mix(s.c, SNOW * select(1., .72 + .2 * m, road) * (1. - .10 * (vnoise(p * 9.) - .5) * fine), k); s.gloss = mix(s.gloss, .12, k); s.metal *= 1. - k; if (k > .3 && n.y > .7) { let e = .05; let v = vnoise(p * 5.); s.n = normalize(n + vec3(v - vnoise(p * 5. + vec2(e * 5., 0.)), 0., v - vnoise(p * 5. + vec2(0., e * 5.))) * 1.3 * fine * k); s.glow += SNOW * step(.9975, h21(floor(p * 140.))) * smoothstep(9., 2., length(r)) * k * g.sunc.rgb * .5; } }
   if (g.air.y > .01 && n.y > .7 && (mat == 13u || mat == 14u || mat == 21u || mat == 1u)) { let pud = smoothstep(.56, .68, vnoise(p * .31) * .7 + vnoise(p * 1.7) * .3); let k = g.air.y; s.c *= 1. - .5 * k; s.gloss = max(s.gloss, k * mix(.3, .97, pud * step(12.5, f32(mat)))); s.n = normalize(mix(s.n, vec3(0., 1., 0.), pud * k)); if (g.rt.x < .5) { s.ao *= 1. - .5 * pud * k; } // without rays nothing tells a puddle that there are houses round it
     let near = smoothstep(22., 6., length(r)) * smoothstep(.15, .5, k); if (near > .01) { for (var j = 0; j < 2; j++) { // rings where the drops fall
       let q = p * (3.1 + 1.3 * f32(j)) + f32(j) * 7.3; let c = floor(q); let h = h21(c + f32(j) * 13.); let u = g.m.x * (1.25 + .5 * h) + h * 9.; let at = c + .28 + .44 * vec2(h21(c + floor(u)), h21(c.yx + floor(u) + 5.)); let d = q - at; let l = length(d); let a = fract(u); let w = l - a * .42; s.n = normalize(s.n + vec3(d.x, 0., d.y) / max(l, .01) * sin(w * 46.) * exp(-w * w * 260.) * (1. - a) * near * (.16 + .5 * pud)); } } }
@@ -194,17 +232,19 @@ fn lobby(i: VO, n: vec3<f32>, w: vec2<f32>) -> vec4<f32> {
 @fragment fn fs_model(i: VO, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
   if (i.mat == 10u) {
-    let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7, gy * .7); if (t.a < .36) { discard; }
-    var s: S; s.c = t.rgb * i.col.rgb * 2.; if (i.uv.x > .25 && i.uv.x < .5 && i.uv.y > 4. / 7. && i.uv.y < 5. / 7.) { s.c *= vec3(.70, .84, .74); } s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = .42 + .58 * i.col.a; s.thin = 1.; return light(s, i.r, vec3(0.), i.p);
+    let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7, gy * .7); if (t.a < .36 && i.lf.x > .995) { discard; } let code = u32(i.kin.x); let q = fract(i.uv * vec2(4., 7.)); let px = max(length(gx * vec2(4., 7.)), length(gy * vec2(4., 7.))); let on = hangs(i.uv, i.l, i.lf, i.kin, px); if (on < .5 || on < 1.5 && t.a < .36) { discard; }
+    var s: S; var tx = t.rgb; let w0 = min(tx.r, min(tx.g, tx.b)); let w1 = max(tx.r, max(tx.g, tx.b)); if (code == 10u && w0 > w1 * .55 && w1 > .2 && vnoise(q * 8. + i.kin.y * 9.) > i.lf.z * 1.2 - .1) { tx = vec3(.045, .095, .02) * (.5 + w1); } // no flower today
+    s.c = tx * i.col.rgb * 2.; if (code > 0u) { let m = mix(vnoise(q * 9. + i.kin.y * 31.), clump(i.l, .8), .55); if (on > 1.5) { s.c = twig(i.l); } else if (!(code == 6u && w0 > w1 * .4 && i.uv.y < 4. / 7.)) { s.c = hue(s.c, code, i.lf, smoothstep(.2, .8, m)); } if (i.lf.z > .02 && (code == 3u || code == 4u || code == 5u || code == 9u) && vnoise(q * 24. + i.kin.y * 5.) < i.lf.z * .46 * smoothstep(-.5, .6, i.n.y)) { s.c = BLOOM[code] * (.5 + .6 * i.col.a); } } if (i.uv.x > .25 && i.uv.x < .5 && i.uv.y > 4. / 7. && i.uv.y < 5. / 7.) { s.c *= vec3(.70, .84, .74); } s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = .42 + .58 * i.col.a; s.thin = select(1., .1, on > 1.5); if (g.year.x > .01) { let k = smoothstep(1.05 - g.year.x * .75, 1.25 - g.year.x * .75, vnoise(i.l.xz * 2.7 + i.l.y) * .5 + .5 * n.y + .45); s.c = mix(s.c, SNOW, k); s.thin *= 1. - k; } return light(s, i.r, vec3(0.), i.p);
   }
   if (i.mat == 30u) { // somebody: their own picture, coloured by what they wear
     let hair = i.col.a > 100.; let t = textureSampleGrad(tBody, sLeaf, i.uv, i32(i.col.a - select(0., 128., hair) + .5), gx * .6, gy * .6); if (t.a < select(.13, .4, hair)) { discard; } let k = select(clamp((t.a - .25) / .749, 0., 1.), 1., hair); // the rim of a gap in the hair is hair too
-    return light(material(0u, t.rgb * mix(vec3(1.), i.col.rgb, k), 1., i.r, n, w), i.r, n, i.p);
+    bare_ = true; return light(material(0u, t.rgb * mix(vec3(1.), i.col.rgb, k), 1., i.r, n, w), i.r, n, i.p);
   }
   if (i.mat == 33u) { return lobby(i, n, w); }
   if (i.mat == 31u) { own_light = true; return light(lamplit(i, n, w), i.r, n, i.p); }
-  if (i.mat == 12u) { let q = i.r + g.cam.xyz; let edge = abs(dot(normalize(i.n), normalize(i.r))); if (edge < .5 && clump(q, 2.6) * .7 + clump(q, 7.) * .3 > .22 + edge * 1.3) { discard; } }
-  return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p);
+  if (i.mat == 12u) { let q = i.r + g.cam.xyz; let edge = abs(dot(normalize(i.n), normalize(i.r))); if (edge < .5 && clump(q, 2.6) * .7 + clump(q, 7.) * .3 > .22 + edge * 1.3) { discard; }
+    if (i.lf.x < .995 && smoothstep(.2, .8, clump(q, 3.1) * .55 + clump(q, 8.) * .45) > .42 + .62 * i.lf.x) { discard; } var s = material(12u, i.col.rgb, i.col.a, i.r, n, w); if (i.kin.x > .5) { s.c = snowy(round_(unsnowed, u32(i.kin.x), i.lf, q), n, r_noise(q)); } return light(s, i.r, n, i.p); }
+  if (i.mat == 0u) { bare_ = true; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p);
 }
 
 // ---------- houses
@@ -300,7 +340,7 @@ fn i_wide(r: vec3<f32>) -> vec2<f32> { return wide(r); }
     let gap = .11 * exp2(ceil(log2(max(ux * 3.2 / .11, 1.)))); let bar = max(step(abs(fract(i.uv.x / gap) - .5) * gap, max(.009, ux * .55)) * step(gap, .5), max(step(up, max(.05, uy * .6)), step(1. - max(.05, uy * .9), up))); if (max(bar, step(abs(up - .5 - .12 / tall * cos(i.uv.x * 28.6)), .012 / tall) * step(.15, k)) < .5) { discard; } if (dot(n, i.r) > 0.) { n = -n; } s.c = mix(i.col, vec3(.16, .17, .15), .6 * clamp((px - .04) / .1, 0., 1.)); s.n = n; s.gloss = .15; s.ao = .9; return light(s, i.r, n, i.p); }
   if ((i.fl & 15u) >= 9u) { if (dot(n, i.r) > 0.) { n = -n; } du = dpdx(i.uv); dv = dpdy(i.uv); s = below(i.uv, i.size, i.fl, i.par, i.r, n, px); return light(s, i.r, n, i.p); }
   if (dot(n, i.r) > 0.) { n = -n; s.c = i.col * .8; s.n = n; s.ao = .8; return light(s, i.r, n, i.p); }
-  var across = vec3(1., 0., 0.); if (abs(n.y) < .9) { across = normalize(cross(vec3(0., 1., 0.), n)); } along = across * select(-1., 1., dot(dpdx(i.r), across) * dpdx(i.uv.x) + dot(dpdy(i.r), across) * dpdy(i.uv.x) >= 0.); let v = normalize(i.r); let vn = max(-dot(v, n), .12); eye_ = vec2(dot(v, along), v.y) / vn; let sn = max(dot(g.sun.xyz, n), .08); sun_ = vec2(dot(g.sun.xyz, along), g.sun.y) / sn; du = dpdx(i.uv); dv = dpdy(i.uv); s = front_(i.uv, i.size, i.col, i.par, i.fl, i.r, n, px); return light(s, i.r, n, i.p);
+  var across = vec3(1., 0., 0.); if (abs(n.y) < .9) { across = normalize(cross(vec3(0., 1., 0.), n)); } along = across * select(-1., 1., dot(dpdx(i.r), across) * dpdx(i.uv.x) + dot(dpdy(i.r), across) * dpdy(i.uv.x) >= 0.); let v = normalize(i.r); let vn = max(-dot(v, n), .12); eye_ = vec2(dot(v, along), v.y) / vn; let sn = max(dot(g.sun.xyz, n), .08); sun_ = vec2(dot(g.sun.xyz, along), g.sun.y) / sn; du = dpdx(i.uv); dv = dpdy(i.uv); s = front_(i.uv, i.size, i.col, i.par, i.fl, i.r, n, px); if (g.year.x > .01 && n.y > .3) { let k = lies(n.y, r_noise(i.r + g.cam.xyz), g.year.x); s.c = mix(s.c, SNOW, k); s.gloss *= 1. - k; } return light(s, i.r, n, i.p);
 }
 
 // ---------- the town beyond the window: one box a house
@@ -320,15 +360,15 @@ fn lights(uv: vec2<f32>, px: f32, h: f32) -> vec2<f32> {
 }
 @fragment fn fs_box(i: BO) -> @location(0) vec4<f32> {
   let n = normalize(i.n); let px = length(vec2(length(dpdx(i.uv)), length(dpdy(i.uv)))); var s: S; s.n = n; s.ao = 1.; let h = i.kind.y; let k = i.kind.x;
-  if (n.y > .5) { s.c = select(mix(vec3(.31, .145, .085), vec3(.37, .35, .32), step(.6, fract(h * 7.3))), vec3(.32, .33, .34), k == 3. || k == 5.) * (.8 + .4 * fract(h * 31.)); return light(s, i.r, n, i.p); }
+  if (n.y > .5) { s.c = snowy(select(mix(vec3(.31, .145, .085), vec3(.37, .35, .32), step(.6, fract(h * 7.3))), vec3(.32, .33, .34), k == 3. || k == 5.) * (.8 + .4 * fract(h * 31.)), n, .5 + .3 * fract(h * 17.)); return light(s, i.r, n, i.p); }
   let pal = array<vec3<f32>, 5>(vec3(.62, .52, .36), vec3(.52, .43, .30), vec3(.42, .22, .13), vec3(.60, .55, .46), vec3(.48, .37, .24)); var c = pal[u32(h * 97.) % 5u] * (.8 + .3 * fract(h * 53.)); if (k == 4.) { c = vec3(.10, .14, .17); s.gloss = .8; } if (k == 5.) { c = vec3(.42, .43, .43); }
   let q = i.uv / vec2(2.9, 3.1); let f = abs(fract(q) - .5); let win = step(f.x, .21) * step(f.y, .33) * step(1., q.y) * step(k, 4.5); let v = clamp(1.7 - px / 1.3, 0., 1.); s.c = mix(c, vec3(.05, .055, .06), mix(.24, win, v)); if (g.m.y > .01 && k < 4.5) { let w = lights(i.uv, px, h); s.glow = (mix(vec3(1., .62, .30), vec3(1., .86, .66), clamp(w.y / max(w.x, .001), 0., 1.)) * w.x + vec3(1., .66, .36) * .006) * g.m.y * .8; } s.glow += s.c * vec3(1., .60, .28) * .22 * exp(-max(i.uv.y, 0.) / 5.) * g.m.y; return light(s, i.r, n, i.p);
 }
 
 // ---------- shadows: what throws them, seen from the sun
-struct SO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) @interpolate(flat) mat: u32 };
-@vertex fn vs_shadow_model(v: IV, i: II) -> SO { var q = v.pos * vec3(i.s.x, i.s.y, i.s.x); if (v.mat.w == 10u) { q += blown(v.pos, i, v.uv); } if (i.phase > 8.) { q.y -= q.z * (i.phase - 10.); } let r = turn(q, i.yaw) + (i.at - g.cam.xyz); var o: SO; o.p = g.shadow[pass_.x] * vec4(r, 1.); o.uv = v.uv; o.mat = v.mat.w; return o; }
-@fragment fn fs_shadow(i: SO) { let a = textureSampleLevel(tLeaf, sLeaf, i.uv, 1.).a; if (i.mat == 10u && a < .36) { discard; } }
+struct SO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) @interpolate(flat) mat: u32, @location(2) @interpolate(flat) lf: vec4<f32>, @location(3) @interpolate(flat) kin: vec2<f32>, @location(4) l: vec3<f32> };
+@vertex fn vs_shadow_model(v: IV, i: II) -> SO { var q = v.pos * vec3(i.s.x, i.s.y, i.s.x); if (v.mat.w == 10u) { q += blown(v.pos, i, v.uv); } if (i.phase > 8.) { q.y -= q.z * (i.phase - 10.); } let r = turn(q, i.yaw) + (i.at - g.cam.xyz); var o: SO; o.p = g.shadow[pass_.x] * vec4(r, 1.); if (v.mat.w == 30u && v.col.r > .049) { let own = u32(v.col.b * 255. + .5) + 256u * u32(v.col.a * 255. + .5); let row = select(u32(i.tint.r * 255. + .5) + 256u * u32(i.tint.g * 255. + .5), own, own > 0u); if (textureLoad(tLook, vec2<i32>(i32(v.col.r * 255. + .5), i32(max(row, 1u)) - 1), 0).a < .5) { o.p = vec4(0., 0., -1., 1.); } } o.uv = v.uv; o.mat = v.mat.w; let own = fract(i.phase * 7.31); let k = code_of(i.tint.a); o.kin = vec2(f32(k), own); o.lf = leaves(k, own); o.l = q; return o; }
+@fragment fn fs_shadow(i: SO) { let a = textureSampleLevel(tLeaf, sLeaf, i.uv, 1.).a; if (i.mat == 10u) { let on = hangs(i.uv, i.l, i.lf, i.kin, .02); if (on < .5 || on < 1.5 && a < .36) { discard; } } if (i.mat == 12u && i.lf.x < .995 && smoothstep(.2, .8, clump(i.l, 3.1) * .55 + clump(i.l, 8.) * .45) > .42 + .62 * i.lf.x) { discard; } }
 @vertex fn vs_shadow_wall(v: WV, i: II) -> @builtin(position) vec4<f32> { return g.shadow[pass_.x] * vec4(v.pos + (i.at - g.cam.xyz), 1.); }
 
 // ---------- the sky, and what is written over the picture

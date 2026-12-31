@@ -44,13 +44,13 @@ impl Woods {
         // tops, one a square: where nothing grows the skin lies under the ground
         let top = |i: i32, j: i32| -> ([f32; 3], Option<[f32; 3]>) { match self.tree(i, j) { Some(t) => ([t.x, t.h * 0.92, t.z], Some(Self::shade(t.kind, t.c))), None => ([self.x0 + (i as f32 + 0.5) * self.step, -2.0, self.z0 + (j as f32 + 0.5) * self.step], None) } };
         let tops: Vec<_> = (0..w * w).map(|k| top(i0 + k % w, j0 + k / w)).collect(); if tops.iter().filter(|t| t.1.is_some()).count() < 6 { return Default::default(); }
-        let (mut v, mut ix) = (Vec::new(), Vec::new()); let put = |v: &mut Vec<V>, p: [f32; 3], c: [f32; 3], n: [f32; 3]| { v.push(V { pos: [p[0] - ox, land.height(p[0], p[2]) + p[1], p[2] - oz], nm: nm(n, CANOPY), col: rgba(c, 1.0), uv: 0 }); };
+        let (mut v, mut ix) = (Vec::new(), Vec::new()); let put = |v: &mut Vec<V>, p: [f32; 3], c: [f32; 3], a: f32, n: [f32; 3]| { v.push(V { pos: [p[0] - ox, land.height(p[0], p[2]) + p[1], p[2] - oz], nm: nm(n, CANOPY), col: rgba(c, a), uv: 0 }); };
         let at = |i: i32, j: i32| &tops[(j.clamp(0, w - 1) * w + i.clamp(0, w - 1)) as usize];
-        for j in 0..w { for i in 0..w { let t = at(i, j); let g = land.normal(t.0[0], t.0[2]); let k = hash(i0 + i, j0 + j + 900); let a = k * 6.283; put(&mut v, t.0, t.1.unwrap_or([0.05, 0.055, 0.025]), [g[0] + a.cos() * 0.25, g[1], g[2] + a.sin() * 0.25]); } }
+        for j in 0..w { for i in 0..w { let t = at(i, j); let g = land.normal(t.0[0], t.0[2]); let k = hash(i0 + i, j0 + j + 900); let a = k * 6.283; let own = self.tree(i0 + i, j0 + j).is_some_and(|t| t.kind == 3); put(&mut v, t.0, t.1.unwrap_or([0.05, 0.055, 0.025]), if own { 0.5 } else { 1.0 }, [g[0] + a.cos() * 0.25, g[1], g[2] + a.sin() * 0.25]); } }
         for j in 0..n { for i in 0..n {
             let q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; let full = q.iter().filter(|t| t.1.is_some()).count(); if full == 0 { continue; }
             let mid = |k: usize| q.iter().map(|t| t.0[k]).sum::<f32>() / 4.0; let h = q.iter().map(|t| t.0[1]).fold(f32::MAX, f32::min).max(-2.0); let c = q.iter().find_map(|t| t.1).unwrap().map(|v| v * 0.5);
-            let (x, z) = (mid(0), mid(2)); let o = v.len() as u32; put(&mut v, [x, if full == 4 { h * 0.84 } else { h.max(0.0) * 0.4 - 0.8 }, z], c, land.normal(x, z));
+            let (x, z) = (mid(0), mid(2)); let o = v.len() as u32; put(&mut v, [x, if full == 4 { h * 0.84 } else { h.max(0.0) * 0.4 - 0.8 }, z], c, 1.0, land.normal(x, z));
             let e = [j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i].map(|k| k as u32); for k in 0..4 { ix.extend([o, e[(k + 1) % 4], e[k]]); }
         } }
         (v, ix)
