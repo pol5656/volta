@@ -125,6 +125,8 @@ impl Plan {
     }
     /// The floor under a place, as near as can be to a height.
     pub fn floor(&self, p: P, y: f32) -> Option<f32> { self.pieces.iter().filter(|q| q.depth(p) > -0.03).map(|q| q.high(p)).filter(|h| (h - y).abs() < 0.8).max_by(|a, b| a.total_cmp(b)) }
+    /// The same, but the top of the step where the floor is a flight of stairs, as lobby.rs draws them.
+    pub fn tread(&self, p: P, y: f32) -> Option<f32> { let (h, q) = self.pieces.iter().filter(|q| q.depth(p) > -0.03).map(|q| (q.high(p), q)).filter(|h| (h.0 - y).abs() < 0.8).max_by(|a, b| a.0.total_cmp(&b.0))?; let up = q.y[1] - q.y[0]; if !q.steps || up.abs() < 0.05 { return Some(h); } let n = (up.abs() / 0.165).ceil().max(1.0); let low = q.y[0].min(q.y[1]); Some(low + ((h - low) / up.abs() * n - 1e-3).ceil().clamp(1.0, n) * up.abs() / n) }
     /// How far one can go from a place before a wall comes.
     pub fn free(&self, p: P, y: f32, d: P, most: f32) -> f32 { let mut t = most; for w in &self.walls { let e = sub(w.b, w.a); let k = d[0] * e[1] - d[1] * e[0]; if k.abs() < 1e-6 { continue; } let v = sub(w.a, p); let (a, b) = ((v[0] * e[1] - v[1] * e[0]) / k, (v[0] * d[1] - v[1] * d[0]) / k); if a > 0.0 && a < t && (0.0..=1.0).contains(&b) { let h = w.y[0] + (w.y[1] - w.y[0]) * b; if y > h - 0.4 && y < h + HIGH + 0.2 { t = a; } } } t }
     /// Keeps somebody of radius r off the walls.

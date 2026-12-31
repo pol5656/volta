@@ -50,9 +50,30 @@ Everybody has a name, an age, a job and a plan for the day, made from the day of
 
 ## Feasts, friends and things to do
 
-`src/folk.rs` (`events`) says what is on. Every week: castellers at Plaça de Sant Jaume, sardanes at the Cathedral, petanca, skaters, swing, a wedding, a birthday, friends out at night, and Canaletes when Barça wins (the matches are invented). By the calendar: Reis, Sant Jordi, Sant Joan, the Festa Major de Gràcia, the Mercè, Santa Llúcia and New Year's Eve. Friends stand talking in squares and promenades, and fill the terraces at the hours people eat.
+`src/folk.rs` (`events`) says what is on. Every week: castellers at Plaça de Sant Jaume, sardanes at the Cathedral, petanca, skaters, swing, a wedding, a birthday, friends out at night, and Canaletes when Barça wins (the matches are invented). By the calendar: Reis, Sant Jordi, Sant Joan, the Festa Major de Gràcia, the Mercè, Santa Llúcia, New Year's Eve, the Tres Tombs, the correfoc of Santa Eulàlia and the chestnut sellers of autumn. On Sundays there is the book and card market of Sant Antoni, and four mornings a week the auction at the Encants. Friends stand talking in squares and promenades, and fill the terraces at the hours people eat.
 
-`src/play.rs` holds what the player can do: climb a castell, dance a sardana, play petanca, keep a ball up, play the violin for the street, eat the twelve grapes, make a round of tapas, get people to dance, feed pigeons, and photograph twelve things for the album. Pictures are kept in `~/.local/share/volta/photos` (`%LOCALAPPDATA%\volta\photos` on Windows). The tunes are this game's own.
+`src/play.rs` holds what the player can do: climb a castell, dance a sardana, play petanca, keep a ball up, play the violin for the street, eat the twelve grapes, make a round of tapas, get people to dance, feed pigeons, and photograph fifteen things for the album. Pictures are kept in `~/.local/share/volta/photos` (`%LOCALAPPDATA%\volta\photos` on Windows). The tunes are this game's own.
+
+### A free hour
+
+`src/leisure.rs` holds ten things people in Barcelona do with a free hour: its table `PLACES` has where, what the hint says and the hours in words, and `open()` the hours themselves. J, A free hour, lists them, those open now first, marks them on the map and can go on to the next time one opens. E begins, E or Esc leaves, and nobody is left out on the lake: they are put back where they began.
+
+| What | Where | When | Keys | File |
+| --- | --- | --- | --- | --- |
+| Beach volleyball, two against two | Sant Sebastià | 10 to sunset, dry | W A S D, Space | `balls.rs` |
+| Climbing along the wall | tunnel of la Foixarda, below ground | 8–22 | W A S D | `wall.rs` |
+| Rowing boats | the lake of the Ciutadella | 10–18, until 20 in summer, dry | A and D an oar each, W both, S back | `row.rs` |
+| The Friday skate | Carrer de Salvador Espriu | Fridays 22–23:30, dry | W, S, A, D | `skates.rs` |
+| The Magic Fountain | Montjuïc | Thursday to Saturday 21–22, winter 20–21, not in November | W A S D | `shows.rs` |
+| Films under the stars | castle of Montjuïc | 10 July to 5 August: Monday, Wednesday, Friday, Saturday, from 20:45, dry | 1 to 3 | `shows.rs` |
+| Swapping cards | Mercat de Sant Antoni | Sundays 8:30–14 | Space, D | `trade.rs` |
+| The auction | Encants | Monday, Wednesday, Friday, Saturday 7:45–9 | Space | `trade.rs` |
+| Ping-pong | the Ciutadella | 7 to sunset, dry | A, D, Space | `balls.rs` |
+| The maze | Horta | 10–18, until 20 in summer | W A S D, mouse, Space for a hint | `maze.rs` |
+
+The days are those of the real ones. These hours are approximate or this game's own: volleyball, climbing and ping-pong (the real places have none), the end of the skate, the last boat, and the exact dates of the films, which change every year. Half an hour on the lake lasts 200 seconds. The film, its pictures and the tune of the fountain were made for this game, and so were the cards. The real maze is closed while its hedges are replanted, until 2027; here it stays open. The hedges one walks between are counted out again in `maze.rs` as `src/models/laberint_horta.js` does, so change both together; a test says whether there is still a way in.
+
+To add another: a line in `PLACES`, its hours in `open()`, a struct with `Pastime`, a line in `start_leisure`, its mission in `quest.rs` and its texts in `data/words.tsv`. `bot()` says what a fair player would press, and `--do 'foot; at X,Z; wait 1; key E; pastime 240; say'` then plays it to the end.
 
 Traffic and people on foot follow the hour, with a curve each for working days, Saturdays, and Sundays and public holidays; August, Christmas and rain change them. The curves are in `src/clock.rs`. They are estimates, not counts.
 
@@ -104,6 +125,16 @@ After pulling these changes run `node volta-rs/bake/bake.mjs` again: the plants 
 
 `feats.rs` holds jumps with a parachute from four towers, the harbour cable car, two rides of the Tibidabo, penalties at the Camp Nou, the vault of the bank and the way home with the bag, food by motorbike, and swimming. J, New in town, lists them all and marks them on the map.
 
+## Stairs in the street
+
+`public/data/streets.json` holds 4095 stairs as lines (`steps`, © OpenStreetMap contributors, ODbL). `steps.rs` lays treads along them when a cell is built: about 16 cm high, never under the ground, as wide as the path they lie on (0.9 to 4.8 m), with a rail where they climb more than 1.2 m. Whoever walks or rides there goes up tread by tread (`Streets::step`).
+
+Known limits: the land knows a height every 8 m, so 1642 flights that climb less than 30 cm on it are left out, short ones before a door or a square among them. The width is a guess. Zigzags with flights a metre apart come out cramped. `--do 'foot; walk X,Z'` walks to a place and tells how the ground went.
+
+`porch.rs` gives the churches of `extra.json` a landing and steps down to the street, straight on where there is room and to the sides where there is not; where the street touches the front, the door stays level with it. The floor of a church goes up to 4.8 m over the street to suit the hill under it. `data/churches.json` corrects a church by hand: which end is the front, year, tower, how high the door lies, colour of the stone. `--fly church,14` takes a picture of the nearest church from 14 m before its door.
+
+A house on a slope keeps its storeys level, with the highest door at the height of the street, or up to one storey under it on a very steep one; each bay of its ground floor stands on its own piece of pavement (`houses` and `seat` in `cell.rs`). Where the street falls far enough, more storeys show under the first floor. Sant Vicenç de Sarrià has a file of its own, `vicenc.rs`, after a photograph.
+
 ## Ring roads and tunnels
 
 `public/data/streets.json` has no tunnels, so a ring road breaks off at every cover. This port adds them: 37 km in 260 pieces (Ronda de Dalt, Ronda Litoral, Ronda del Mig, Plaça d'Espanya, Glòries, Rovira, Travessera de Dalt and others), and it lays the ring roads that streets pass over in open cuttings. Traffic uses them, and so can you: riding, driving or walking. The map shows them as pale bands and the way for cars leads through them.
@@ -147,5 +178,6 @@ cargo test --release                                # the calendar, the timetabl
 - `me.rs`, `go.rs` and `quest.rs` are parts of `game.rs`: on foot and aboard; cars, boats and the pigeon; missions, interviews, the film and the saved progress.
 - `rays.rs` and `rays.wgsl` trace the light: a small picture of what is seen, one to three rays a dot, 48 frames gathered together (9 near the rider), four rounds of smoothing. The rays meet simplified shapes: far versions of things, one blob a tree crown, houses without balconies. `--inspect` shows what they see.
 - `body.rs` holds skeletons, falls and loose things, `act.rs` what the player and the street do to each other, `ui.rs` everything written over the picture.
+- `gait.rs` is how a body carries itself, worked out and not baked: whom one makes room for and at which side (`meet`), the shoulder turned on the way past, feet on the treads of stairs, weight, and what people do while they wait, in the rain and in the heat. `manners.rs` is what happens between the player and passers-by: a brush, an apology, a thank you. To look at them, `--do` has `meet`, `seat`, `breath`, `look` and `snap FILE` (a picture on the way, also from another spot).
 - Openings in the fronts are set back into the wall by the shader alone (`sink` in `shader.wgsl`), with their own thickness and shadow; brick, stone, stains and cracks come from `assets/walls.rgba`. Awnings, glazed galleries, balconies and pipes are real shapes from `cell.rs`.
 - `assets/cover.bin` and `assets/chart.bin` keep the colours of the far ground and the ground of the map; delete them when `public/data/cells` changes.

@@ -8,37 +8,49 @@ pub fn ring(v: &Value, from: usize) -> Vec<[f32; 2]> { let l: Vec<f32> = v.as_ar
 pub fn list<'a>(v: &'a Value, k: &str) -> &'a [Value] { v[k].as_array().map_or(&[], |l| l) }
 fn n(v: &Value, k: usize) -> f32 { v[k].as_f64().unwrap_or(0.0) as f32 }
 
-const TILES: u32 = 8 | BLIND; const ASHLAR: u32 = 3 | BLIND; const PLASTER: u32 = 2 | BLIND; const FLAT: u32 = 8 | BLIND;
+pub const TILES: u32 = 8 | BLIND; pub const ASHLAR: u32 = 3 | BLIND; const PLASTER: u32 = 2 | BLIND; pub const FLAT: u32 = 8 | BLIND;
 /// A building put together from its own frame: u along, v across, y up from its floor.
-struct Mason<'a> { out: &'a mut Vec<W>, ix: &'a mut Vec<u32>, m: [f32; 2], d: [f32; 2], y: f32, o: [f32; 2] }
+pub struct Mason<'a> { pub out: &'a mut Vec<W>, pub ix: &'a mut Vec<u32>, pub m: [f32; 2], pub d: [f32; 2], pub y: f32, pub o: [f32; 2] }
 impl Mason<'_> {
-    fn quad(&mut self, q: [[f32; 3]; 4], n: [f32; 3], c: [f32; 3], flags: u32) {
+    pub fn quad(&mut self, q: [[f32; 3]; 4], n: [f32; 3], c: [f32; 3], flags: u32) {
         let o = self.out.len() as u32; let d = self.d; let nn = nm([d[0] * n[0] - d[1] * n[1], n[2], d[1] * n[0] + d[0] * n[1]], 0); let tall = q.iter().map(|p| p[2]).fold(0.0, f32::max); let along = n[1].abs() > n[0].abs();
         for p in q { let (u, v) = (p[0], p[1]); self.out.push(W { pos: [self.m[0] + d[0] * u - d[1] * v - self.o[0], self.y + p[2], self.m[1] + d[1] * u + d[0] * v - self.o[1]], nm: nn, uv: [if along { u + 60.0 } else { v + 60.0 }, p[2]], size: [120.0, tall + 2.0], col: rgba(c, flags as f32 / 255.0 + 0.001), par: 0 }); }
         self.ix.extend([o, o + 1, o + 2, o, o + 2, o + 3]);
     }
-    fn block(&mut self, a: [f32; 3], b: [f32; 3], c: [f32; 3], f: u32) {
+    pub fn block(&mut self, a: [f32; 3], b: [f32; 3], c: [f32; 3], f: u32) {
         let [x0, z0, y0] = a; let [x1, z1, y1] = b;
         self.quad([[x0, z0, y0], [x1, z0, y0], [x1, z0, y1], [x0, z0, y1]], [0.0, -1.0, 0.0], c, f); self.quad([[x0, z1, y0], [x1, z1, y0], [x1, z1, y1], [x0, z1, y1]], [0.0, 1.0, 0.0], c, f);
         self.quad([[x0, z0, y0], [x0, z1, y0], [x0, z1, y1], [x0, z0, y1]], [-1.0, 0.0, 0.0], c, f); self.quad([[x1, z0, y0], [x1, z1, y0], [x1, z1, y1], [x1, z0, y1]], [1.0, 0.0, 0.0], c, f); self.quad([[x0, z0, y1], [x1, z0, y1], [x1, z1, y1], [x0, z1, y1]], [0.0, 0.0, 1.0], c, f);
     }
     /// A round-headed or pointed shape on a wall. at: middle of its foot; side: 0 a wall across (u fixed), 1 a wall along (v fixed); way: which way it looks.
-    fn arch(&mut self, at: [f32; 3], side: usize, way: f32, w: f32, h: f32, point: bool, c: [f32; 3], f: u32) {
+    pub fn arch(&mut self, at: [f32; 3], side: usize, way: f32, w: f32, h: f32, point: bool, c: [f32; 3], f: u32) {
         let n = if side == 0 { [way, 0.0, 0.0] } else { [0.0, way, 0.0] }; let p = |a: f32, y: f32| if side == 0 { [at[0], at[1] + a, at[2] + y] } else { [at[0] + a, at[1], at[2] + y] }; let s = h - w; self.quad([p(-w, 0.0), p(w, 0.0), p(w, s), p(-w, s)], n, c, f);
         let head = |t: f32| { let a = t * std::f32::consts::PI; let (x, y) = (-a.cos() * w, a.sin() * w); (x, s + if point { y.powf(0.8) * w.powf(0.2) * 1.25 } else { y }) }; for k in 0..6 { let (a, b) = (head(k as f32 / 6.0), head((k + 1) as f32 / 6.0)); self.quad([p(a.0, s), p(b.0, s), p(b.0, b.1), p(a.0, a.1)], n, c, f); }
     }
-    fn disc(&mut self, u: f32, y: f32, way: f32, r: f32, c: [f32; 3]) { for k in 0..8 { let q = |j: usize| { let a = j as f32 / 16.0 * std::f32::consts::TAU; [u, a.cos() * r, y + a.sin() * r] }; let j = k * 2; self.quad([[u, 0.0, y], q(j), q(j + 1), q(j + 2)], [way, 0.0, 0.0], c, FLAT); } }
+    pub fn disc(&mut self, u: f32, y: f32, way: f32, r: f32, c: [f32; 3]) { for k in 0..8 { let q = |j: usize| { let a = j as f32 / 16.0 * std::f32::consts::TAU; [u, a.cos() * r, y + a.sin() * r] }; let j = k * 2; self.quad([[u, 0.0, y], q(j), q(j + 1), q(j + 2)], [way, 0.0, 0.0], c, FLAT); } }
 }
 
+
+/// Settles which end of every church is its front, the one nearer to a street, and what data/churches.json corrects by hand; that stays with the church as its tenth entry.
+pub fn settle(more: &mut std::collections::HashMap<String, Value>, net: &crate::world::Net) {
+    let fix: Value = std::fs::read(format!("{}/data/churches.json", env!("CARGO_MANIFEST_DIR"))).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
+    for c in more.values_mut().filter_map(|v| v["church"].as_array_mut()).flatten() { let f = fix[format!("{:.0},{:.0}", n(c, 0), n(c, 1))].clone(); let (d, a) = ([n(c, 2), n(c, 3)], n(c, 4));
+        let far = |s: f32| { let p = [n(c, 0) + d[0] * a * s, n(c, 1) + d[1] * a * s]; net.nearest(p[0], p[1], 60.0, 9).map_or(99.0, |q| (q.at.x - p[0]).hypot(q.at.z - p[1])) }; if (far(1.0) < far(-1.0)) != (f["turn"] == true) { c[2] = (-d[0]).into(); c[3] = (-d[1]).into(); }
+        for (k, q) in [(6, "year"), (7, "height")] { if f[q].is_number() { c[k] = f[q].clone(); } } if let Some(l) = c.as_array_mut() { l.truncate(9); l.push(f); } }
+}
 /// A church: nave and aisles, a front with its rose, an apse, and a tower or, on the small and the late ones, a wall for the bells.
-pub fn church(c: &Ctx, v: &Value, m: &Maker, out: &mut Built) {
+pub fn church(c: &Ctx, v: &Value, m: &mut Maker, out: &mut Built, shut: &impl Fn(f32, f32) -> bool) {
     let mid = [n(v, 0), n(v, 1)]; let mut d = [n(v, 2), n(v, 3)]; let (a, b) = (n(v, 4), n(v, 5)); let year = n(v, 6); let tag = n(v, 7); let sd = (mid[0] * 3.0) as i32; let h = |k: i32| hash(sd, k);
-    // the front looks to the nearer street
-    let far = |s: f32| { let p = [mid[0] + d[0] * a * s, mid[1] + d[1] * a * s]; c.net.nearest(p[0], p[1], 60.0, 9).map_or(99.0, |q| (q.at.x - p[0]).hypot(q.at.z - p[1])) }; if far(1.0) < far(-1.0) { d = [-d[0], -d[1]]; }
-    let ground = |u: f32, w: f32| c.land.height(mid[0] + d[0] * u - d[1] * w, mid[1] + d[1] * u + d[0] * w); let y = ground(-a - 1.0, 0.0).max((ground(-a, b) + ground(-a, -b)) / 2.0); let low = [(-a, b), (-a, -b), (a, b), (a, -b)].iter().map(|q| ground(q.0, q.1)).fold(f32::MAX, f32::min) - y - 0.5;
+    if v[9]["plan"] == "vicenc" { return crate::vicenc::build(c, [mid, d, [a, b]], m, out); }
+    // a front that looks at the wall of a house changes ends, unless it was settled by hand
+    let room = |s: f32| (1..=8).take_while(|k| { let u = (a + *k as f32) * s; !shut(mid[0] + d[0] * u, mid[1] + d[1] * u) }).count(); if v[9]["turn"].is_null() && room(-1.0) < 4 && room(1.0) > room(-1.0) + 1 { d = [-d[0], -d[1]]; }
+    let ground = |u: f32, w: f32| c.land.height(mid[0] + d[0] * u - d[1] * w, mid[1] + d[1] * u + d[0] * w); let bn = if b > 6.5 { b * 0.58 } else { b }; let door = (bn * 0.32).clamp(0.9, 1.7);
+    // how high the door lies over the street, and the steps up to it
+    let porch = { let at = |u: f32, w: f32| [mid[0] + d[0] * u - d[1] * w, mid[1] + d[1] * u + d[0] * w]; let barred = |u: f32, w: f32| { let p = at(u, w); shut(p[0], p[1]) || surface(&out.rasters, p[0], p[1]) == 0 || c.wells.iter().any(|q| q.takes(p[0], p[1], 0.2)) }; crate::porch::plan(&ground, &barred, a, b, bn, door, if year >= 1945.0 { 0.16 } else { 0.48 }, v[9]["rise"].as_f64().map(|q| q as f32)) };
+    let y = porch.y; let low = [(-a, b), (-a, -b), (a, b), (a, -b)].iter().map(|q| ground(q.0, q.1)).fold(f32::MAX, f32::min) - y - 0.5; let own = |k: &str| -> Option<[f32; 3]> { let l = v[9][k].as_array()?; Some([0, 1, 2].map(|i| l.get(i).and_then(|q| q.as_f64()).unwrap_or(0.0) as f32)) };
     let late = year >= 1945.0; let aisles = b > 6.5; let bn = if aisles { b * 0.58 } else { b }; let top = if tag > 5.0 { (tag * 0.62).clamp(5.0, 22.0) } else { (bn * 1.75).clamp(5.0, 17.0) }; let ridge = top + bn * if late { 0.32 } else { 0.55 };
-    let stone = if late { [[0.52, 0.47, 0.40], [0.40, 0.20, 0.13], [0.60, 0.57, 0.50]][(h(1) * 2.99) as usize] } else { [[0.47, 0.39, 0.28], [0.52, 0.44, 0.33], [0.42, 0.37, 0.30]][(h(1) * 2.99) as usize] }; let wall = if late { if h(2) < 0.5 { 1 | BLIND } else { PLASTER } } else { ASHLAR }; let trim = stone.map(|q| q * 0.8 + 0.05); let tile = [0.31, 0.135, 0.075]; let glass = [0.030, 0.045, 0.075]; let dark = [0.02, 0.018, 0.016]; let wood = [0.10, 0.05, 0.025];
-    let (walls, ix) = &mut out.walls; let mut k = Mason { out: walls, ix, m: mid, d, y, o: [m.ox, m.oz] }; let end = a - bn * 0.8;
+    let stone = if late { [[0.52, 0.47, 0.40], [0.40, 0.20, 0.13], [0.60, 0.57, 0.50]][(h(1) * 2.99) as usize] } else { [[0.47, 0.39, 0.28], [0.52, 0.44, 0.33], [0.42, 0.37, 0.30]][(h(1) * 2.99) as usize] }; let stone = own("stone").unwrap_or(stone); let wall = if late { if h(2) < 0.5 { 1 | BLIND } else { PLASTER } } else { ASHLAR }; let trim = stone.map(|q| q * 0.8 + 0.05); let tile = [0.31, 0.135, 0.075]; let glass = [0.030, 0.045, 0.075]; let dark = [0.02, 0.018, 0.016]; let wood = [0.10, 0.05, 0.025];
+    let mut ix = Vec::new(); let mut k = Mason { out: &mut out.walls.0, ix: &mut ix, m: mid, d, y, o: [m.ox, m.oz] }; let end = a - bn * 0.8;
     // nave
     for s in [-1.0f32, 1.0] {
         k.quad([[-a, s * bn, low], [end, s * bn, low], [end, s * bn, top], [-a, s * bn, top]], [0.0, s, 0.0], stone, wall); k.quad([[-a - 0.3, s * (bn + 0.35), top - 0.15], [end, s * (bn + 0.35), top - 0.15], [end, 0.0, ridge], [-a - 0.3, 0.0, ridge]], [0.0, s * 0.5, 0.85], tile, TILES);
@@ -50,7 +62,7 @@ pub fn church(c: &Ctx, v: &Value, m: &Maker, out: &mut Built) {
     // the front, a hand before the nave and higher than its roof
     let f = -a - 0.25; k.quad([[f, -bn - 0.3, low], [f, bn + 0.3, low], [f, bn + 0.3, top + 0.5], [f, -bn - 0.3, top + 0.5]], [-1.0, 0.0, 0.0], stone, wall); k.quad([[f, -bn - 0.3, top + 0.5], [f, bn + 0.3, top + 0.5], [f, 0.25, ridge + 0.9], [f, -0.25, ridge + 0.9]], [-1.0, 0.0, 0.0], stone, wall); k.quad([[f + 0.5, -bn - 0.3, top + 0.5], [f + 0.5, bn + 0.3, top + 0.5], [f + 0.5, 0.25, ridge + 0.9], [f + 0.5, -0.25, ridge + 0.9]], [1.0, 0.0, 0.0], stone, wall);
     for s in [-1.0f32, 1.0] { k.quad([[f, s * (bn + 0.3), low], [f + 0.5, s * (bn + 0.3), low], [f + 0.5, s * (bn + 0.3), top + 0.5], [f, s * (bn + 0.3), top + 0.5]], [0.0, s, 0.0], stone, wall); k.quad([[f - 0.12, s * (bn + 0.42), top + 0.5], [f + 0.5, s * (bn + 0.42), top + 0.5], [f + 0.5, 0.0, ridge + 1.15], [f - 0.12, 0.0, ridge + 1.15]], [0.0, s * 0.5, 0.85], trim, FLAT); }
-    let door = (bn * 0.32).clamp(0.9, 1.7); let dh = (top * 0.42).clamp(3.0, 5.6); for (j, q) in [(0.55, trim), (0.28, stone.map(|v| v * 0.6)), (0.0, wood)].into_iter().enumerate() { k.arch([f - 0.03 - j as f32 * 0.02, 0.0, 0.0], 0, -1.0, door + q.0, dh + q.0, !late, q.1, FLAT); } k.quad([[f - 0.09, -0.03, 0.0], [f - 0.09, 0.03, 0.0], [f - 0.09, 0.03, dh - 0.3], [f - 0.09, -0.03, dh - 0.3]], [-1.0, 0.0, 0.0], dark, FLAT); for j in 0..3 { let q = 0.35 * (3 - j) as f32; k.block([f - 0.3 - q, -door - 0.7 - q, low], [f, door + 0.7 + q, 0.15 * (j + 1) as f32 - 0.45], trim, FLAT); }
+    let dh = (top * 0.42).clamp(3.0, 5.6); for (j, q) in [(0.55, trim), (0.28, stone.map(|v| v * 0.6)), (0.0, wood)].into_iter().enumerate() { k.arch([f - 0.03 - j as f32 * 0.02, 0.0, 0.0], 0, -1.0, door + q.0, dh + q.0, !late, q.1, FLAT); } k.quad([[f - 0.09, -0.03, 0.0], [f - 0.09, 0.03, 0.0], [f - 0.09, 0.03, dh - 0.3], [f - 0.09, -0.03, dh - 0.3]], [-1.0, 0.0, 0.0], dark, FLAT); 
     if bn > 3.4 { let r = (bn * 0.36).min(2.6); let y = (dh + 0.9 + r).max(top * 0.80); k.disc(f - 0.03, y, -1.0, r + 0.35, trim); k.disc(f - 0.05, y, -1.0, r, glass); for j in 0..6 { let g = j as f32 / 6.0 * std::f32::consts::PI; let (s, c) = g.sin_cos(); let (e, t) = (r, 0.05); k.quad([[f - 0.07, c * e + s * t, y + s * e - c * t], [f - 0.07, c * e - s * t, y + s * e + c * t], [f - 0.07, -c * e - s * t, y - s * e + c * t], [f - 0.07, -c * e + s * t, y - s * e - c * t]], [-1.0, 0.0, 0.0], trim, FLAT); } k.disc(f - 0.08, y, -1.0, r * 0.26, trim); }
     // apse
     let r = bn * 0.92; let hi = top * 0.86; for j in 0..5 { let g = |i: i32| { let t = (i as f32 / 5.0 - 0.5) * std::f32::consts::PI; [end + t.cos() * r * 0.86, t.sin() * r] }; let (p, q) = (g(j), g(j + 1)); let t = ((j as f32 + 0.5) / 5.0 - 0.5) * std::f32::consts::PI; k.quad([[p[0], p[1], low], [q[0], q[1], low], [q[0], q[1], hi], [p[0], p[1], hi]], [t.cos(), t.sin(), 0.0], stone, wall); k.quad([[p[0], p[1], hi], [q[0], q[1], hi], [end, 0.0, hi + r * 0.45], [end, 0.0, hi + r * 0.45]], [t.cos() * 0.4, t.sin() * 0.4, 0.8], tile, TILES); }
@@ -58,11 +70,13 @@ pub fn church(c: &Ctx, v: &Value, m: &Maker, out: &mut Built) {
     if b < 5.2 || (late && h(4) < 0.5) { // a wall for the bells
         let (w, t) = (1.5, 3.4); let y0 = ridge + 0.4; k.block([f, -w, y0 - 1.0], [f + 0.55, w, y0 + t], stone, wall); for s in [-0.7, 0.7] { k.arch([f - 0.03, s, y0 + 0.6], 0, -1.0, 0.42, 1.9, false, dark, FLAT); k.arch([f + 0.58, s, y0 + 0.6], 0, 1.0, 0.42, 1.9, false, dark, FLAT); } k.block([f - 0.1, -w - 0.15, y0 + t], [f + 0.65, w + 0.15, y0 + t + 0.25], trim, FLAT); k.block([f + 0.2, -0.05, y0 + t], [f + 0.3, 0.05, y0 + t + 1.4], dark, FLAT); k.block([f + 0.2, -0.38, y0 + t + 0.85], [f + 0.3, 0.38, y0 + t + 0.96], dark, FLAT);
     } else {
-        let t = (b * 0.46).clamp(3.0, 5.6); let s = if h(5) < 0.5 { 1.0 } else { -1.0 }; let high = if tag > 5.0 { tag.max(top * 1.4) } else { top * 1.75 + 3.0 }; let (u0, u1) = (-a + 0.1, -a + 0.1 + t); let (v0, v1) = if s > 0.0 { (b - t + 0.6, b + 0.6) } else { (-b - 0.6, -b + t - 0.6) }; k.block([u0, v0, low], [u1, v1, high], stone, wall);
+        let t = (b * 0.46).clamp(3.0, 5.6); let s = if v[9]["tower"] == "left" { -1.0 } else if v[9]["tower"] == "right" || h(5) < 0.5 { 1.0 } else { -1.0 }; let high = if tag > 5.0 { tag.max(top * 1.4) } else { top * 1.75 + 3.0 }; let (u0, u1) = (-a + 0.1, -a + 0.1 + t); let (v0, v1) = if s > 0.0 { (b - t + 0.6, b + 0.6) } else { (-b - 0.6, -b + t - 0.6) }; k.block([u0, v0, low], [u1, v1, high], stone, wall);
         for y in [high * 0.62, high - 5.4, high] { k.block([u0 - 0.2, v0 - 0.2, y - 0.16], [u1 + 0.2, v1 + 0.2, y + 0.16], trim, FLAT); } let (cu, cv) = ((u0 + u1) / 2.0, (v0 + v1) / 2.0); for (at, side, way) in [([u0 - 0.03, cv], 0, -1.0), ([u1 + 0.03, cv], 0, 1.0), ([cu, v0 - 0.03], 1, -1.0), ([cu, v1 + 0.03], 1, 1.0)] { k.arch([at[0], at[1], high - 4.5], side, way, t * 0.22, 3.6, !late, dark, FLAT); k.arch([at[0], at[1], high * 0.36], side, way, 0.3, 1.8, false, dark, FLAT); }
         let peak = if late { 1.6 } else { t * 1.1 }; for (p, q, n) in [([u0, v0], [u1, v0], [0.0, -0.8, 0.5]), ([u1, v0], [u1, v1], [0.8, 0.0, 0.5]), ([u1, v1], [u0, v1], [0.0, 0.8, 0.5]), ([u0, v1], [u0, v0], [-0.8, 0.0, 0.5])] { k.quad([[p[0], p[1], high + 0.16], [q[0], q[1], high + 0.16], [cu, cv, high + peak], [cu, cv, high + peak]], n, tile, TILES); } k.block([cu - 0.05, cv - 0.05, high + peak - 0.2], [cu + 0.05, cv + 0.05, high + peak + 1.7], dark, FLAT); k.block([cu - 0.05, cv - 0.45, high + peak + 1.0], [cu + 0.05, cv + 0.45, high + peak + 1.12], dark, FLAT);
     }
-    let p = |u: f32, w: f32| [mid[0] + d[0] * u - d[1] * w, mid[1] + d[1] * u + d[0] * w]; let q = [p(-a - 0.3, -b), p(-a - 0.3, b), p(a, b), p(a, -b)]; for i in 0..4 { let (s, e) = (q[i], q[(i + 1) % 4]); out.solid.push([s[0], s[1], e[0], e[1]]); } out.roofs.push((y + top, q.to_vec()));
+    // the balconies stay at the end of the list
+    let at = out.walls.1.len() - out.fine as usize; out.walls.1.splice(at..at, ix);
+    let p = |u: f32, w: f32| [mid[0] + d[0] * u - d[1] * w, mid[1] + d[1] * u + d[0] * w]; porch.lay(&ground, &p, trim, m, out); let q = [p(-a - 0.3, -b), p(-a - 0.3, b), p(a, b), p(a, -b)]; for i in 0..4 { let (s, e) = (q[i], q[(i + 1) % 4]); out.solid.push([s[0], s[1], e[0], e[1]]); } out.roofs.push((y + top, q.to_vec()));
 }
 
 /// Lawns, pitches with their lines, pools, playgrounds: laid only where the game knows nothing but paving.

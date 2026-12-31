@@ -30,7 +30,21 @@ El juego sabe qué día y qué hora es en Barcelona, y la ciudad cambia con ello
 </tr>
 </table>
 
-También hay correfoc, gigantes, la feria de Santa Llúcia, las uvas de Nochevieja, petanca, swing, bodas y Canaletes cuando gana el Barça.
+También hay correfoc, gigantes, los Tres Tombs, las castañeras, la feria de Santa Llúcia, las uvas de Nochevieja, petanca, swing, bodas y Canaletes cuando gana el Barça.
+
+## Una hora libre
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/fotos/barques.webp" alt="Barcas en la Ciutadella. Un remo en cada mano, y media hora para dar la vuelta al lago."><br><strong>Barcas en la Ciutadella.</strong> Un remo en cada mano, y media hora para dar la vuelta al lago.</td>
+<td width="33%" valign="top"><img src="docs/fotos/tres-tombs.webp" alt="Los Tres Tombs. Caballos en la plaza de Catalunya, un sábado de enero."><br><strong>Los Tres Tombs.</strong> Caballos en la plaza de Catalunya, un sábado de enero.</td>
+<td width="33%" valign="top"><img src="docs/fotos/cinema.webp" alt="Cine al aire libre. Una película muda en el castillo de Montjuïc, y tres preguntas."><br><strong>Cine al aire libre.</strong> Una película muda en el castillo de Montjuïc, y tres preguntas.</td>
+</tr>
+</table>
+
+Con `J`, *Una hora libre*, tienes la lista con los horarios y el camino. También hay vóley playa en Sant Sebastià, el túnel de escalada de la Foixarda, la patinada de los viernes, los colores de la Fuente Mágica, los cromos de Sant Antoni, la subasta de los Encants, ping-pong y el laberinto de Horta. Todo empieza con `E`.
+
+Los sitios y los días son los de la ciudad; algunas horas son aproximadas. Mira el horario oficial antes de ir de verdad: el laberinto, por ejemplo, se está replantando hasta 2027.
 
 ## Muévete como quieras
 
@@ -68,9 +82,11 @@ También hay correfoc, gigantes, la feria de Santa Llúcia, las uvas de Nochevie
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.
+- **Modales de calle:** la gente se hace sitio al cruzarse y gira los hombros, saluda a sus conocidos, sube y baja las escaleras peldaño a peldaño y abre el paraguas cuando llueve. Si chocas con alguien, os tambaleáis los dos y alguien pide perdón.
 - **Conductores distintos** en cada bici y moto, y tu personaje cuando subes tú.
 - **Física de cuerpos:** la gente cae, rueda y se levanta, y sillas, papeleras y señales salen volando.
-- **Actividades para jugar:** subir un castell, bailar sardanas, petanca, tocar el violín, ronda de tapas y un álbum de doce fotos.
+- **Actividades para jugar:** subir un castell, bailar sardanas, petanca, tocar el violín, ronda de tapas y un álbum de quince fotos.
+- **Una hora libre:** diez cosas que la gente hace de verdad en Barcelona, cada una en su sitio y a su hora.
 - **Proezas:** saltos en paracaídas, penaltis en el Camp Nou, el golpe al banco y repartir comida en moto.
 - **Sonido nuevo:** voces con entonación, pasos según el suelo, radio y una música que sigue lo que haces.
 - **Tres idiomas:** catalán, castellano e inglés, con `I`.
