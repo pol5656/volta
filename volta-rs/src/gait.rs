@@ -138,3 +138,9 @@ mod tests {
         } } } assert!(bad.is_empty(), "{}", bad.join("\n"));
     }
 }
+/// The telephone in the hand of whoever looks at one or talks into one.
+pub fn telephone(g: &str, j: &Joints, yaw: f32, id: u32, d: &mut crate::fest::Draw) {
+    let call = match g { "phone" | "sitphone" => false, "call" | "sitcall" => true, _ => return }; let f = Vec3::new(yaw.sin(), 0.0, -yaw.cos()); let (r, l) = (crate::fest::hold(j, 1.0), crate::fest::hold(j, -1.0)); let hand = if l.y > r.y + 0.05 { l } else { r }; let head = j.p[5] + Vec3::Y * 0.07;
+    let (z, up) = if call { let z = (head - hand).with_y(0.0).normalize_or(f); (z, (Vec3::Y - f * 0.45).normalize()) } else { ((head + f * 0.08 - hand).normalize_or(-f), Vec3::Y) }; let up = (up - z * up.dot(z)).normalize_or(f); let q = Quat::from_mat3(&glam::Mat3::from_cols(up.cross(z), up, z)); let c = hand + up * if call { 0.005 } else { 0.03 } + z * if call { 0.012 } else { 0.022 };
+    let k = crate::world::hash(id as i32, 81); let case = [[0.02, 0.02, 0.024], [0.55, 0.05, 0.08], [0.05, 0.13, 0.34], [0.72, 0.70, 0.66], [0.62, 0.30, 0.42]][(k * 5.0) as usize % 5]; d.block(c, q, [0.037, 0.075, 0.0045], 0, case); let lit = crate::world::hash(id as i32, 82); d.block(c + z * 0.0048, q, [0.033, 0.070, 0.0006], 6, [[0.30, 0.42, 0.60], [0.62, 0.64, 0.66], [0.20, 0.45, 0.36]][(lit * 3.0) as usize % 3].map(|v: f32| if call { v * 0.12 } else { v * 0.8 }));
+}

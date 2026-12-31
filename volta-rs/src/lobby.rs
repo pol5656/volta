@@ -91,3 +91,10 @@ fn furnish(m: &mut Pen, tr: &Transit, plan: &Plan, halls: &[Hall], f: &Foyer, na
 pub fn walks(plan: &Plan) -> Vec<(usize, Vec<[f32; 3]>)> {
     let mut out = Vec::new(); for (n, (m, way)) in plan.mouths.iter().enumerate() { let mut l: Vec<[f32; 3]> = way.iter().skip(1).copied().collect(); let Some(e) = l.last().copied() else { continue }; let i = (0..plan.foyers.len()).min_by(|a, b| far(plan.foyers[*a].free, [e[0], e[2]]).total_cmp(&far(plan.foyers[*b].free, [e[0], e[2]]))).unwrap_or(0); let f = &plan.foyers[i]; if far(f.free, [e[0], e[2]]) > 1.0 { continue; } if !f.ways.is_empty() { let g = f.gates.u[n % f.gates.u.len()]; let r = right(f.d); for t in [1.2f32, -1.2] { let p = add(add(f.gates.at, r, g), f.d, t); l.push([p[0], f.y, p[1]]); } l.extend(f.ways[n % f.ways.len()].iter().rev()); } out.push((*m, l)); } out
 }
+/// From a platform up the stairs, through a gate and to the street: at which end of the platform it leaves, between which lines, every corner, and how many of them are the stairs.
+pub fn out(plan: &Plan, hall: usize, strip: usize, id: u32) -> Option<(f32, P, Vec<glam::Vec3>, usize)> {
+    let n = plan.doors.iter().filter(|d| d.hall == hall).position(|d| d.strip == strip)?; let d = plan.doors.iter().find(|d| d.hall == hall && d.strip == strip)?; let k = plan.foyers.iter().position(|f| f.hall == hall)?; let f = &plan.foyers[k]; let up = f.ways.get(n)?; let pick = |l: usize, s: i32| (crate::world::hash(id as i32, s) * l as f32) as usize % l.max(1);
+    let mut l = up.clone(); let r = right(f.d); let g = f.gates.u[pick(f.gates.u.len(), 31)]; for t in [-1.2f32, 1.2] { let p = add(add(f.gates.at, r, g), f.d, t); l.push([p[0], f.y, p[1]]); }
+    let ways: Vec<&Vec<[f32; 3]>> = plan.mouths.iter().map(|m| &m.1).filter(|w| w.last().is_some_and(|e| far(f.free, [e[0], e[2]]) < 1.0)).collect(); if ways.is_empty() { l.push([f.free[0], f.y, f.free[1]]); } else { l.extend(ways[pick(ways.len(), 32)].iter().rev()); }
+    let v: Vec<glam::Vec3> = l.iter().map(|p| glam::Vec3::from(*p)).collect(); Some((d.end, d.u, v, up.len()))
+}

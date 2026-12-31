@@ -26,6 +26,7 @@ mod sound;
 mod station;
 mod band;
 mod score;
+mod pave;
 mod porch;
 mod vicenc;
 mod steps;
