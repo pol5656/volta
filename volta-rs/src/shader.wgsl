@@ -1,5 +1,5 @@
 // Everything is measured from the camera, so that ten kilometres from the origin nothing trembles. Depth runs from 1 (near) to 0 (far).
-struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32> };
+struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32>, moon: vec4<f32>, day: vec4<f32> };
 // before: the last frame's vp. rx, ry, rz: the way through a dot of the picture; their fourth numbers, where the rider is. dcam: how far the camera moved, frame number. dhero: the rider, and 1 if there is a last frame.
 // rt: level (0 none, 1 light, 2 and mirrors), rays a dot, frames to gather over, 1 to look at what the rays see. size: the picture in dots
 // air: 1 below the street, how wet it is, share of shops that are open
@@ -50,12 +50,18 @@ fn sky(d: vec3<f32>, clouds: bool) -> vec3<f32> {
   let y = clamp(d.y, 0., 1.); var c = mix(g.hor.rgb, g.zen.rgb, 1. - pow(1. - y, 3.2)); let s = max(dot(d, g.sun.xyz), 0.);
   c += g.glow.rgb * (pow(s, 6.) * .22 + pow(s, 60.) * .35) * (1. - g.m.y * .7);
   if (clouds) { if (d.y > .015) { let p = d.xz / (d.y + .12) * 1.1 + g.m.x * .0022; let f = fbm(p * 1.6 + fbm(p * 3.) * .5); let k = smoothstep(g.n.y, g.n.y + .3, f) * smoothstep(.015, .16, d.y); let lit = mix(g.hor.rgb * .85, g.sunc.rgb * .12 + g.hor.rgb * .55, clamp(1.35 - f, 0., 1.)); c = mix(c, lit, k * .85); }
-    c += g.sunc.rgb * smoothstep(.99985, .99995, s) * 6.; if (g.m.y > .5 && d.y > 0.) { let p = d * 170.; let q = floor(p); let st = h21(q.xy + q.z * 7.); if (st > .994) { let u = (st - .994) / .006; let at = q + .3 + .4 * vec3(h21(q.yz + 3.), h21(q.zx + 5.), h21(q.xy + 9.)); c += mix(vec3(.75, .85, 1.), vec3(1., .9, .75), fract(u * 7.)) * (.25 + .9 * u * u) * smoothstep(.17, .03, length(p - at)) * smoothstep(0., .3, d.y) * g.m.y; } } }
+    let mo = dot(d, g.moon.xyz); if (g.moon.y > -.01 && mo > .9) { // the moon, a little larger than life, lit from where the sun really is
+      let R = .0125; let x = normalize(cross(vec3(0., 1., 0.), g.moon.xyz)); let y2 = cross(g.moon.xyz, x); let q = vec2(dot(d, x), dot(d, y2)) / R; let rr = dot(q, q); let night = smoothstep(.15, .9, g.m.y); let up = smoothstep(-.01, .06, g.moon.y); let full = .5 - .5 * dot(g.moon.xyz, g.day.xyz);
+      if (rr < 1.) { let n = normalize(x * q.x + y2 * q.y - g.moon.xyz * sqrt(1. - rr)); let l = smoothstep(-.06, .22, dot(n, g.day.xyz)); let sea = .72 + .42 * smoothstep(.32, .62, fbm(q * 1.7 + 4.)); let e = smoothstep(1., .93, rr); c = mix(c, c * mix(1., .35, night) + vec3(1., .97, .90) * mix(sea * sea, sea, night) * (l * mix(.22, .42, night) + .012 * night), e * up); }
+      c += vec3(.55, .62, .80) * (exp(-max(sqrt(rr) - 1., 0.) * .55) * .10 + exp(-max(sqrt(rr) - 1., 0.) * .10) * .035) * night * up * full; }
+    c += g.sunc.rgb * smoothstep(.99985, .99995, s) * 6. * smoothstep(.75, .45, g.m.y); if (g.m.y > .5 && d.y > 0.) { let p = d * 170.; let q = floor(p); let st = h21(q.xy + q.z * 7.); if (st > .994) { let u = (st - .994) / .006; let at = q + .3 + .4 * vec3(h21(q.yz + 3.), h21(q.zx + 5.), h21(q.xy + 9.)); c += mix(vec3(.75, .85, 1.), vec3(1., .9, .75), fract(u * 7.)) * (.25 + .9 * u * u) * smoothstep(.17, .03, length(p - at)) * smoothstep(0., .3, d.y) * g.m.y; } } }
   return c;
 }
 /// Light to screen: straight up to the middle, then a soft shoulder that also lets very bright colours fade to white.
 fn aces(x0: vec3<f32>) -> vec3<f32> { let l = max(x0.r, max(x0.g, x0.b)); let x = mix(x0, vec3(l), smoothstep(.9, 5., l) * .5); let q = pow(max(x, vec3(0.)), vec3(1.14)) * 1.12; let c = 1. - exp(-q * 1.12); let y = dot(c, vec3(.25, .6, .15)); return clamp(mix(vec3(y), c, 1.1), vec3(0.), vec3(1.)); }
 struct S { c: vec3<f32>, n: vec3<f32>, gloss: f32, metal: f32, glow: vec3<f32>, ao: f32, thin: f32, /** how much of the sun is kept off by what is drawn but not built */ dim: f32 };
+/// The clouds go by, and their shadows with them.
+fn drift(r: vec3<f32>) -> f32 { if (g.m.y > .5) { return 1.; } let p = (r.xz + g.cam.xz - g.sun.xz / max(g.sun.y, .15) * r.y) / 210. + g.m.x * vec2(.021, .012); let k = vnoise(p) * .65 + vnoise(p * 2.3 + 9.) * .35; return 1. - .42 * smoothstep(g.n.y + .02, g.n.y + .22, k) * smoothstep(.5, .1, g.m.y); }
 fn light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
   if (g.air.x > .5) { // below: rows of lamps, and no sky
     let room = g.air.x > 1.5;
@@ -66,7 +72,7 @@ fn light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
   let d = length(r); let v = -r / max(d, .001); let nl = dot(s.n, g.sun.xyz); var sh = 0.; if (nl > 0. || s.thin > 0.) { sh = shade(r, face, at) * (1. - s.dim); } let traced = g.rt.x > .5; let leaf = dot(face, face) < .5;
   var amb = open_light(s.n); var known = 0.; var shut = 1.; // shut: how much less light arrives here than in the open
   if (traced && d < 520.) { let q = gathered(at.xy, r, select(face, vec3(0., 1., 0.), leaf), leaf); let far = smoothstep(380., 510., d); known = 1. - far; let few = amb * mix(.55, 1., smoothstep(40., 300., d)); let e = mix(few, q.rgb, q.w); shut = mix(clamp(lum(e) / max(lum(amb), .001) * 1.25, .12, 1.), 1., far); amb = mix(e, amb, far); if (g.rt.w > .5) { return vec4(aces(q.rgb), 1.); } }
-  amb *= s.ao; let sun = g.sunc.rgb * sh; var c = s.c * (1. - s.metal) * (amb + sun * (max(nl, 0.) + s.thin * (.35 * max(-nl, 0.) + .12)));
+  amb *= s.ao; let sun = g.sunc.rgb * sh * drift(r); var c = s.c * (1. - s.metal) * (amb + sun * (max(nl, 0.) + s.thin * (.35 * max(-nl, 0.) + .12)));
   let f0 = mix(vec3(.04), s.c, s.metal); let fr = f0 + (max(vec3(s.gloss), f0) - f0) * pow(1. - max(dot(s.n, v), 0.), 5.);
   if (s.gloss > .05) { let q = reflect(-v, s.n); var e: vec3<f32>; if (g.rt.x > 1.5 && s.gloss > .6 && d < 260.) { e = mirror(r, face, normalize(vec3(q.x, select(q.y, max(q.y, .01), face.y > .9), q.z)), at); } else { e = sky(vec3(q.x, abs(q.y) + .02, q.z), false) * mix(.45, 1., smoothstep(-.15, .3, q.y)) * shut; } c += e * fr * s.gloss * s.ao; let h = normalize(v + g.sun.xyz); let pw = exp2(4. + s.gloss * 7.); c += sun * fr * pow(max(dot(s.n, h), 0.), pw) * (pw * .04) * max(nl, 0.); }
   if (g.m.y > .02 && known < .99) { let k = i32(g.n.x); for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); if (dd > 900.) { continue; } let l = q / sqrt(dd); let w = 1. - dd / 900.; c += (1. - known) * s.c * select(vec3(1., .62, .3), vec3(.8, .74, .64), g.air.w > .5) * g.m.y * 34. * w * w * max(dot(s.n, l) * .8 + .2, 0.) * smoothstep(-.1, .5, l.y) / (dd + 22.); } }
@@ -119,7 +125,9 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
     case 25u: { s.c = vec3(0.); s.glow = base * 1.5 / max(g.m.w, .1); } // fire: the same to the eye by day and by night
     default: {}
   }
-  if (g.air.y > .01 && n.y > .7 && (mat == 13u || mat == 14u || mat == 21u || mat == 1u)) { let pud = smoothstep(.56, .68, vnoise(p * .31) * .7 + vnoise(p * 1.7) * .3); let k = g.air.y; s.c *= 1. - .5 * k; s.gloss = max(s.gloss, k * mix(.3, .97, pud * step(12.5, f32(mat)))); s.n = normalize(mix(s.n, vec3(0., 1., 0.), pud * k)); }
+  if (g.air.y > .01 && n.y > .7 && (mat == 13u || mat == 14u || mat == 21u || mat == 1u)) { let pud = smoothstep(.56, .68, vnoise(p * .31) * .7 + vnoise(p * 1.7) * .3); let k = g.air.y; s.c *= 1. - .5 * k; s.gloss = max(s.gloss, k * mix(.3, .97, pud * step(12.5, f32(mat)))); s.n = normalize(mix(s.n, vec3(0., 1., 0.), pud * k)); if (g.rt.x < .5) { s.ao *= 1. - .5 * pud * k; } // without rays nothing tells a puddle that there are houses round it
+    let near = smoothstep(22., 6., length(r)) * smoothstep(.15, .5, k); if (near > .01) { for (var j = 0; j < 2; j++) { // rings where the drops fall
+      let q = p * (3.1 + 1.3 * f32(j)) + f32(j) * 7.3; let c = floor(q); let h = h21(c + f32(j) * 13.); let u = g.m.x * (1.25 + .5 * h) + h * 9.; let at = c + .28 + .44 * vec2(h21(c + floor(u)), h21(c.yx + floor(u) + 5.)); let d = q - at; let l = length(d); let a = fract(u); let w = l - a * .42; s.n = normalize(s.n + vec3(d.x, 0., d.y) / max(l, .01) * sin(w * 46.) * exp(-w * w * 260.) * (1. - a) * near * (.16 + .5 * pud)); } } }
   return s;
 }
 /// Small stones with round edges, two sizes of them.
@@ -153,7 +161,7 @@ fn lamplit(i: VO, n: vec3<f32>, w: vec2<f32>) -> S {
 // ---------- houses
 struct WV { @location(0) pos: vec3<f32>, @location(1) nm: vec4<f32>, @location(2) uv: vec2<f32>, @location(3) size: vec2<f32>, @location(4) col: vec4<f32>, @location(5) par: u32 };
 struct WO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @location(1) n: vec3<f32>, @location(2) uv: vec2<f32>, @location(3) @interpolate(flat) size: vec2<f32>, @location(4) @interpolate(flat) col: vec3<f32>, @location(5) @interpolate(flat) par: u32, @location(6) @interpolate(flat) fl: u32 };
-@vertex fn vs_wall(v: WV, i: II) -> WO { var o: WO; o.r = v.pos + (i.at - g.cam.xyz); o.p = g.vp * vec4(o.r, 1.); o.n = v.nm.xyz; o.uv = v.uv; o.size = v.size; o.col = v.col.rgb * v.col.rgb; o.par = v.par; o.fl = u32(v.col.a * 255. + .5); return o; }
+@vertex fn vs_wall(v: WV, i: II) -> WO { var o: WO; o.r = v.pos + (i.at - g.cam.xyz); if ((u32(v.col.a * 255. + .5) & 15u) == 8u && v.par > 0u) { let t = g.m.x * 1.9 + f32(v.par) * .7; o.r += v.nm.xyz * (.035 + .035 * sin(t) + .03 * sin(t * 2.7 + v.uv.x * 5.)) * v.uv.y * (1. + g.air.y); } o.p = g.vp * vec4(o.r, 1.); o.n = v.nm.xyz; o.uv = v.uv; o.size = v.size; o.col = v.col.rgb * v.col.rgb; o.par = v.par; o.fl = u32(v.col.a * 255. + .5); return o; }
 fn boxd(p: vec2<f32>, b: vec2<f32>) -> f32 { let d = abs(p) - b; return max(d.x, d.y); }
 const AWN = array<vec3<f32>, 6>(vec3(.30, .03, .03), vec3(.02, .09, .05), vec3(.03, .06, .16), vec3(.45, .30, .08), vec3(.03, .03, .035), vec3(.42, .39, .33));
 /// One front: ground floor with shops, storeys of windows with their shutters, a cornice. par and size say how many of each.
@@ -221,7 +229,8 @@ fn front_(uv: vec2<f32>, size: vec2<f32>, col: vec3<f32>, par: u32, fl: u32, r: 
   if (any(k.side != vec2(0.))) { return reveal(s, k, select(c * .95, lit, framed), wn); } if (hole > .5) { s.dim = k.dim; s.n = wn; } let top = hi - y; let open = select(rn * 1.35, 1., rn > .74); let sh = step(top, (hi - lo) * (1. - open)); // the shutter comes down from above
   let wood = array<vec3<f32>, 4>(vec3(.035, .085, .05), vec3(.13, .065, .03), vec3(.30, .29, .26), vec3(.09, .11, .10))[u32(h0 * 40.) % 4u]; let sl = .72 + .28 * sin(y * 95.) * clamp(1.3 - px / .03, 0., 1.); let frame = max(smoothstep(-.09, -.06, b), smoothstep(.035 + aa, .02, abs(x))); let inside = mix(vec3(.018, .021, .024), vec3(.20, .185, .16), step(.45, fract(rn * 7.)) * smoothstep(hw * .35, hw * .4, abs(x)) * .8);
   let look = room(vec2(x, y), vec3(bw * .5 - .08, 0., fh - .25), 3.6, r, n, rn); let drawn = step(.45, fract(rn * 7.)) * smoothstep(hw * .35, hw * .4, abs(x)); let near = clamp(1.4 - px / .05, 0., 1.); let deep = smoothstep(.0, .22, top) * .5 + .5; let w = mix(mix(mix(inside, look * .2, near * (1. - drawn)) * deep, vec3(.36, .33, .28) * step(h1, .5) + wood * step(.5, h1), frame), wood * sl, sh); let gl = hole * (1. - sh) * (1. - frame); s.c = mix(s.c, w, hole); s.gloss = gl * .8; if (sh * hole > .5) { s.n = normalize(wn + vec3(0., cos(y * 95.) * .55 * clamp(1.3 - px / .02, 0., 1.), 0.)); }
-  s.glow = gl * mix(vec3(1.), look * 2.6, near * (1. - drawn)) * mix(vec3(1., .66, .32), vec3(1., .86, .66), fract(rn * 13.)) * step(.56, h21(id * 1.7 + floor(g.m.x / 900.))) * night * .5 * (.5 + .5 * deep); s.ao *= 1. - .3 * hole * (1. - deep); return s;
+  let tv = step(.90, fract(rn * 29.)); let tick = floor(g.m.x * 2.6 + rn * 40.); let show = vec3(.34, .52, 1.) * (.45 + .75 * h21(vec2(tick, rn * 91.))) + vec3(.25, .12, .05) * h21(vec2(tick * .5, rn * 17.)); // somebody watches television
+  s.glow = gl * mix(vec3(1.), look * 2.6, near * (1. - drawn)) * mix(mix(vec3(1., .66, .32), vec3(1., .86, .66), fract(rn * 13.)), show, tv) * step(.56, h21(id * 1.7 + floor(g.m.x / 900.))) * night * .5 * (.5 + .5 * deep); s.ao *= 1. - .3 * hole * (1. - deep); return s;
 }
 /// Roads below the street. mat 9: walls, 10: the roof with its lamps, 11: parapets and mouths, 12: the road itself. fl & 16: lamps burn there, day and night.
 fn below(uv: vec2<f32>, size: vec2<f32>, fl: u32, par: u32, r: vec3<f32>, n: vec3<f32>, px: f32) -> S {
@@ -238,7 +247,8 @@ fn below_far(up: f32, fl: u32, n: vec3<f32>) -> S { let mat = fl & 15u; let lit 
 fn i_wide(r: vec3<f32>) -> vec2<f32> { return wide(r); }
 @fragment fn fs_wall(i: WO, @builtin(front_facing) ff: bool) -> @location(0) vec4<f32> {
   let px = length(vec2(length(dpdx(i.uv)), length(dpdy(i.uv)))) * .7; var n = normalize(i.n); var s: S;
-  if ((i.fl & 64u) > 0u) { let tall = select(clamp(i.size.y, 1., 3.), 1., i.size.x == 1.); let up = i.uv.y / tall; let k = clamp(1.4 - px / .05, 0., 1.); let bar = max(step(abs(fract(i.uv.x / .11) - .5) * .11, .009), max(step(up, .05), step(.95, up))); if (k > .15) { if (max(bar, step(abs(up - .5 - .12 / tall * cos(i.uv.x * 28.6)), .012 / tall)) < .5) { discard; } } else if (h21(floor(i.p.xy)) > mix(.24, .07, clamp((px - .05) / .12, 0., 1.))) { discard; } if (dot(n, i.r) > 0.) { n = -n; } s.c = mix(i.col, vec3(.16, .17, .15), .6 * clamp((px - .04) / .1, 0., 1.)); s.n = n; s.gloss = .15; s.ao = .9; return light(s, i.r, n, i.p); }
+  if ((i.fl & 64u) > 0u) { let tall = select(clamp(i.size.y, 1., 3.), 1., i.size.x == 1.); let up = i.uv.y / tall; let ux = max(length(vec2(dpdx(i.uv.x), dpdy(i.uv.x))), 1e-5); let uy = max(length(vec2(dpdx(i.uv.y), dpdy(i.uv.y))), 1e-5) / tall; let k = clamp(1.4 - px / .05, 0., 1.); // far off, fewer and thicker bars: as much iron as before, and none of it flickers
+    let gap = .11 * exp2(ceil(log2(max(ux * 3.2 / .11, 1.)))); let bar = max(step(abs(fract(i.uv.x / gap) - .5) * gap, max(.009, ux * .55)) * step(gap, .5), max(step(up, max(.05, uy * .6)), step(1. - max(.05, uy * .9), up))); if (max(bar, step(abs(up - .5 - .12 / tall * cos(i.uv.x * 28.6)), .012 / tall) * step(.15, k)) < .5) { discard; } if (dot(n, i.r) > 0.) { n = -n; } s.c = mix(i.col, vec3(.16, .17, .15), .6 * clamp((px - .04) / .1, 0., 1.)); s.n = n; s.gloss = .15; s.ao = .9; return light(s, i.r, n, i.p); }
   if ((i.fl & 15u) >= 9u) { if (dot(n, i.r) > 0.) { n = -n; } du = dpdx(i.uv); dv = dpdy(i.uv); s = below(i.uv, i.size, i.fl, i.par, i.r, n, px); return light(s, i.r, n, i.p); }
   if (dot(n, i.r) > 0.) { n = -n; s.c = i.col * .8; s.n = n; s.ao = .8; return light(s, i.r, n, i.p); }
   var across = vec3(1., 0., 0.); if (abs(n.y) < .9) { across = normalize(cross(vec3(0., 1., 0.), n)); } along = across * select(-1., 1., dot(dpdx(i.r), across) * dpdx(i.uv.x) + dot(dpdy(i.r), across) * dpdy(i.uv.x) >= 0.); let v = normalize(i.r); let vn = max(-dot(v, n), .12); eye_ = vec2(dot(v, along), v.y) / vn; let sn = max(dot(g.sun.xyz, n), .08); sun_ = vec2(dot(g.sun.xyz, along), g.sun.y) / sn; du = dpdx(i.uv); dv = dpdy(i.uv); s = front_(i.uv, i.size, i.col, i.par, i.fl, i.r, n, px); return light(s, i.r, n, i.p);
@@ -283,6 +293,11 @@ struct TO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @locati
 @group(1) @binding(1) var sWord: sampler;
 @fragment fn fs_text(i: TO) -> @location(0) vec4<f32> { let a = textureSample(tWord, sWord, i.uv).r; let c = i.col.rgb * i.col.rgb; let e = select(max(lum(open_light(vec3(0., 0., 1.))) * 1.1, .06 + .7 * g.m.y) * g.m.w, .95, g.air.x > .5); return vec4(aces(c * e), smoothstep(.12, .62, a) * (1. - smoothstep(70., 105., i.d))); }
 struct HO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) col: vec4<f32>, @location(2) @interpolate(flat) q: vec4<f32> };
+// ---------- light in the air
+struct LO { @builtin(position) p: vec4<f32>, @location(0) q: vec2<f32>, @location(1) @interpolate(flat) col: vec3<f32> };
+@vertex fn vs_halo(@builtin(vertex_index) k: u32, @location(0) at: vec3<f32>, @location(1) size: f32, @location(2) col: vec3<f32>, @location(3) soft: f32) -> LO { var o: LO; let c = array<vec2<f32>, 6>(vec2(-1., -1.), vec2(1., -1.), vec2(1., 1.), vec2(-1., -1.), vec2(1., 1.), vec2(-1., 1.))[k]; let d = length(at); let near = at * (1. - min(.45, d * .3) / max(d, .01)); let x = normalize(g.rx.xyz); let y = normalize(g.ry.xyz); o.p = g.vp * vec4(near + (x * c.x + y * c.y) * size, 1.); o.q = c; o.col = col * soft * exp(-d * g.m.z); return o; }
+@fragment fn fs_halo(i: LO) -> @location(0) vec4<f32> { let r = length(i.q); if (r > 1.) { discard; } let e = 1. - r; let a = e * e * (.30 + .70 * exp(-r * 9.)) + .55 * exp(-r * r * 160.); return vec4(i.col * a, 0.); }
+
 @vertex fn vs_hud(@location(0) p: vec2<f32>, @location(1) uv: vec2<f32>, @location(2) col: vec4<f32>, @location(3) q: vec4<f32>) -> HO { var o: HO; o.p = vec4(p, 0., 1.); o.uv = uv; o.col = col; o.q = q; return o; }
 @group(0) @binding(0) var tFont: texture_2d<f32>;
 @group(0) @binding(1) var sFont: sampler;

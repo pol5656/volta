@@ -32,6 +32,21 @@ El joc sap quin dia i quina hora és a Barcelona, i la ciutat canvia amb ells. P
 
 També hi ha correfoc, gegants, la fira de Santa Llúcia, el raïm de Cap d’Any, petanca, swing, casaments i Canaletes quan guanya el Barça.
 
+## Els detalls petits
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/gos.webp" alt="Gossos i gats. Gossos amb la corretja, i gats arran de paret. Acosta-t’hi a poc a poc i acarona’ls amb E."><br><strong>Gossos i gats.</strong> Gossos amb la corretja, i gats arran de paret. Acosta-t’hi a poc a poc i acarona’ls amb <code>E</code>.</td>
+<td width="50%" valign="top"><img src="docs/fotos/balcons.webp" alt="Balcons amb vida. Roba estesa que es mou amb el vent, geranis i veïns que surten a mirar el carrer."><br><strong>Balcons amb vida.</strong> Roba estesa que es mou amb el vent, geranis i veïns que surten a mirar el carrer.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/paraigues.webp" alt="Quan plou. S’obren els paraigües, les gotes fan anells als bassals i els fanals queden envoltats de llum."><br><strong>Quan plou.</strong> S’obren els paraigües, les gotes fan anells als bassals i els fanals queden envoltats de llum.</td>
+<td width="50%" valign="top"><img src="docs/fotos/lluna.webp" alt="La lluna de debò. És on toca i amb la fase que toca, i il·lumina el mar i els carrers."><br><strong>La lluna de debò.</strong> És on toca i amb la fase que toca, i il·lumina el mar i els carrers.</td>
+</tr>
+</table>
+
+També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres, fulles i flors de xicranda que cauen, cigales i grills a l’estiu, el butaner, l’esmolador i el soroll de plats a l’hora de dinar.
+
 ## Mou-te com vulguis
 
 <table>
@@ -72,6 +87,7 @@ També hi ha correfoc, gegants, la fira de Santa Llúcia, el raïm de Cap d’An
 - **Física de cossos:** la gent cau, rodola i s’aixeca, i cadires, papereres i senyals surten volant.
 - **Activitats per jugar:** fer un castell, ballar sardanes, petanca, tocar el violí, ronda de tapes i un àlbum de dotze fotos.
 - **Proeses:** salts en paracaigudes, penals al Camp Nou, el cop al banc i repartir menjar amb moto.
+- **Detalls que donen vida:** animals, balcons, paraigües, fulles, lluna i oficis que encara criden pel carrer.
 - **So nou:** veus amb entonació, passes segons el terra, ràdio i una música que segueix el que fas.
 - **Tres llengües:** català, castellà i anglès, amb `I`.
 

@@ -32,6 +32,21 @@ The game knows the day and the hour in Barcelona, and the city changes with them
 
 There are also fire runs, giants, the Santa Llúcia fair, New Year’s Eve grapes, petanca, swing, weddings, and Canaletes when Barça wins.
 
+## The small things
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/gos.webp" alt="Dogs and cats. Dogs on their leads, and cats along the walls. Walk up slowly and pat them with E."><br><strong>Dogs and cats.</strong> Dogs on their leads, and cats along the walls. Walk up slowly and pat them with <code>E</code>.</td>
+<td width="50%" valign="top"><img src="docs/fotos/balcons.webp" alt="Balconies with life. Washing that moves in the wind, geraniums, and neighbours who come out to look at the street."><br><strong>Balconies with life.</strong> Washing that moves in the wind, geraniums, and neighbours who come out to look at the street.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/paraigues.webp" alt="When it rains. Umbrellas open, drops make rings in the puddles and the street lamps are wrapped in light."><br><strong>When it rains.</strong> Umbrellas open, drops make rings in the puddles and the street lamps are wrapped in light.</td>
+<td width="50%" valign="top"><img src="docs/fotos/lluna.webp" alt="The real moon. It is where it should be, in the phase it should be in, and lights the sea and the streets."><br><strong>The real moon.</strong> It is where it should be, in the phase it should be in, and lights the sea and the streets.</td>
+</tr>
+</table>
+
+There are also swifts that scream at dusk from April to August, gulls, parakeets, falling leaves and jacaranda flowers, cicadas and crickets in summer, the butane man, the knife grinder and the sound of plates at lunchtime.
+
 ## Get around any way you like
 
 <table>
@@ -72,6 +87,7 @@ There are also fire runs, giants, the Santa Llúcia fair, New Year’s Eve grape
 - **Body physics:** people fall, roll and get up, and chairs, bins and signs go flying.
 - **Activities to play:** climb a castell, dance sardanes, petanca, busk with a violin, a round of tapas, and an album of twelve photos.
 - **Feats:** parachute jumps, penalties at the Camp Nou, the bank job, and delivering food by motorbike.
+- **Details that bring it to life:** animals, balconies, umbrellas, leaves, the moon, and trades that still announce themselves in the street.
 - **New sound:** voices with intonation, footsteps that depend on the ground, radio, and music that follows what you do.
 - **Three languages:** Catalan, Spanish and English, with `I`.
 

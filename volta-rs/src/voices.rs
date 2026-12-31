@@ -33,6 +33,8 @@ pub const TALKS: [[L; 4]; 28] = [
     [("Porto tres cafès.", "Llevo tres cafés.", "I’ve had three coffees."), ("Es nota.", "Se nota.", "It shows."), ("En què?", "¿En qué?", "How?"), ("Fa deu minuts que parles.", "Llevas diez minutos hablando.", "You’ve been talking for ten minutes.")],
     [("Aquest estiu, a la Costa Brava.", "Este verano, a la Costa Brava.", "This summer, the Costa Brava."), ("I qui es queda el gat?", "¿Y quién se queda el gato?", "And who keeps the cat?"), ("Tu, que ets un sol.", "Tú, que eres un sol.", "You do, you angel."), ("El gat no pensa el mateix.", "El gato no opina igual.", "The cat disagrees.")],
 ];
+/// What people say while somebody pats their dog.
+pub const DOGS: [L; 8] = [("Es diu Gaudí. No acaba mai res.", "Se llama Gaudí. Nunca acaba nada.", "He’s called Gaudí. He never finishes anything."), ("No mossega. Només demana.", "No muerde. Solo pide.", "He doesn’t bite. He only begs."), ("Ui, li has caigut bé!", "¡Uy, le has caído bien!", "Oh, she likes you!"), ("Té catorze anys, i mira’l.", "Tiene catorce años, y míralo.", "He’s fourteen, and look at him."), ("Es diu Truita. Per la ceba.", "Se llama Tortilla. Por la cebolla.", "She’s called Omelette. Because of the onion."), ("És de la protectora. Ara mana ella.", "Es de la protectora. Ahora manda ella.", "She’s a rescue. Now she’s in charge."), ("Al pis no hi cap, però al llit sí.", "En el piso no cabe, pero en la cama sí.", "He doesn’t fit in the flat, but he does in the bed."), ("Si el toques aquí, mou la pota.", "Si lo tocas aquí, mueve la pata.", "Scratch him there and his leg goes.")];
 /// Calls from the crowd, by the number of what is on (folk.rs).
 pub fn shout(id: u8, r: f32) -> Option<L> {
     use crate::folk::on; let l: &[L] = match id {

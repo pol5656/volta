@@ -32,6 +32,21 @@ El juego sabe qué día y qué hora es en Barcelona, y la ciudad cambia con ello
 
 También hay correfoc, gigantes, la feria de Santa Llúcia, las uvas de Nochevieja, petanca, swing, bodas y Canaletes cuando gana el Barça.
 
+## Los detalles pequeños
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/gos.webp" alt="Perros y gatos. Perros con correa, y gatos junto a la pared. Acércate despacio y acarícialos con E."><br><strong>Perros y gatos.</strong> Perros con correa, y gatos junto a la pared. Acércate despacio y acarícialos con <code>E</code>.</td>
+<td width="50%" valign="top"><img src="docs/fotos/balcons.webp" alt="Balcones con vida. Ropa tendida que se mueve con el viento, geranios y vecinos que salen a mirar la calle."><br><strong>Balcones con vida.</strong> Ropa tendida que se mueve con el viento, geranios y vecinos que salen a mirar la calle.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/paraigues.webp" alt="Cuando llueve. Se abren los paraguas, las gotas hacen anillos en los charcos y las farolas quedan rodeadas de luz."><br><strong>Cuando llueve.</strong> Se abren los paraguas, las gotas hacen anillos en los charcos y las farolas quedan rodeadas de luz.</td>
+<td width="50%" valign="top"><img src="docs/fotos/lluna.webp" alt="La luna de verdad. Está donde toca y en la fase que toca, e ilumina el mar y las calles."><br><strong>La luna de verdad.</strong> Está donde toca y en la fase que toca, e ilumina el mar y las calles.</td>
+</tr>
+</table>
+
+También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, cotorras, hojas y flores de jacaranda que caen, cigarras y grillos en verano, el butanero, el afilador y el ruido de platos a la hora de comer.
+
 ## Muévete como quieras
 
 <table>
@@ -72,6 +87,7 @@ También hay correfoc, gigantes, la feria de Santa Llúcia, las uvas de Nochevie
 - **Física de cuerpos:** la gente cae, rueda y se levanta, y sillas, papeleras y señales salen volando.
 - **Actividades para jugar:** subir un castell, bailar sardanas, petanca, tocar el violín, ronda de tapas y un álbum de doce fotos.
 - **Proezas:** saltos en paracaídas, penaltis en el Camp Nou, el golpe al banco y repartir comida en moto.
+- **Detalles que dan vida:** animales, balcones, paraguas, hojas, luna y oficios que aún se anuncian por la calle.
 - **Sonido nuevo:** voces con entonación, pasos según el suelo, radio y una música que sigue lo que haces.
 - **Tres idiomas:** catalán, castellano e inglés, con `I`.
 

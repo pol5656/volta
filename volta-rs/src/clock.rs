@@ -35,6 +35,11 @@ impl Clock {
     pub fn next(&self, h: f32) -> f64 { let mut d = self.today(); loop { let t = at(d, h); if t > self.t + 60.0 { return t; } d += 1; } }
     /// Compass bearing and height of the sun, in degrees.
     pub fn sun(&self) -> (f32, f32) { let (dec, eot) = dial(self.t); let h = (((self.t / 60.0).rem_euclid(1440.0) + eot + LON * 4.0) / 4.0 - 180.0) * PI / 180.0; let el = (LAT.sin() * dec.sin() + LAT.cos() * dec.cos() * h.cos()).asin(); let az = (-dec.cos() * h.sin()).atan2(dec.sin() * LAT.cos() - dec.cos() * LAT.sin() * h.cos()); ((az * 180.0 / PI).rem_euclid(360.0) as f32, (el * 180.0 / PI) as f32) }
+    /// Which way the moon is, and which way the sun that lights it: east, up and south, as the game has them. Good to half a degree, which is the moon itself.
+    pub fn moon(&self) -> [[f32; 3]; 2] {
+        let d = self.t / 86400.0 - 10957.5; let r = |a: f64| a.to_radians(); let (l, m, f) = (218.316 + 13.176396 * d, r(134.963 + 13.064993 * d), r(93.272 + 13.229350 * d)); let (lon, lat, eps) = (r(l + 6.289 * m.sin()), r(5.128 * f.sin()), r(23.439)); let ra = (lon.sin() * eps.cos() - lat.tan() * eps.sin()).atan2(lon.cos()); let dec = (lat.sin() * eps.cos() + lat.cos() * eps.sin() * lon.sin()).asin();
+        let h = r(280.46061837 + 360.98564736629 * d + LON) - ra; let el = (LAT.sin() * dec.sin() + LAT.cos() * dec.cos() * h.cos()).asin(); let az = (-dec.cos() * h.sin()).atan2(dec.sin() * LAT.cos() - dec.cos() * LAT.sin() * h.cos()); let way = |az: f64, el: f64| [(az.sin() * el.cos()) as f32, el.sin() as f32, (-az.cos() * el.cos()) as f32]; let (a, e) = self.sun(); [way(az, el), way((a as f64).to_radians(), (e as f64).to_radians())]
+    }
     /// The hour of the day at which the sun goes down.
     pub fn sunset(&self) -> f32 { let u = self.today() as f64 * 86400.0 + 43200.0; let (dec, eot) = dial(u); let h = ((-0.01454 - LAT.sin() * dec.sin()) / (LAT.cos() * dec.cos())).acos() * 180.0 / PI / 15.0; (12.0 - eot / 60.0 - LON / 15.0 + ahead(u) / 3600.0 + h) as f32 }
 }
@@ -88,6 +93,7 @@ mod tests {
         let c = Clock { t: at(days(2026, 12, 19), 1.0) }; assert_eq!((c.weekday(), c.today() - c.service()), (5, 1)); assert!(week(&c, false).party && !week(&Clock { t: at(days(2026, 12, 26), 1.0) }, false).party);
         assert_eq!(date(easter(2027)), (2027, 3, 28)); assert_eq!((feast(days(2026, 4, 3)).0, lived(days(2026, 12, 8)), feast(days(2027, 5, 17)).1), ("Good Friday", 0, true));
         let cars = |m, d, h| week(&Clock { t: at(days(2026, m, d), h) }, false).cars; assert!(cars(11, 3, 28.0 - 24.0 + 0.5) < 0.12 && cars(11, 3, 8.2) > 1.0 && cars(11, 8, 8.2) < 0.3 && cars(12, 8, 8.2) < 0.3 && cars(8, 12, 8.2) < 0.75);
+        let lit = |m, d| { let [q, s] = Clock { t: at(days(2026, m, d), 22.0) }.moon(); -(0..3).map(|k| q[k] * s[k]).sum::<f32>() }; assert!(lit(8, 28) > 0.98 && lit(8, 12) < -0.95); // full on 28 August 2026, and new on the 12th, when it hid the sun
         let c = Clock { t: at(days(2026, 6, 21), 14.0) }; assert!(c.sun().1 > 70.0 && (c.sunset() - 21.47).abs() < 0.1);
     }
 }
