@@ -18,6 +18,8 @@ impl Well {
     pub fn hole(&self) -> [[f32; 2]; 4] { [self.at(-HALF - 0.06, TOP), self.at(HALF + 0.06, TOP), self.at(HALF + 0.06, END + 0.05), self.at(-HALF - 0.06, END + 0.05)] }
     /// How far below the street the steps are here.
     pub fn down(&self, x: f32, z: f32) -> Option<f32> { if !self.open() { return None; } let [a, b] = self.local(x, z); (a.abs() < HALF + 0.02 && b > TOP && b < FOOT).then(|| { let q = (b - TOP) / GO; let i = q.floor(); (i + ((q - i) * 2.5).min(1.0)) * RISE }) }
+    /// The nearer rail beside somebody on the steps, at the height of a hand: where it is, and how far from the ground there it is.
+    pub fn rail(&self, x: f32, z: f32) -> Option<([f32; 2], f32)> { let [a, b] = self.local(x, z); (self.down(x, z).is_some() && b > TOP + 0.35 && b < FOOT - 0.3).then(|| { let s = if a < 0.0 { -1.0 } else { 1.0 }; (self.at(s * 0.85, b), 0.9 - (b - TOP) / GO * RISE + crate::world::KERB) }) }
     /// Whether something of radius r would stand on the entrance or right before it.
     pub fn takes(&self, x: f32, z: f32, r: f32) -> bool { let [a, b] = self.local(x, z); match self.kind { 0 | 1 => a.abs() < 1.45 + r && b > -3.0 - r && b < 3.5 + r, 2 => a.abs() < 1.2 + r && b > -2.0 - r && b < 1.2 + r, _ => a.hypot(b) < 0.5 + r } }
     /// The parapet, or the cabin of the lift.

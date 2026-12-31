@@ -30,7 +30,21 @@ El joc sap quin dia i quina hora és a Barcelona, i la ciutat canvia amb ells. P
 </tr>
 </table>
 
-També hi ha correfoc, gegants, la fira de Santa Llúcia, el raïm de Cap d’Any, petanca, swing, casaments i Canaletes quan guanya el Barça.
+També hi ha correfoc, gegants, els Tres Tombs, les castanyeres, la fira de Santa Llúcia, el raïm de Cap d’Any, petanca, swing, casaments i Canaletes quan guanya el Barça.
+
+## Una hora lliure
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/fotos/barques.webp" alt="Barques a la Ciutadella. Un rem amb cada mà, i mitja hora per fer la volta al llac."><br><strong>Barques a la Ciutadella.</strong> Un rem amb cada mà, i mitja hora per fer la volta al llac.</td>
+<td width="33%" valign="top"><img src="docs/fotos/tres-tombs.webp" alt="Els Tres Tombs. Cavalls a la plaça de Catalunya, un dissabte de gener."><br><strong>Els Tres Tombs.</strong> Cavalls a la plaça de Catalunya, un dissabte de gener.</td>
+<td width="33%" valign="top"><img src="docs/fotos/cinema.webp" alt="Cinema a la fresca. Una pel·lícula muda al castell de Montjuïc, i tres preguntes."><br><strong>Cinema a la fresca.</strong> Una pel·lícula muda al castell de Montjuïc, i tres preguntes.</td>
+</tr>
+</table>
+
+Amb `J`, *Una hora lliure*, tens la llista amb els horaris i el camí. També hi ha vòlei platja a Sant Sebastià, el túnel d’escalada de la Foixarda, la patinada dels divendres, els colors de la Font Màgica, els cromos de Sant Antoni, la subhasta dels Encants, ping-pong i el laberint d’Horta. Tot comença amb `E`.
+
+Els llocs i els dies són els de la ciutat; algunes hores són aproximades. Mira l’horari oficial abans d’anar-hi de debò: el laberint, per exemple, es replanta fins al 2027.
 
 ## Els detalls petits
 
@@ -90,9 +104,11 @@ També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres
 - **Rondes i túnels:** 37 km de vies sota terra, i carrers sense bonys.
 - **Més ciutat:** 3 865 cases i 110 esglésies que faltaven, la Carretera de les Aigües i les línies de tram T1 a T6.
 - **Gent amb vida pròpia:** cadascú té nom, edat, feina i un pla per al dia. Segueix-los amb `F`, fins i tot dins del metro.
+- **Maneres de carrer:** la gent es fa lloc en creuar-se i gira les espatlles, saluda els coneguts, puja i baixa les escales graó a graó i obre el paraigua quan plou. Si hi xoques, trontolleu tots dos i algú demana perdó.
 - **Conductors diferents** a cada bici i moto, i el teu personatge quan hi puges tu.
 - **Física de cossos:** la gent cau, rodola i s’aixeca, i cadires, papereres i senyals surten volant.
-- **Activitats per jugar:** fer un castell, ballar sardanes, petanca, tocar el violí, ronda de tapes i un àlbum de dotze fotos.
+- **Activitats per jugar:** fer un castell, ballar sardanes, petanca, tocar el violí, ronda de tapes i un àlbum de quinze fotos.
+- **Una hora lliure:** deu coses que la gent fa de debò a Barcelona, cadascuna al seu lloc i a la seva hora.
 - **Proeses:** salts en paracaigudes, penals al Camp Nou, el cop al banc i repartir menjar amb moto.
 - **Detalls que donen vida:** animals, balcons, palmeres que es gronxen amb el vent, paraigües, fulles, lluna i oficis que encara criden pel carrer.
 - **So nou:** veus amb entonació, passes segons el terra, ràdio i una música que segueix el que fas.
