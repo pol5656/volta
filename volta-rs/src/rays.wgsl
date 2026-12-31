@@ -21,7 +21,11 @@ fn look(uv: vec2<f32>) -> vec3<f32> { return normalize(g.rz.xyz + g.rx.xyz * (uv
 fn enc(n: vec3<f32>) -> u32 { let p = n.xz / (abs(n.x) + abs(n.y) + abs(n.z)); let q = select(p, (1. - abs(p.yx)) * select(vec2(-1.), vec2(1.), p >= vec2(0.)), n.y < 0.); return pack2x16snorm(q); }
 fn dec(u: u32) -> vec3<f32> { let q = unpack2x16snorm(u); var n = vec3(q.x, 1. - abs(q.x) - abs(q.y), q.y); if (n.y < 0.) { let f = (1. - abs(q.yx)) * select(vec2(-1.), vec2(1.), q >= vec2(0.)); n.x = f.x; n.z = f.y; } return normalize(n); }
 /// The even light of an open place, where nothing was traced.
-fn open_light(n: vec3<f32>) -> vec3<f32> { let raw = mix(g.hor.rgb * .42 + g.sunc.rgb * .10, g.zen.rgb * .35 + g.hor.rgb * .55 + g.sunc.rgb * .03, n.y * .5 + .5); return mix(raw, vec3(dot(raw, vec3(.3, .5, .2))), .45) * vec3(1.03, 1., .96); }
+fn open_light(n: vec3<f32>) -> vec3<f32> {
+  let old = mix(g.hor.rgb * .42 + g.sunc.rgb * .10, g.zen.rgb * .35 + g.hor.rgb * .55 + g.sunc.rgb * .03, n.y * .5 + .5); let late = mix(old, vec3(dot(old, vec3(.3, .5, .2))), .45) * vec3(1.03, 1., .96); if (g.m.y > .6) { return late; }
+  // by day: blue from above, paler from the side, and from below what the pavement throws back, warm
+  let earth = g.sunc.rgb * max(g.sun.y, 0.) * vec3(1., .90, .76); let up = g.zen.rgb * .56 + g.hor.rgb * .56; let side = g.zen.rgb * .22 + g.hor.rgb * .40 + earth * .075; let down = g.hor.rgb * .14 + earth * .13; let raw = select(mix(side, down, -n.y), mix(side, up, n.y), n.y > 0.);
+  return mix(mix(raw, vec3(dot(raw, vec3(.3, .5, .2))), select(.06, .42, g.rt.x < .5)) * select(1.22, 1., g.rt.x < .5), late, smoothstep(.04, .5, g.m.y)); }
 fn heaven(d: vec3<f32>) -> vec3<f32> { if (d.y < 0.) { return (g.hor.rgb * .30 + g.sunc.rgb * .06) * 1.7; } let c = sky(d, false); return mix(c, vec3(lum(c)), .68) * vec3(1.05, 1., .93) * 1.95; }
 
 // ---------- what a small picture remembers

@@ -43,6 +43,10 @@ También hay correfoc, gigantes, la feria de Santa Llúcia, las uvas de Nochevie
 <td width="50%" valign="top"><img src="docs/fotos/paraigues.webp" alt="Cuando llueve. Se abren los paraguas, las gotas hacen anillos en los charcos y las farolas quedan rodeadas de luz."><br><strong>Cuando llueve.</strong> Se abren los paraguas, las gotas hacen anillos en los charcos y las farolas quedan rodeadas de luz.</td>
 <td width="50%" valign="top"><img src="docs/fotos/lluna.webp" alt="La luna de verdad. Está donde toca y en la fase que toca, e ilumina el mar y las calles."><br><strong>La luna de verdad.</strong> Está donde toca y en la fase que toca, e ilumina el mar y las calles.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/mati.webp" alt="Mañana en la Rambla. El sol pasa entre las hojas y las fachadas quedan a la sombra fresca."><br><strong>Mañana en la Rambla.</strong> El sol pasa entre las hojas y las fachadas quedan a la sombra fresca.</td>
+<td width="50%" valign="top"><img src="docs/fotos/migdia.webp" alt="Mediodía en la Barceloneta. Sol fuerte, sombras que se suavizan con la distancia y nubes con volumen."><br><strong>Mediodía en la Barceloneta.</strong> Sol fuerte, sombras que se suavizan con la distancia y nubes con volumen.</td>
+</tr>
 </table>
 
 También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, cotorras, hojas y flores de jacaranda que caen, cigarras y grillos en verano, el butanero, el afilador y el ruido de platos a la hora de comer.
@@ -80,6 +84,8 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 ## Qué hay de nuevo respecto al original
 
 - **Programa nativo** en Rust, con luz trazada, reflejos y sombras de las farolas.
+- **Luz de cine:** sol cálido, sombras azuladas que se suavizan con la distancia, nubes con volumen y rayos entre las hojas de los plátanos. Si la tarjeta gráfica no llega, baja de nivel sola.
+- **Música propia que sigue la hora:** jazz tranquilo de noche, con piano eléctrico, contrabajo y escobillas, y melodías alegres de ocarina y clarinete durante el día.
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.

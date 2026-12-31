@@ -1,7 +1,7 @@
 // Everything is measured from the camera, so that ten kilometres from the origin nothing trembles. Depth runs from 1 (near) to 0 (far).
 struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32>, moon: vec4<f32>, day: vec4<f32> };
 // before: the last frame's vp. rx, ry, rz: the way through a dot of the picture; their fourth numbers, where the rider is. dcam: how far the camera moved, frame number. dhero: the rider, and 1 if there is a last frame.
-// rt: level (0 none, 1 light, 2 and mirrors), rays a dot, frames to gather over, 1 to look at what the rays see. size: the picture in dots
+// rt: level (0 none, 1 light, 2 and mirrors), rays a dot, frames to gather over, 1 to look at what the rays see. size: the picture in dots; 1 if post.rs develops it
 // air: 1 below the street, how wet it is, share of shops that are open
 // m: time, night, fog per metre, exposure. n: lamps in use, cloud, near half width of the shadow, far half width
 @group(0) @binding(0) var<uniform> g: G;
@@ -41,24 +41,43 @@ fn shade(r: vec3<f32>, n: vec3<f32>, at: vec4<f32>) -> f32 {
   let d = length(r.xz); var k = 0; var p = (g.shadow[0] * vec4(r + n * .05, 1.)).xyz; let e = max(abs(p.x), abs(p.y));
   if (e > .96 || abs(p.z - .5) > .5) { k = 1; p = (g.shadow[1] * vec4(r + n * .28, 1.)).xyz; }
   if (max(abs(p.x), abs(p.y)) > .98 || p.z < 0. || p.z > 1.) { return 1.; }
-  let uv = vec2(p.x * .5 + .5, .5 - p.y * .5); let a = h21(at.xy) * 6.283; let ro = vec2(cos(a), sin(a)) / 2048. * select(1.3, 1.1, k == 1); var s = 0.;
+  let uv = vec2(p.x * .5 + .5, .5 - p.y * .5);
+  if (g.rt.x > 1.5) { // the farther what is in the way, the softer the edge: leaves above the street, and the bin beside one
+    let wide = select(76., 460., k == 1); let a = fract(52.9829189 * fract(dot(at.xy, vec2(.06711056, .00583715)))) * 6.283; let reach = min(.42 / wide, 14. / 2048.); var hit = 0.; var deep = 0.;
+    for (var j = 0; j < 8; j++) { let t = f32(j) * 2.399963 + a; let q = uv + vec2(cos(t), sin(t)) * sqrt((f32(j) + .5) / 8.) * reach; let z = textureLoad(tShadow, clamp(vec2<i32>(q * 2048.), vec2(0), vec2(2047)), k, 0); if (z < p.z - .00010) { hit += 1.; deep += z; } }
+    if (hit < .5) { return 1.; } let gap = (p.z - deep / hit) * 840.; let soft = clamp(gap * .0105 / wide, .8 / 2048., 14. / 2048.); let up = clamp(dot(n, g.sun.xyz), .25, 1.); let z = p.z - soft * wide * sqrt(1. - up * up) / up * .8 / 840. - .00003; var o = 0.; let m = select(18, 9, k == 1);
+    for (var j = 0; j < m; j++) { let t = f32(j) * 2.399963 + a; o += textureSampleCompareLevel(tShadow, sShadow, uv + vec2(cos(t), sin(t)) * sqrt((f32(j) + .5) / f32(m)) * soft, k, z); }
+    return mix(o / f32(m), 1., select(0., smoothstep(.8, .98, max(abs(p.x), abs(p.y))), k == 1));
+  }
+  let a = h21(at.xy) * 6.283; let ro = vec2(cos(a), sin(a)) / 2048. * select(1.3, 1.1, k == 1); var s = 0.;
   s += textureSampleCompareLevel(tShadow, sShadow, uv + ro, k, p.z); s += textureSampleCompareLevel(tShadow, sShadow, uv - ro, k, p.z);
   s += textureSampleCompareLevel(tShadow, sShadow, uv + vec2(-ro.y, ro.x), k, p.z); s += textureSampleCompareLevel(tShadow, sShadow, uv + vec2(ro.y, -ro.x), k, p.z);
   let fade = select(0., smoothstep(.8, .98, max(abs(p.x), abs(p.y))), k == 1); return mix(s * .25, 1., fade);
 }
+/// Clouds with a lit side and a base: how thick they are is asked twice more on the way to the sun. High above them, thin streaks of ice.
+fn heap(p: vec2<f32>) -> f32 { let q = p * 1.6 + fbm(p * 3.) * .5; return fbm(q) + (vnoise(q * 13.) - .5) * .045 + (vnoise(q * 27. + 5.) - .5) * .022; }
+fn clouds_(d: vec3<f32>, under: vec3<f32>, s: f32, day: f32) -> vec3<f32> {
+  var c = under; let far = smoothstep(.012, .17, d.y); let w = g.m.x * .0022; let ice = d.xz / (d.y + .22); let e = vec2(ice.x * .8 + ice.y * .6, ice.y * .8 - ice.x * .6); let streak = smoothstep(.52, .95, fbm(vec2(e.x * .9 + fbm(e * 1.3) * .9, e.y * 5.) + w * .6) * (.62 + .75 * vnoise(e * .8 + 3.)));
+  c = mix(c, g.hor.rgb * .75 + g.sunc.rgb * .16, streak * .55 * far);
+  let p = d.xz / (d.y + .12) * 1.1 + w; let f = heap(p); let k = smoothstep(g.n.y + .02, g.n.y + .20, f) * far; if (k < .004) { return c; }
+  let to = g.sun.xz / max(g.sun.y + .35, .35); let thick = max(f - g.n.y, 0.); let over = max(heap(p + to * .05) - g.n.y, 0.) + .8 * max(heap(p + to * .13) - g.n.y, 0.); let lit = exp(-over * 5.5) * (1. - exp(-thick * 26.) * .25); let base = smoothstep(.05, .42, thick);
+  let shade_ = mix(g.zen.rgb * .55 + g.hor.rgb * .46, g.hor.rgb * .40 + g.zen.rgb * .16, base * .8); let edge = pow(s, 7.) * exp(-thick * 13.) * 1.1; return mix(c, shade_ + g.sunc.rgb * (lit * .36 + edge * .45 * day), k * mix(.94, .82, exp(-thick * 9.)));
+}
 fn sky(d: vec3<f32>, clouds: bool) -> vec3<f32> {
   let y = clamp(d.y, 0., 1.); var c = mix(g.hor.rgb, g.zen.rgb, 1. - pow(1. - y, 3.2)); let s = max(dot(d, g.sun.xyz), 0.);
-  c += g.glow.rgb * (pow(s, 6.) * .22 + pow(s, 60.) * .35) * (1. - g.m.y * .7);
-  if (clouds) { if (d.y > .015) { let p = d.xz / (d.y + .12) * 1.1 + g.m.x * .0022; let f = fbm(p * 1.6 + fbm(p * 3.) * .5); let k = smoothstep(g.n.y, g.n.y + .3, f) * smoothstep(.015, .16, d.y); let lit = mix(g.hor.rgb * .85, g.sunc.rgb * .12 + g.hor.rgb * .55, clamp(1.35 - f, 0., 1.)); c = mix(c, lit, k * .85); }
+  let day = 1. - smoothstep(.05, .6, g.m.y); let clear = 1. - smoothstep(.75, 1., g.n.y);
+  c = mix(c, vec3(dot(c, vec3(.3, .5, .2))) * vec3(1.02, 1.02, 1.04) * 1.06, exp(-y * 11.) * .55 * day); // the haze over the roofs, thickest where one looks through most of it
+  c += g.glow.rgb * (pow(s, 6.) * .22 + pow(s, 60.) * .35 + (pow(s, 2.5) * .09 + pow(s, 350.) * 1.1) * day * clear) * (1. - g.m.y * .7);
+  if (clouds) { if (g.rt.x > 1.5 && d.y > .012) { c = clouds_(d, c, s, day); } else if (d.y > .015) { let p = d.xz / (d.y + .12) * 1.1 + g.m.x * .0022; let f = fbm(p * 1.6 + fbm(p * 3.) * .5); let k = smoothstep(g.n.y, g.n.y + .3, f) * smoothstep(.015, .16, d.y); let lit = mix(g.hor.rgb * .85, g.sunc.rgb * .12 + g.hor.rgb * .55, clamp(1.35 - f, 0., 1.)); c = mix(c, lit, k * .85); }
     let mo = dot(d, g.moon.xyz); if (g.moon.y > -.01 && mo > .9) { // the moon, a little larger than life, lit from where the sun really is
       let R = .0125; let x = normalize(cross(vec3(0., 1., 0.), g.moon.xyz)); let y2 = cross(g.moon.xyz, x); let q = vec2(dot(d, x), dot(d, y2)) / R; let rr = dot(q, q); let night = smoothstep(.15, .9, g.m.y); let up = smoothstep(-.01, .06, g.moon.y); let full = .5 - .5 * dot(g.moon.xyz, g.day.xyz);
       if (rr < 1.) { let n = normalize(x * q.x + y2 * q.y - g.moon.xyz * sqrt(1. - rr)); let l = smoothstep(-.06, .22, dot(n, g.day.xyz)); let sea = .72 + .42 * smoothstep(.32, .62, fbm(q * 1.7 + 4.)); let e = smoothstep(1., .93, rr); c = mix(c, c * mix(1., .35, night) + vec3(1., .97, .90) * mix(sea * sea, sea, night) * (l * mix(.22, .42, night) + .012 * night), e * up); }
       c += vec3(.55, .62, .80) * (exp(-max(sqrt(rr) - 1., 0.) * .55) * .10 + exp(-max(sqrt(rr) - 1., 0.) * .10) * .035) * night * up * full; }
-    c += g.sunc.rgb * smoothstep(.99985, .99995, s) * 6. * smoothstep(.75, .45, g.m.y); if (g.m.y > .5 && d.y > 0.) { let p = d * 170.; let q = floor(p); let st = h21(q.xy + q.z * 7.); if (st > .994) { let u = (st - .994) / .006; let at = q + .3 + .4 * vec3(h21(q.yz + 3.), h21(q.zx + 5.), h21(q.xy + 9.)); c += mix(vec3(.75, .85, 1.), vec3(1., .9, .75), fract(u * 7.)) * (.25 + .9 * u * u) * smoothstep(.17, .03, length(p - at)) * smoothstep(0., .3, d.y) * g.m.y; } } }
+    c += g.sunc.rgb * smoothstep(.99985, .99995, s) * select(6., 60., g.size.z > .5) * clear * smoothstep(.75, .45, g.m.y); if (g.m.y > .5 && d.y > 0.) { let p = d * 170.; let q = floor(p); let st = h21(q.xy + q.z * 7.); if (st > .994) { let u = (st - .994) / .006; let at = q + .3 + .4 * vec3(h21(q.yz + 3.), h21(q.zx + 5.), h21(q.xy + 9.)); c += mix(vec3(.75, .85, 1.), vec3(1., .9, .75), fract(u * 7.)) * (.25 + .9 * u * u) * smoothstep(.17, .03, length(p - at)) * smoothstep(0., .3, d.y) * g.m.y; } } }
   return c;
 }
-/// Light to screen: straight up to the middle, then a soft shoulder that also lets very bright colours fade to white.
-fn aces(x0: vec3<f32>) -> vec3<f32> { let l = max(x0.r, max(x0.g, x0.b)); let x = mix(x0, vec3(l), smoothstep(.9, 5., l) * .5); let q = pow(max(x, vec3(0.)), vec3(1.14)) * 1.12; let c = 1. - exp(-q * 1.12); let y = dot(c, vec3(.25, .6, .15)); return clamp(mix(vec3(y), c, 1.1), vec3(0.), vec3(1.)); }
+/// What a dot of the picture is given: its light as it is when post.rs develops it, and else what the screen shows.
+fn done(c: vec3<f32>) -> vec3<f32> { if (g.size.z > .5) { return pack(c); } return tone(c, select(smoothstep(.1, .8, g.m.y), 1., g.air.x > .5)); }
 struct S { c: vec3<f32>, n: vec3<f32>, gloss: f32, metal: f32, glow: vec3<f32>, ao: f32, thin: f32, /** how much of the sun is kept off by what is drawn but not built */ dim: f32 };
 /// The clouds go by, and their shadows with them.
 fn drift(r: vec3<f32>) -> f32 { if (g.m.y > .5) { return 1.; } let p = (r.xz + g.cam.xz - g.sun.xz / max(g.sun.y, .15) * r.y) / 210. + g.m.x * vec2(.021, .012); let k = vnoise(p) * .65 + vnoise(p * 2.3 + 9.) * .35; return 1. - .42 * smoothstep(g.n.y + .02, g.n.y + .22, k) * smoothstep(.5, .1, g.m.y); }
@@ -67,17 +86,17 @@ fn light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
     let room = g.air.x > 1.5;
     let d = length(r); let v = -r / max(d, .001); var c = s.c * (1. - s.metal * .6) * vec3(1., .965, .89) * select(.44 + .2 * s.n.y + .05 * s.n.x, .30 + .10 * s.n.y + .055 * s.n.x + .03 * s.n.z, room) * s.ao; let k = i32(g.n.x);
     for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); let l = q / sqrt(max(dd, .01)); c += s.c * select(vec3(1., .95, .86) * 3.2, vec3(1., .90, .74) * 7.5, room) * max(dot(s.n, l) * .8 + .2, 0.) / (dd + select(5., 14., room)); if (s.gloss > .05) { let h = normalize(v + l); c += vec3(1., .96, .9) * s.gloss * s.gloss * pow(max(dot(s.n, h), 0.), 60.) * 9. / (dd + 6.); } }
-    let fr = .04 + s.gloss * .5 * pow(1. - max(dot(s.n, v), 0.), 4.); c += vec3(.5, .48, .44) * fr * s.gloss + s.glow; return vec4(aces(c * mix(.12, 1., exp(-max(d - 30., 0.) * select(.012, .004, room))) * 1.25), 1.);
+    let fr = .04 + s.gloss * .5 * pow(1. - max(dot(s.n, v), 0.), 4.); c += vec3(.5, .48, .44) * fr * s.gloss + s.glow; return vec4(done(c * mix(.12, 1., exp(-max(d - 30., 0.) * select(.012, .004, room))) * 1.25), 1.);
   }
   let d = length(r); let v = -r / max(d, .001); let nl = dot(s.n, g.sun.xyz); var sh = 0.; if (nl > 0. || s.thin > 0.) { sh = shade(r, face, at) * (1. - s.dim); } let traced = g.rt.x > .5; let leaf = dot(face, face) < .5;
   var amb = open_light(s.n); var known = 0.; var shut = 1.; // shut: how much less light arrives here than in the open
-  if (traced && d < 520.) { let q = gathered(at.xy, r, select(face, vec3(0., 1., 0.), leaf), leaf); let far = smoothstep(380., 510., d); known = 1. - far; let few = amb * mix(.55, 1., smoothstep(40., 300., d)); let e = mix(few, q.rgb, q.w); shut = mix(clamp(lum(e) / max(lum(amb), .001) * 1.25, .12, 1.), 1., far); amb = mix(e, amb, far); if (g.rt.w > .5) { return vec4(aces(q.rgb), 1.); } }
-  amb *= s.ao; let sun = g.sunc.rgb * sh * drift(r); var c = s.c * (1. - s.metal) * (amb + sun * (max(nl, 0.) + s.thin * (.35 * max(-nl, 0.) + .12)));
+  if (traced && d < 520.) { let q = gathered(at.xy, r, select(face, vec3(0., 1., 0.), leaf), leaf); let far = smoothstep(380., 510., d); known = 1. - far; let few = amb * mix(.55, 1., smoothstep(40., 300., d)); let e = mix(few, q.rgb, q.w); shut = mix(clamp(lum(e) / max(lum(amb), .001) * 1.25, .12, 1.), 1., far); amb = mix(e, amb, far); if (g.rt.w > .5) { return vec4(done(q.rgb), 1.); } }
+  amb *= s.ao; let sun = g.sunc.rgb * sh * drift(r); var c = s.c * (1. - s.metal) * (amb + sun * (max(nl, 0.) + s.thin * (.46 * max(-nl, 0.) + .12) * vec3(1.18, 1.10, .55)));
   let f0 = mix(vec3(.04), s.c, s.metal); let fr = f0 + (max(vec3(s.gloss), f0) - f0) * pow(1. - max(dot(s.n, v), 0.), 5.);
   if (s.gloss > .05) { let q = reflect(-v, s.n); var e: vec3<f32>; if (g.rt.x > 1.5 && s.gloss > .6 && d < 260.) { e = mirror(r, face, normalize(vec3(q.x, select(q.y, max(q.y, .01), face.y > .9), q.z)), at); } else { e = sky(vec3(q.x, abs(q.y) + .02, q.z), false) * mix(.45, 1., smoothstep(-.15, .3, q.y)) * shut; } c += e * fr * s.gloss * s.ao; let h = normalize(v + g.sun.xyz); let pw = exp2(4. + s.gloss * 7.); c += sun * fr * pow(max(dot(s.n, h), 0.), pw) * (pw * .04) * max(nl, 0.); }
   if (g.m.y > .02 && known < .99) { let k = i32(g.n.x); for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); if (dd > 900.) { continue; } let l = q / sqrt(dd); let w = 1. - dd / 900.; c += (1. - known) * s.c * select(vec3(1., .62, .3), vec3(.8, .74, .64), g.air.w > .5) * g.m.y * 34. * w * w * max(dot(s.n, l) * .8 + .2, 0.) * smoothstep(-.1, .5, l.y) / (dd + 22.); } }
   if (traced) { c *= select(opened.x, min(opened.x, 1.), g.air.w > .5); } c += s.glow; let fog = 1. - exp(-d * g.m.z * exp(-max(g.cam.y + r.y, 0.) * .0022)); let dir = r / max(d, .001);
-  c = mix(c, sky(vec3(dir.x, max(dir.y, .02), dir.z), false), fog); return vec4(aces(c * g.m.w), 1.);
+  c = mix(c, sky(vec3(dir.x, max(dir.y, .02), dir.z), false), fog); return vec4(done(c * g.m.w), 1.);
 }
 
 // ---------- what things are made of
@@ -99,7 +118,7 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
     case 9u: { s.gloss = .75; }
     case 11u: { s.c = mix(vec3(.19, .165, .125), vec3(.33, .31, .25), smoothstep(.45, .6, vnoise(vec2(p.x + p.y, r.y + g.cam.y) * 5.))) * (.5 + base); s.ao = a; }
     case 12u: { let q = r + g.cam.xyz; let f = fade(w2, .5); s.c *= .4 + .55 * clump(q, 1.1) + .5 * clump(q, 3.3) + (clump(q, 9.) - .4) * .8 * f; s.n = lumpy(q, n, 1.3, .9); s.ao = a; s.thin = .3; }
-    case 13u: { let f = fade(w2, .012); let big = vnoise(p / 11.) * .55 + vnoise(p / 2.7) * .3 + vnoise(p * 1.9) * .15; s.c = vec3(.118, .116, .113) * (.78 + .36 * big + (vnoise(p * 46.) - .5) * .55 * f); s.c *= 1. - .16 * smoothstep(.62, .7, vnoise(p * .17 + 40.)); s.gloss = .05; }
+    case 13u: { let f = fade(w2, .012); let big = vnoise(p / 11.) * .55 + vnoise(p / 2.7) * .3 + vnoise(p * 1.9) * .15; s.c = vec3(.118, .116, .113) * (.78 + .36 * big + (vnoise(p * 46.) - .5) * .55 * f); s.c *= 1. - .16 * smoothstep(.62, .7, vnoise(p * .17 + 40.)); s.gloss = .05; if (g.rt.x > 1.5 && f > .02) { let e = .011; let q = p * 46.; let v = vnoise(q); s.n = normalize(n + vec3(v - vnoise(q + vec2(e * 46., 0.)), 0., v - vnoise(q + vec2(0., e * 46.))) * .55 * f); } }
     case 14u: { // panot: the four-petal tile of the Eixample, twenty centimetres to a side
       let q = vec2(p.x + p.y, p.x - p.y) * .70710678 / .2; let id = floor(q); let f = fract(q) - .5; let near = fade(w2, .1); let mid = fade(w2, .45); let joint = max(abs(f.x), abs(f.y));
       let petal = length(abs(f) - vec2(.2, 0.)) ; let petal2 = length(abs(f) - vec2(0., .2)); let ring = smoothstep(.03, .0, abs(min(petal, petal2) - .13)) + smoothstep(.05, .02, length(f)); let c = vec3(.30, .285, .255) * (.85 + .3 * vnoise(p * .4)) * (1. + (h21(id) - .5) * .16 * mid);
@@ -285,13 +304,14 @@ struct SO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @locati
 // ---------- the sky, and what is written over the picture
 struct KO { @builtin(position) p: vec4<f32>, @location(0) d: vec2<f32> };
 @vertex fn vs_sky(@builtin(vertex_index) k: u32) -> KO { let c = vec2(f32(k & 1u) * 4. - 1., f32(k >> 1u) * 4. - 1.); var o: KO; o.p = vec4(c, 0., 1.); o.d = c; return o; }
-@fragment fn fs_sky(i: KO) -> @location(0) vec4<f32> { let q = g.inv * vec4(i.d, .5, 1.); let d = normalize(q.xyz / q.w); return vec4(aces(sky(vec3(d.x, max(d.y, 0.), d.z), true) * g.m.w), 1.); }
+@fragment fn fs_sky(i: KO) -> @location(0) vec4<f32> { // the fourth number tells post.rs that nothing stands in the way of the light
+  let q = g.inv * vec4(i.d, .5, 1.); let d = normalize(q.xyz / q.w); return vec4(done(sky(vec3(d.x, max(d.y, 0.), d.z), true) * g.m.w), select(1., 0., g.size.z > .5)); }
 struct TI { @location(0) pos: vec3<f32>, @location(1) uv: vec2<f32>, @location(2) col: vec4<f32> };
 struct TO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) col: vec4<f32>, @location(2) d: f32 };
 @vertex fn vs_text(v: TI, i: II) -> TO { var o: TO; let r = v.pos + (i.at - g.cam.xyz); o.p = g.vp * vec4(r, 1.); o.uv = v.uv; o.col = v.col; o.d = length(r); return o; }
 @group(1) @binding(0) var tWord: texture_2d<f32>;
 @group(1) @binding(1) var sWord: sampler;
-@fragment fn fs_text(i: TO) -> @location(0) vec4<f32> { let a = textureSample(tWord, sWord, i.uv).r; let c = i.col.rgb * i.col.rgb; let e = select(max(lum(open_light(vec3(0., 0., 1.))) * 1.1, .06 + .7 * g.m.y) * g.m.w, .95, g.air.x > .5); return vec4(aces(c * e), smoothstep(.12, .62, a) * (1. - smoothstep(70., 105., i.d))); }
+@fragment fn fs_text(i: TO) -> @location(0) vec4<f32> { let a = textureSample(tWord, sWord, i.uv).r; let c = i.col.rgb * i.col.rgb; let e = select(max(lum(open_light(vec3(0., 0., 1.))) * 1.1, .06 + .7 * g.m.y) * g.m.w, .95, g.air.x > .5); return vec4(done(c * e), smoothstep(.12, .62, a) * (1. - smoothstep(70., 105., i.d))); }
 struct HO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) col: vec4<f32>, @location(2) @interpolate(flat) q: vec4<f32> };
 // ---------- light in the air
 struct LO { @builtin(position) p: vec4<f32>, @location(0) q: vec2<f32>, @location(1) @interpolate(flat) col: vec3<f32> };

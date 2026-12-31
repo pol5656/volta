@@ -8,7 +8,7 @@ const MOST: usize = 8192; // things the rays can meet in one frame
 
 /// The shader for this card: one of the two kinds of passage is left out.
 pub fn source(rays: bool) -> String {
-    let mut out = String::from(include_str!("shader.wgsl")); let mut skip = false;
+    let mut out = String::from(concat!(include_str!("tone.wgsl"), include_str!("shader.wgsl"))); let mut skip = false;
     for l in include_str!("rays.wgsl").lines() { match l.trim() { "//RT{" => skip = !rays, "//SS{" => skip = rays, "//}RT" | "//}SS" => skip = false, _ if !skip => { out.push_str(l); out.push('\n'); } _ => {} } } out
 }
 

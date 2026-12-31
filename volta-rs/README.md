@@ -116,7 +116,8 @@ The sun and its shadows are drawn as before (shadow maps). All other light is tr
 
 | `--light` | |
 | --- | --- |
-| `high` | one dot traced for 2 × 2 of the picture, and mirrors; what a separate graphics card starts with |
+| `cinema` | `high`, drawn with all the light there is and developed afterwards: glow, rays of sun, film; what a separate graphics card starts with |
+| `high` | one dot traced for 2 × 2 of the picture, and mirrors; shadows soften with distance and clouds have a lit side |
 | `low` | one for 3 × 3, no mirrors; what an integrated one starts with |
 | `off` | the plain light |
 
@@ -141,8 +142,9 @@ cargo test --release                                # the calendar, the timetabl
 - `cell.rs` builds a square of 512 m on another thread: ground laid over the hills, houses, what stands in the street, what is solid. It goes to the graphics card once.
 - `game.rs` keeps 5 × 5 of them round the rider and chooses each frame what is near enough to draw, and how finely.
 - `town.rs` is everything beyond: a box a house, the ground, the hills. `render.rs` and `shader.wgsl` draw. `life.rs` moves the traffic.
-- `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` the mixing desk (stereo, echo, voices, tapes), `ears.rs` what is heard and which music suits it, `score.rs` the band that plays by itself and follows the game. The sounds are those of `src/sound/cook.js` and a few more, baked by `bake/sounds.mjs`.
+- `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` the mixing desk (stereo, echo, voices, tapes), `ears.rs` what is heard and which music suits it, `score.rs` the band that plays by itself and follows the game (four written tunes, two for the day and two for the night, and what it makes up on them). The sounds are those of `src/sound/cook.js` and a few more, baked by `bake/sounds.mjs`.
 - `me.rs`, `go.rs` and `quest.rs` are parts of `game.rs`: on foot and aboard; cars, boats and the pigeon; missions, interviews, the film and the saved progress.
+- `post.rs` and `post.wgsl` are the last steps at `cinema`; `tone.wgsl` turns light into what a screen shows, at every level.
 - `rays.rs` and `rays.wgsl` trace the light: a small picture of what is seen, one to three rays a dot, 48 frames gathered together (9 near the rider), four rounds of smoothing. The rays meet simplified shapes: far versions of things, one blob a tree crown, houses without balconies. `--inspect` shows what they see.
 - `alive.rs` is what makes a street more than its people: swifts, gulls and parakeets, dogs and cats, umbrellas, neighbours at the rail, falling leaves, and the glow round lamps and headlights (`vs_halo` in `shader.wgsl`). What hangs on the balconies is built with them in `cell.rs`; the calls and cries are chosen in `ears.rs` and made in `bake/sounds.mjs`. `--do 'pet'` goes to the nearest animal and prints how much is about.
 - `body.rs` holds skeletons, falls and loose things, `act.rs` what the player and the street do to each other, `ui.rs` everything written over the picture.

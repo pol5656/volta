@@ -29,6 +29,7 @@ Light: {}	Llum: {}	Luz: {}
 off	apagada	apagada
 low	baixa	baja
 high	alta	alta
+cinema	cinema	cine
 The real time in Barcelona.	L’hora real de Barcelona.	La hora real de Barcelona.
 E: board, or up to the street	E: pujar al tren, o sortir al carrer	E: subir al tren, o salir a la calle
 The graphics card could not keep up. L changes it.	La targeta gràfica no hi arribava. Amb L ho pots canviar.	La tarjeta gráfica no daba abasto. Con L puedes cambiarlo.
