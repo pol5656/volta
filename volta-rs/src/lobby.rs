@@ -88,6 +88,6 @@ fn furnish(m: &mut Pen, tr: &Transit, plan: &Plan, halls: &[Hall], f: &Foyer, na
     let p = at(f.l - 0.03, 0.0); if free(p, 1.0) { m.say(name, 0.34, p, y + 1.75, [-f.d[0], -f.d[1]], [0.95; 3]); }
 }
 /// From the foot of every entrance through a gate to a platform, for those who walk there.
-fn walks(plan: &Plan) -> Vec<(usize, Vec<[f32; 3]>)> {
+pub fn walks(plan: &Plan) -> Vec<(usize, Vec<[f32; 3]>)> {
     let mut out = Vec::new(); for (n, (m, way)) in plan.mouths.iter().enumerate() { let mut l: Vec<[f32; 3]> = way.iter().skip(1).copied().collect(); let Some(e) = l.last().copied() else { continue }; let i = (0..plan.foyers.len()).min_by(|a, b| far(plan.foyers[*a].free, [e[0], e[2]]).total_cmp(&far(plan.foyers[*b].free, [e[0], e[2]]))).unwrap_or(0); let f = &plan.foyers[i]; if far(f.free, [e[0], e[2]]) > 1.0 { continue; } if !f.ways.is_empty() { let g = f.gates.u[n % f.gates.u.len()]; let r = right(f.d); for t in [1.2f32, -1.2] { let p = add(add(f.gates.at, r, g), f.d, t); l.push([p[0], f.y, p[1]]); } l.extend(f.ways[n % f.ways.len()].iter().rev()); } out.push((*m, l)); } out
 }
