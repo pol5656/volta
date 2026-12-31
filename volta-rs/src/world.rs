@@ -82,7 +82,7 @@ pub struct Seg { pub e: u32, pub a: [f32; 2], pub b: [f32; 2], pub l: f32, pub s
 pub struct Spot { pub x: f32, pub z: f32, pub dx: f32, pub dz: f32 }
 #[derive(Clone, Copy)]
 pub struct Near { pub e: u32, pub s: f32, pub at: Spot }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Hit { pub nx: f32, pub nz: f32 }
 
 /// What never changes while the game runs; the threads that build cells share it.
@@ -227,6 +227,8 @@ impl Streets {
     /// How high the ground lies above the land: the road is the land itself.
     /// How deep the steps of a metro entrance are under the street here.
     pub fn well(&self, x: f32, z: f32) -> Option<f32> { if self.low.under() { return None; } self.wells.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32))?.iter().find_map(|w| w.down(x, z)) }
+    /// An entrance of the metro as something to walk round.
+    pub fn entrance(&self, x: f32, z: f32, r: f32) -> Option<([f32; 2], [f32; 2])> { if self.low.under() { return None; } self.wells.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32))?.iter().find_map(|w| w.off(x, z, r)) }
     /// The rail beside somebody on the stairs of the metro, and its height over the street.
     pub fn rail(&self, x: f32, z: f32) -> Option<([f32; 2], f32)> { if self.low.under() { return None; } self.wells.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32))?.iter().find_map(|w| w.rail(x, z)) }
     /// How high the tread of a stair lies above the land here.

@@ -16,8 +16,10 @@ impl Well {
     pub fn at(&self, x: f32, z: f32) -> [f32; 2] { let (s, c) = self.yaw.sin_cos(); [self.x + x * c - z * s, self.z + x * s + z * c] }
     pub fn local(&self, x: f32, z: f32) -> [f32; 2] { let (s, c) = self.yaw.sin_cos(); let (dx, dz) = (x - self.x, z - self.z); [dx * c + dz * s, -dx * s + dz * c] }
     pub fn hole(&self) -> [[f32; 2]; 4] { [self.at(-HALF - 0.06, TOP), self.at(HALF + 0.06, TOP), self.at(HALF + 0.06, END + 0.05), self.at(-HALF - 0.06, END + 0.05)] }
-    /// How far below the street the steps are here.
-    pub fn down(&self, x: f32, z: f32) -> Option<f32> { if !self.open() { return None; } let [a, b] = self.local(x, z); (a.abs() < HALF + 0.02 && b > TOP && b < FOOT).then(|| { let q = (b - TOP) / GO; let i = q.floor(); (i + ((q - i) * 2.5).min(1.0)) * RISE }) }
+    /// How far below the street the steps are here, and the first metres of the passage at their foot.
+    pub fn down(&self, x: f32, z: f32) -> Option<f32> { if !self.open() { return None; } let [a, b] = self.local(x, z); (a.abs() < HALF + 0.02 && b > TOP && b < FOOT + 3.0).then(|| { let q = (b - TOP) / GO; let i = q.floor(); ((i + ((q - i) * 2.5).min(1.0)) * RISE).min(DEEP) }) }
+    /// For whoever only passes by, the whole entrance stands in the way: the nearest place beside it, and which way leads off it.
+    pub fn off(&self, x: f32, z: f32, r: f32) -> Option<([f32; 2], [f32; 2])> { if !self.open() { return None; } let [a, b] = self.local(x, z); let (w, lo, hi) = (HALF + 0.12 + r, TOP - 0.05 - r, END + 0.1 + r); if a.abs() >= w || b <= lo || b >= hi { return None; } let l = [(w - a.abs(), [w.copysign(a), b], [1f32.copysign(a), 0.0]), (b - lo, [a, lo], [0.0, -1.0]), (hi - b, [a, hi], [0.0, 1.0])]; let q = l.iter().min_by(|p, q| p.0.total_cmp(&q.0)).unwrap(); let (o, e) = (self.at(0.0, 0.0), self.at(q.2[0], q.2[1])); Some((self.at(q.1[0], q.1[1]), [e[0] - o[0], e[1] - o[1]])) }
     /// The nearer rail beside somebody on the steps, at the height of a hand: where it is, and how far from the ground there it is.
     pub fn rail(&self, x: f32, z: f32) -> Option<([f32; 2], f32)> { let [a, b] = self.local(x, z); (self.down(x, z).is_some() && b > TOP + 0.35 && b < FOOT - 0.3).then(|| { let s = if a < 0.0 { -1.0 } else { 1.0 }; (self.at(s * 0.85, b), 0.9 - (b - TOP) / GO * RISE + crate::world::KERB) }) }
     /// Whether something of radius r would stand on the entrance or right before it.
