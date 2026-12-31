@@ -19,6 +19,8 @@ pub struct Built {
     pub fine: u32, /** the skin over the crowns of the woods */ pub skin: (Vec<V>, Vec<u32>), pub y: [f32; 2], pub puts: Vec<Put>, pub solid: Vec<[f32; 4]>, pub posts: Vec<[f32; 3]>, /** the houses that stand on the ground: outline, then yards */ pub homes: Vec<Vec<Vec<[f32; 2]>>>, pub rasters: Vec<(Key, Vec<i8>)>, pub lamps: Vec<[f32; 3]>,
     /// roofs a bird can stand on (height, outline), and shop fronts that can carry a name (middle of the board, outward, width)
     pub roofs: Vec<(f32, Vec<[f32; 2]>)>, pub fronts: Vec<([f32; 3], [f32; 2], f32)>,
+    /// the treads of the stairs in the street
+    pub stairs: Vec<crate::steps::Tread>,
 }
 /// The names of the models a cell may ask for, in the order of Put::model.
 pub struct Names { pub list: Vec<String>, by: HashMap<String, u16> }
@@ -26,7 +28,7 @@ impl Names {
     pub fn new(list: Vec<String>) -> Names { let by = list.iter().enumerate().map(|(i, n)| (n.clone(), i as u16)).collect(); Names { list, by } }
     pub fn of(&self, n: &str) -> Option<u16> { self.by.get(n).copied() }
 }
-pub struct Ctx { pub dir: String, pub net: std::sync::Arc<Net>, pub land: std::sync::Arc<Land>, pub hidden: HashMap<String, HashSet<u32>>, pub extra: HashMap<String, Value>, pub tram: Value, /** the ways down to the metro */ pub wells: Vec<crate::metro::Well>, pub trails: std::sync::Arc<crate::trail::Trails>, /** the outlines of the landmarks */ pub halls: Vec<([f32; 4], Vec<[f32; 2]>)>, pub names: Names, pub woods: std::sync::Arc<crate::wood::Woods>, pub trees: Vec<String>, pub plants: Vec<Option<String>> }
+pub struct Ctx { pub dir: String, pub net: std::sync::Arc<Net>, pub land: std::sync::Arc<Land>, pub hidden: HashMap<String, HashSet<u32>>, pub extra: HashMap<String, Value>, pub tram: Value, /** the ways down to the metro */ pub wells: Vec<crate::metro::Well>, pub trails: std::sync::Arc<crate::trail::Trails>, pub stairs: crate::steps::Stairs, /** the outlines of the landmarks */ pub halls: Vec<([f32; 4], Vec<[f32; 2]>)>, pub names: Names, pub woods: std::sync::Arc<crate::wood::Woods>, pub trees: Vec<String>, pub plants: Vec<Option<String>> }
 
 const ASPHALT: u32 = 13; const PANOT: u32 = 14; const GRASS: u32 = 15; const GRAVEL: u32 = 16; const SAND: u32 = 17; const STONE: u32 = 18; const PAINT: u32 = 19; const SOIL: u32 = 20; const ROOF: u32 = 21; const POOL: u32 = 8;
 pub const CARS: [(&str, u32, f32, f32); 7] = [("car_hatch", 22, 4.15, 0.9), ("car_suv", 18, 4.5, 0.94), ("car_saloon", 11, 4.7, 0.93), ("white_van", 8, 5.55, 1.02), ("taxi_bcn", 4, 4.65, 0.92), ("car_small", 17, 3.85, 0.88), ("car_electric", 12, 4.7, 0.94)];
@@ -135,7 +137,7 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let (ox, oz) = (key.0 as f32 * CELL, key.1 as f32 * CELL);
     let wells: Vec<&crate::metro::Well> = c.wells.iter().filter(|w| (w.x - ox - CELL / 2.0).abs() < CELL / 2.0 + 12.0 && (w.z - oz - CELL / 2.0).abs() < CELL / 2.0 + 12.0).collect(); let low = c.land.low.holes(ox - 40.0, oz - 40.0, ox + CELL + 40.0, oz + CELL + 40.0); let mut open = low.clone(); open.extend(wells.iter().filter(|w| w.open()).map(|w| w.hole()));
     let mut m = Maker { woods: &c.woods, holes: open, land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
-    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, skin: c.woods.skin(key, &c.land), y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), homes: Vec::new(), fronts: Vec::new() };
+    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, skin: c.woods.skin(key, &c.land), y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), homes: Vec::new(), fronts: Vec::new(), stairs: Vec::new() };
     ground(&p, &mut m, &mut out);
     paint(c, &p, &mut m, key, &out.rasters);
     let none = Value::Null; let more = c.extra.get(&name).unwrap_or(&none); crate::extra::lawns(more, &mut m, &mut out);
@@ -154,6 +156,7 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let open = |x: f32, z: f32| -> bool { let Some(q) = c.net.nearest(x, z, 34.0, 9) else { return false }; let (dx, dz) = (q.at.x - x, q.at.z - z); let l = dx.hypot(dz); let n = (l / 0.4) as i32; !(1..n).any(|k| { let t = k as f32 / n as f32; let (px, pz) = (x + dx * t, z + dz * t); let mut hit = false; near.near(px, pz, 0.21, |w| hit |= crate::world::seg_dist(px, pz, [w[0], w[1]], [w[2], w[3]]).0 < 0.21 && (w[0] - w[2]).hypot(w[1] - w[3]) > 1.0); hit }) };
     let tables: Vec<u16> = c.names.list.iter().enumerate().filter(|n| n.1.starts_with("terrassa") || n.1.as_str() == "cadira").map(|n| n.0 as u16).collect();
     let grown: Vec<u16> = c.trees.iter().filter_map(|t| c.names.of(t)).collect(); out.puts.retain(|p| { let q = p.inst.pos; !(grown.contains(&p.model) && c.trails.blocks(key, q[0], q[2])) && !railed(q[0], q[2], 1.9) && !within(q[0], q[2]) && (!tables.contains(&p.model) || open(q[0], q[2])) }); out.posts.retain(|p| !within(p[0], p[1]) && !railed(p[0], p[1], 1.9)); out.lamps.retain(|p| !within(p[0], p[2]) && !railed(p[0], p[2], 1.9));
+    c.stairs.lay(c, key, &mut m, &mut out, within);
     below(c, key, &low, &mut out);
     // the entrances of the metro, and nothing else where they are
     if !wells.is_empty() { let takes = |x: f32, z: f32, r: f32| wells.iter().any(|w| w.takes(x, z, r)); out.puts.retain(|p| !takes(p.inst.pos[0], p.inst.pos[2], 0.3)); out.posts.retain(|p| !takes(p[0], p[1], 0.2)); out.lamps.retain(|p| !takes(p[0], p[2], 0.2)); }

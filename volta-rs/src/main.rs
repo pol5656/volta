@@ -21,6 +21,7 @@ mod riders;
 mod render;
 mod sound;
 mod score;
+mod steps;
 mod town;
 mod trail;
 mod tram;

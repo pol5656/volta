@@ -206,9 +206,9 @@ pub fn seg_dist(x: f32, z: f32, a: [f32; 2], b: [f32; 2]) -> (f32, f32, f32) {
 }
 
 /// The streets with what stands in the window of cells: walls, posts and what lies underfoot.
-pub struct Streets { pub net: std::sync::Arc<Net>, pub walls: Grid<[f32; 4]>, pub posts: Grid<[f32; 3]>, pub rasters: HashMap<Key, Vec<i8>>, /** tram platforms: a spot on the rails, which way they run, the side one waits on */ pub halts: HashMap<(i32, i32), Vec<[f32; 5]>>, /** ways down to the metro, by squares of 64 m */ pub wells: HashMap<(i32, i32), Vec<crate::metro::Well>>, /** the houses that touch each 8 m square: outline and yards */ pub homes: HashMap<(i32, i32), Vec<(std::sync::Arc<Vec<Vec<[f32; 2]>>>, Key)>>, pub low: std::sync::Arc<crate::below::Below>, pub woods: std::sync::Arc<crate::wood::Woods> }
+pub struct Streets { pub net: std::sync::Arc<Net>, pub walls: Grid<[f32; 4]>, pub posts: Grid<[f32; 3]>, pub rasters: HashMap<Key, Vec<i8>>, /** tram platforms: a spot on the rails, which way they run, the side one waits on */ pub halts: HashMap<(i32, i32), Vec<[f32; 5]>>, /** ways down to the metro, by squares of 64 m */ pub wells: HashMap<(i32, i32), Vec<crate::metro::Well>>, /** treads of the stairs, by squares of 8 m */ pub stairs: HashMap<(i32, i32), Vec<(crate::steps::Tread, Key)>>, pub land: Option<std::sync::Arc<Land>>, /** the houses that touch each 8 m square: outline and yards */ pub homes: HashMap<(i32, i32), Vec<(std::sync::Arc<Vec<Vec<[f32; 2]>>>, Key)>>, pub low: std::sync::Arc<crate::below::Below>, pub woods: std::sync::Arc<crate::wood::Woods> }
 impl Streets {
-    pub fn new(net: std::sync::Arc<Net>) -> Self { Streets { net, walls: Grid::new(12.0), posts: Grid::new(12.0), rasters: HashMap::new(), halts: HashMap::new(), wells: HashMap::new(), homes: HashMap::new(), low: Default::default(), woods: Default::default() } }
+    pub fn new(net: std::sync::Arc<Net>) -> Self { Streets { net, walls: Grid::new(12.0), posts: Grid::new(12.0), rasters: HashMap::new(), halts: HashMap::new(), wells: HashMap::new(), stairs: HashMap::new(), land: None, homes: HashMap::new(), low: Default::default(), woods: Default::default() } }
     /// 0 road, 1 pavement, 2 grass, 3 gravel, 4 sand, -1 nothing.
     pub fn surface(&self, x: f32, z: f32) -> i8 {
         if self.low.under() { return 0; } self.lies(x, z)
@@ -227,7 +227,9 @@ impl Streets {
     /// How high the ground lies above the land: the road is the land itself.
     /// How deep the steps of a metro entrance are under the street here.
     pub fn well(&self, x: f32, z: f32) -> Option<f32> { if self.low.under() { return None; } self.wells.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32))?.iter().find_map(|w| w.down(x, z)) }
-    pub fn step(&self, x: f32, z: f32) -> f32 { if let Some(l) = self.halts.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32)) { if l.iter().any(|h| { let (dx, dz) = (x - h[0], z - h[1]); (dx * h[2] + dz * h[3]).abs() < 16.0 && (1.53..4.03).contains(&((-dx * h[3] + dz * h[2]) * h[4])) }) { return crate::tram::DECK; } } if let Some(d) = self.well(x, z) { return KERB - d; } if self.surface(x, z) == 0 { 0.0 } else { KERB } }
+    /// How high the tread of a stair lies above the land here.
+    pub fn stair(&self, x: f32, z: f32) -> Option<f32> { if self.low.under() { return None; } let l = self.stairs.get(&((x / 8.0).floor() as i32, (z / 8.0).floor() as i32))?; let h = l.iter().filter_map(|t| t.0.over(x, z)).fold(f32::MIN, f32::max); (h > f32::MIN).then(|| h - self.land.as_ref().map_or(h, |g| g.height(x, z))) }
+    pub fn step(&self, x: f32, z: f32) -> f32 { if let Some(l) = self.halts.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32)) { if l.iter().any(|h| { let (dx, dz) = (x - h[0], z - h[1]); (dx * h[2] + dz * h[3]).abs() < 16.0 && (1.53..4.03).contains(&((-dx * h[3] + dz * h[2]) * h[4])) }) { return crate::tram::DECK; } } if let Some(d) = self.well(x, z) { return KERB - d; } if let Some(h) = self.stair(x, z) { return h; } if self.surface(x, z) == 0 { 0.0 } else { KERB } }
     pub fn resolve(&self, p: &mut [f32; 2], r: f32) -> Option<Hit> {
         if self.low.under() { return self.low.hold(p, r); } self.block(p, r)
     }
