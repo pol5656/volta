@@ -36,13 +36,9 @@ impl Game {
     /// What somebody in the street does against the weather, if they mind it.
     pub fn against_weather(&self, p: &crate::folk::Person) -> Option<&'static str> {
         if matches!(p.mood, Mood::Stage | Mood::Castle | Mood::Ring | Mood::Giant | Mood::Sit | Mood::Sell | Mood::Dance | Mood::Pass) || p.scare > 0.0 { return None; } let id = p.id as i32; let h = hash(id, 76);
-        if self.rain > 0.22 + 0.25 * h { return match gait::against_rain(id) { 1 => Some("brolly"), 2 if p.v > 0.1 => Some("cover"), 0 => None, _ => Some("huddle") }; }
+        if self.has_brolly(p) { return Some("brolly"); } // see alive.rs
+        if self.rain > 0.22 + 0.25 * h { return match gait::against_rain(id) { 2 if p.v > 0.1 => Some("cover"), 0 => None, _ => Some("huddle") }; }
         if self.hot && h < 0.34 && !matches!(p.legs.front(), Some(crate::folk::Leg::Walk(_)) if p.pal.is_some()) { let q = (self.time as f32 / 6.5 + h * 40.0).fract(); if q < 0.42 { return Some(if h < 0.17 { "fan" } else { "wipe" }); } } None
-    }
-    /// Umbrellas of those too far away to be bent joint by joint.
-    pub fn umbrellas(&self, from: Vec3, v: &mut Vec<V>, i: &mut Vec<u32>) {
-        if self.rain < 0.22 || self.deep.is_some() || self.streets.low.under() { return; } let eye = self.cam.pos; let f = self.cam.rot() * Vec3::NEG_Z; let close: HashSet<u32> = self.act.close.iter().copied().collect(); let mut n = 0;
-        for p in &self.folk.all { if p.on != On::Street || p.held || close.contains(&p.id) || p.lift != 0.0 || (p.x - eye.x).abs() > 75.0 || (p.z - eye.z).abs() > 75.0 { continue; } let d = Vec3::new(p.x - eye.x, 0.0, p.z - eye.z); if d.length() > 75.0 || d.dot(f) < -2.0 || n > 70 || self.against_weather(p) != Some("brolly") { continue; } n += 1; let h = self.act.rigs.rigs[p.who].h / 1.75; let (s, c) = p.yaw.sin_cos(); let y = self.land.open(p.x, p.z) + self.streets.step(p.x, p.z); gait::umbrella(Vec3::new(p.x + (c * 0.17 + s * 0.30) * h, y + 1.36 * h, p.z + (s * 0.17 - c * 0.30) * h), p.yaw, p.id as i32, &mut crate::fest::Draw { v, i, from }); }
     }
     /// The ground under a foot of the player, wherever they are.
     pub fn footing(&self, x: f32, z: f32) -> f32 {
