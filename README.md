@@ -6,7 +6,7 @@
 
 ![La plaça de Catalunya i l’Eixample des de l’aire, a última hora de la tarda, amb Collserola al fons](docs/fotos/ciutat.webp)
 
-Volta Enhanced és un port a Rust de [Volta](https://github.com/jcllobet/volta/), el joc de navegador de jcllobet, amb moltes millores noves. Dibuixa amb wgpu (Vulkan, Metal o DirectX 12), sense navegador, i traça la llum amb raigs si la targeta gràfica ho permet.
+Volta Enhanced és un port a Rust de [Volta](https://github.com/jcllobet/volta/), el joc de navegador de jcllobet, amb moltes millores noves. Dibuixa amb wgpu (Vulkan, Metal o DirectX 12), sense navegador, i traça la llum amb raigs en qualsevol targeta gràfica, encara que no tingui circuits per fer-ho.
 
 ## Una ciutat que segueix el calendari
 
@@ -84,6 +84,7 @@ També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres
 ## Què hi ha de nou respecte a l’original
 
 - **Programa natiu** en Rust, amb llum traçada, reflexos i ombres dels fanals.
+- **Llum traçada amb raigs:** la llum rebota de paret a paret, i cada carrer té la seva ombra i el seu color segons l’hora.
 - **Llum de cine:** sol càlid, ombres blavoses que s’estoven amb la distància, núvols amb volum i raigs entre les fulles dels plàtans. Si la targeta gràfica no hi arriba, baixa de nivell sola.
 - **Música pròpia que segueix l’hora:** jazz tranquil a la nit, amb piano elèctric, contrabaix i escombretes, i tonades alegres d’ocarina i clarinet durant el dia.
 - **Rondes i túnels:** 37 km de vies sota terra, i carrers sense bonys.
@@ -93,7 +94,7 @@ També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres
 - **Física de cossos:** la gent cau, rodola i s’aixeca, i cadires, papereres i senyals surten volant.
 - **Activitats per jugar:** fer un castell, ballar sardanes, petanca, tocar el violí, ronda de tapes i un àlbum de dotze fotos.
 - **Proeses:** salts en paracaigudes, penals al Camp Nou, el cop al banc i repartir menjar amb moto.
-- **Detalls que donen vida:** animals, balcons, paraigües, fulles, lluna i oficis que encara criden pel carrer.
+- **Detalls que donen vida:** animals, balcons, palmeres que es gronxen amb el vent, paraigües, fulles, lluna i oficis que encara criden pel carrer.
 - **So nou:** veus amb entonació, passes segons el terra, ràdio i una música que segueix el que fas.
 - **Tres llengües:** català, castellà i anglès, amb `I`.
 

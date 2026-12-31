@@ -6,7 +6,7 @@
 
 ![La plaza de Catalunya y el Eixample desde el aire, a última hora de la tarde, con Collserola al fondo](docs/fotos/ciutat.webp)
 
-Volta Enhanced es un port a Rust de [Volta](https://github.com/jcllobet/volta/), el juego de navegador de jcllobet, con muchas mejoras nuevas. Dibuja con wgpu (Vulkan, Metal o DirectX 12), sin navegador, y traza la luz con rayos si la tarjeta gráfica lo permite.
+Volta Enhanced es un port a Rust de [Volta](https://github.com/jcllobet/volta/), el juego de navegador de jcllobet, con muchas mejoras nuevas. Dibuja con wgpu (Vulkan, Metal o DirectX 12), sin navegador, y traza la luz con rayos en cualquier tarjeta gráfica, aunque no tenga circuitos para hacerlo.
 
 ## Una ciudad que sigue el calendario
 
@@ -84,6 +84,7 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 ## Qué hay de nuevo respecto al original
 
 - **Programa nativo** en Rust, con luz trazada, reflejos y sombras de las farolas.
+- **Luz trazada con rayos:** la luz rebota de pared en pared, y cada calle tiene su sombra y su color según la hora.
 - **Luz de cine:** sol cálido, sombras azuladas que se suavizan con la distancia, nubes con volumen y rayos entre las hojas de los plátanos. Si la tarjeta gráfica no llega, baja de nivel sola.
 - **Música propia que sigue la hora:** jazz tranquilo de noche, con piano eléctrico, contrabajo y escobillas, y melodías alegres de ocarina y clarinete durante el día.
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
@@ -93,7 +94,7 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 - **Física de cuerpos:** la gente cae, rueda y se levanta, y sillas, papeleras y señales salen volando.
 - **Actividades para jugar:** subir un castell, bailar sardanas, petanca, tocar el violín, ronda de tapas y un álbum de doce fotos.
 - **Proezas:** saltos en paracaídas, penaltis en el Camp Nou, el golpe al banco y repartir comida en moto.
-- **Detalles que dan vida:** animales, balcones, paraguas, hojas, luna y oficios que aún se anuncian por la calle.
+- **Detalles que dan vida:** animales, balcones, palmeras que se mecen con el viento, paraguas, hojas, luna y oficios que aún se anuncian por la calle.
 - **Sonido nuevo:** voces con entonación, pasos según el suelo, radio y una música que sigue lo que haces.
 - **Tres idiomas:** catalán, castellano e inglés, con `I`.
 

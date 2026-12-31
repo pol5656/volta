@@ -15,7 +15,7 @@ pub const STREET: u32 = 16; pub const SHOP: u32 = 32; pub const RAIL: u32 = 64; 
 pub struct Put { pub model: u16, pub inst: Inst }
 pub struct Built {
     pub key: Key, pub ground: (Vec<V>, Vec<u32>), pub walls: (Vec<W>, Vec<u32>), /// what the ground and the houses are made of, for the rays
-    pub facts: [Vec<u32>; 2], /// how many of the wall indices are balconies, at the end
+    pub facts: [Vec<u32>; 2], /** boxes round the ground and the walls, for cards without circuits for rays */ pub trees: [crate::bvh::Solid; 2], /// how many of the wall indices are balconies, at the end
     pub fine: u32, /** the skin over the crowns of the woods */ pub skin: (Vec<V>, Vec<u32>), pub y: [f32; 2], pub puts: Vec<Put>, pub solid: Vec<[f32; 4]>, pub posts: Vec<[f32; 3]>, /** the houses that stand on the ground: outline, then yards */ pub homes: Vec<Vec<Vec<[f32; 2]>>>, pub rasters: Vec<(Key, Vec<i8>)>, pub lamps: Vec<[f32; 3]>, /** places to lean on the rail of a balcony: where the feet go, and which way they look */ pub rails: Vec<[f32; 4]>, /** flower pots, hung on the outside of the rail */ pub pots: Vec<[f32; 4]>,
     /// roofs a bird can stand on (height, outline), and shop fronts that can carry a name (middle of the board, outward, width)
     pub roofs: Vec<(f32, Vec<[f32; 2]>)>, pub fronts: Vec<([f32; 3], [f32; 2], f32)>,
@@ -135,7 +135,7 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     let (ox, oz) = (key.0 as f32 * CELL, key.1 as f32 * CELL);
     let wells: Vec<&crate::metro::Well> = c.wells.iter().filter(|w| (w.x - ox - CELL / 2.0).abs() < CELL / 2.0 + 12.0 && (w.z - oz - CELL / 2.0).abs() < CELL / 2.0 + 12.0).collect(); let low = c.land.low.holes(ox - 40.0, oz - 40.0, ox + CELL + 40.0, oz + CELL + 40.0); let mut open = low.clone(); open.extend(wells.iter().filter(|w| w.open()).map(|w| w.hole()));
     let mut m = Maker { woods: &c.woods, holes: open, land: &c.land, ox, oz, v: Vec::new(), i: Vec::new(), weld: HashMap::new() };
-    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), fine: 0, skin: c.woods.skin(key, &c.land), y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rails: Vec::new(), pots: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), homes: Vec::new(), fronts: Vec::new() };
+    let mut out = Built { key, ground: Default::default(), walls: Default::default(), facts: Default::default(), trees: Default::default(), fine: 0, skin: c.woods.skin(key, &c.land), y: [f32::MAX, f32::MIN], puts: Vec::new(), solid: Vec::new(), posts: Vec::new(), rails: Vec::new(), pots: Vec::new(), rasters: Vec::new(), lamps: Vec::new(), roofs: Vec::new(), homes: Vec::new(), fronts: Vec::new() };
     ground(&p, &mut m, &mut out);
     paint(c, &p, &mut m, key, &out.rasters);
     let none = Value::Null; let more = c.extra.get(&name).unwrap_or(&none); crate::extra::lawns(more, &mut m, &mut out);
@@ -162,6 +162,7 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     for v in &out.skin.0 { out.y[1] = out.y[1].max(v.pos[1]); }
     for v in &out.walls.0 { out.y[1] = out.y[1].max(v.pos[1]); }
     crate::rays::facts(&m.v, &m.i, &mut out.facts[0]); crate::rays::wall_facts(&out.walls.0, &out.walls.1[..out.walls.1.len() - out.fine as usize], &mut out.facts[1]);
+    if crate::rays::BOXES.load(std::sync::atomic::Ordering::Relaxed) { let w = &out.walls; let n = w.1.len() - out.fine as usize; out.trees = [crate::bvh::solid(|k| m.v[k as usize].pos, &m.i), crate::bvh::solid(|k| w.0[k as usize].pos, &w.1[..n])]; }
     out.ground = (m.v, m.i);
     Some(out)
 }

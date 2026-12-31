@@ -29,6 +29,7 @@ mod under;
 mod voices;
 mod extra;
 mod rooms;
+mod bvh;
 mod post;
 mod wood;
 mod world;
@@ -47,7 +48,8 @@ const HELP: &str = "volta-enhanced [options]
   --view 0|1        own eyes or from behind            --mute  no sound   --fresh  without the saved progress
   --lang ca|es|en   the language (default: Catalan, or what was chosen last; I changes it in the game)
   --light L         off, low, high or cinema: how much is done for the light (default: what suits the graphics card)
-  --norays          trace in the picture alone, as on a card that cannot cast rays
+  --norays          look for light in the picture alone, without casting rays
+  --ownrays         find what rays meet without the circuits that newer cards have for it
   --novsync         as many frames as the graphics card can make
   --shot FILE.png   draw one picture without a window; --map with the map open, --after SECONDS of riding,
                     --fly X,Y,Z,YAW,PITCH from there (Y over the ground, degrees)
@@ -127,7 +129,7 @@ fn run() -> Result<(), String> {
     if let Some(t) = val("--time") { let h = match t.as_str() { "morning" => 9.5, "noon" => 13.0, "golden" => { game.clock.sunset() - 0.75 } "night" => 22.0, t => t.split_once(':').and_then(|(h, m)| Some(h.parse::<f32>().ok()? + m.parse::<f32>().ok()? / 60.0)).ok_or(format!("no such time: {t}"))? }; game.set_time(clock::at(day, h)); }
     if has("--rain") || has("--dry") { game.sky = Some(has("--rain")); game.rain = has("--rain") as i32 as f32; game.snap_light(); }
     if let Some(v) = val("--view") { game.bike.view = (v != "0") as u8; }
-    if let Some(l) = val("--light") { game.level = Some(["off", "low", "high", "cinema"].iter().position(|n| *n == l).ok_or(format!("no such light: {l}"))? as u8); } game.rays = !has("--norays"); game.inspect = has("--inspect");
+    if let Some(l) = val("--light") { game.level = Some(["off", "low", "high", "cinema"].iter().position(|n| *n == l).ok_or(format!("no such light: {l}"))? as u8); } game.rays = if has("--norays") { rays::How::Not } else if has("--ownrays") { rays::How::Own } else { rays::How::Card }; game.inspect = has("--inspect");
     let checking = ["--sim", "--bench", "--shot", "--demo"].iter().any(|k| has(k)); let placed = has("--at") || has("--start"); if !checking { if !has("--fresh") { let at = (game.bike.x, game.bike.z, game.bike.yaw); game.restore(); if placed { game.go_to(at.0, at.1, at.2); } } if has("--mute") { game.volume = 0.0; } match sound::Sound::open(&dir, &format!("{root}/assets"), game.volume) { Ok(s) => game.sound = Some(s), Err(e) => eprintln!("no sound: {e}") } }
     let secs = |k: &str| val(k).map(|s| s.parse::<f32>().map_err(|_| format!("{k} wants a number of seconds"))).transpose();
     let tape = val("--tape"); if tape.is_some() && checking { game.sound = Some(sound::Sound::record(&dir, &format!("{root}/assets"))?); } let keep = |g: &Game| match (&tape, &g.sound) { (Some(f), Some(s)) => s.write(f), _ => Ok(()) };

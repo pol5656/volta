@@ -1,7 +1,7 @@
 // Everything is measured from the camera, so that ten kilometres from the origin nothing trembles. Depth runs from 1 (near) to 0 (far).
 struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32>, moon: vec4<f32>, day: vec4<f32> };
 // before: the last frame's vp. rx, ry, rz: the way through a dot of the picture; their fourth numbers, where the rider is. dcam: how far the camera moved, frame number. dhero: the rider, and 1 if there is a last frame.
-// rt: level (0 none, 1 light, 2 and mirrors), rays a dot, frames to gather over, 1 to look at what the rays see. size: the picture in dots; 1 if post.rs develops it
+// rt: level (0 none, 1 light, 2 and mirrors), rays a dot, frames to gather over, 1 to look at what the rays see. size: the picture in dots; 1 if post.rs develops it; the wind, from .3 to 1.5
 // air: 1 below the street, how wet it is, share of shops that are open
 // m: time, night, fog per metre, exposure. n: lamps in use, cloud, near half width of the shadow, far half width
 @group(0) @binding(0) var<uniform> g: G;
@@ -24,9 +24,16 @@ struct IV { @location(0) pos: vec3<f32>, @location(1) nm: vec4<f32>, @location(2
 struct II { @location(8) at: vec3<f32>, @location(9) yaw: f32, @location(10) s: vec2<f32>, @location(11) tint: vec4<f32>, @location(12) phase: f32 };
 struct VO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @location(1) n: vec3<f32>, @location(2) col: vec4<f32>, @location(3) uv: vec2<f32>, @location(4) @interpolate(flat) mat: u32, @location(5) l: vec3<f32> };
 
+/// What the wind does to a leaf. Gusts run through the city, so that one tree after another takes them; a palm frond nods about its foot.
+fn blown(at: vec3<f32>, i: II, uv: vec2<f32>) -> vec3<f32> {
+  let run = vnoise((i.at.xz - vec2(.86, .5) * g.m.x * 5.) / 17.); let w = g.size.w * (.45 + 1.1 * run); let to = turn(vec3(.86, 0., .5), -i.yaw); let t = g.m.x;
+  if (uv.x > .25 && uv.x < .5 && uv.y > 4. / 7. && uv.y < 5. / 7.) { // the picture of palm leaves
+    let k = min(length(at.xz) / 3., 1.3); let q = dot(normalize(at.xz + 1e-4), vec2(3.1, 5.3)) + i.phase * 40.; let nod = .6 * sin(t * 1.6 + q) + .3 * sin(t * 3.9 + q * 2.3) + .12 * sin(t * 9. + q * 5. + at.y * 3.); return k * k * w * (to * (.20 + .16 * nod) + vec3(0., .26 * nod - .05, 0.)); }
+  let q = t * 1.3 + i.phase * 40. + dot(at, vec3(1.7, .9, 2.3)); return (vec3(sin(q), .4 * sin(q * 1.7), cos(q * .9)) * (.012 + .022 * w) + to * w * (.03 + .03 * sin(t * 1.1 + i.phase * 40.))) * min(at.y * i.s.y * .15, 1.);
+}
 fn place(v: IV, i: II) -> VO {
   var o: VO; var p = v.pos * vec3(i.s.x, i.s.y, i.s.x); let mat = v.mat.w;
-  if (mat == 10u) { let t = g.m.x * 1.3 + i.phase * 40. + dot(v.pos, vec3(1.7, .9, 2.3)); p += vec3(sin(t), .4 * sin(t * 1.7), cos(t * .9)) * .02 * min(p.y * .15, 1.); }
+  if (mat == 10u) { p += blown(v.pos, i, v.uv); }
   if (i.phase > 8.) { p.y -= p.z * (i.phase - 10.); } // on a slope
   o.r = turn(p, i.yaw) + (i.at - g.cam.xyz); o.p = g.vp * vec4(o.r, 1.); o.n = turn(v.nm.xyz, i.yaw); o.l = p;
   var c = v.col.rgb * v.col.rgb; let t = i.tint.rgb * i.tint.rgb;
@@ -45,7 +52,7 @@ fn shade(r: vec3<f32>, n: vec3<f32>, at: vec4<f32>) -> f32 {
   if (g.rt.x > 1.5) { // the farther what is in the way, the softer the edge: leaves above the street, and the bin beside one
     let wide = select(76., 460., k == 1); let a = fract(52.9829189 * fract(dot(at.xy, vec2(.06711056, .00583715)))) * 6.283; let reach = min(.42 / wide, 14. / 2048.); var hit = 0.; var deep = 0.;
     for (var j = 0; j < 8; j++) { let t = f32(j) * 2.399963 + a; let q = uv + vec2(cos(t), sin(t)) * sqrt((f32(j) + .5) / 8.) * reach; let z = textureLoad(tShadow, clamp(vec2<i32>(q * 2048.), vec2(0), vec2(2047)), k, 0); if (z < p.z - .00010) { hit += 1.; deep += z; } }
-    if (hit < .5) { return 1.; } let gap = (p.z - deep / hit) * 840.; let soft = clamp(gap * .0105 / wide, .8 / 2048., 14. / 2048.); let up = clamp(dot(n, g.sun.xyz), .25, 1.); let z = p.z - soft * wide * sqrt(1. - up * up) / up * .8 / 840. - .00003; var o = 0.; let m = select(18, 9, k == 1);
+    if (hit < .5) { return 1.; } let gap = (p.z - deep / hit) * 840.; let soft = clamp(gap * .0056 / wide, .8 / 2048., 14. / 2048.); let up = clamp(dot(n, g.sun.xyz), .25, 1.); let z = p.z - soft * wide * sqrt(1. - up * up) / up * .8 / 840. - .00003; var o = 0.; let m = select(18, 9, k == 1);
     for (var j = 0; j < m; j++) { let t = f32(j) * 2.399963 + a; o += textureSampleCompareLevel(tShadow, sShadow, uv + vec2(cos(t), sin(t)) * sqrt((f32(j) + .5) / f32(m)) * soft, k, z); }
     return mix(o / f32(m), 1., select(0., smoothstep(.8, .98, max(abs(p.x), abs(p.y))), k == 1));
   }
@@ -91,11 +98,13 @@ fn light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
   let d = length(r); let v = -r / max(d, .001); let nl = dot(s.n, g.sun.xyz); var sh = 0.; if (nl > 0. || s.thin > 0.) { sh = shade(r, face, at) * (1. - s.dim); } let traced = g.rt.x > .5; let leaf = dot(face, face) < .5;
   var amb = open_light(s.n); var known = 0.; var shut = 1.; // shut: how much less light arrives here than in the open
   if (traced && d < 520.) { let q = gathered(at.xy, r, select(face, vec3(0., 1., 0.), leaf), leaf); let far = smoothstep(380., 510., d); known = 1. - far; let few = amb * mix(.55, 1., smoothstep(40., 300., d)); let e = mix(few, q.rgb, q.w); shut = mix(clamp(lum(e) / max(lum(amb), .001) * 1.25, .12, 1.), 1., far); amb = mix(e, amb, far); if (g.rt.w > .5) { return vec4(done(q.rgb), 1.); } }
-  amb *= s.ao; let sun = g.sunc.rgb * sh * drift(r); var c = s.c * (1. - s.metal) * (amb + sun * (max(nl, 0.) + s.thin * (.46 * max(-nl, 0.) + .12) * vec3(1.18, 1.10, .55)));
+  if (leaf) { amb += g.sunc.rgb * max(g.sun.y, 0.) * vec3(.13, .115, .085) * smoothstep(.02, .5, g.sun.y) * (.55 - .45 * s.n.y); } // what the sunlit ground throws up into a crown
+  amb *= s.ao; let sun = g.sunc.rgb * sh * drift(r); var c = s.c * (1. - s.metal) * (amb + sun * (max(nl, 0.) + s.thin * (.50 * max(-nl, 0.) + .14) * vec3(1.10, 1.05, .60)));
   let f0 = mix(vec3(.04), s.c, s.metal); let fr = f0 + (max(vec3(s.gloss), f0) - f0) * pow(1. - max(dot(s.n, v), 0.), 5.);
   if (s.gloss > .05) { let q = reflect(-v, s.n); var e: vec3<f32>; if (g.rt.x > 1.5 && s.gloss > .6 && d < 260.) { e = mirror(r, face, normalize(vec3(q.x, select(q.y, max(q.y, .01), face.y > .9), q.z)), at); } else { e = sky(vec3(q.x, abs(q.y) + .02, q.z), false) * mix(.45, 1., smoothstep(-.15, .3, q.y)) * shut; } c += e * fr * s.gloss * s.ao; let h = normalize(v + g.sun.xyz); let pw = exp2(4. + s.gloss * 7.); c += sun * fr * pow(max(dot(s.n, h), 0.), pw) * (pw * .04) * max(nl, 0.); }
   if (g.m.y > .02 && known < .99) { let k = i32(g.n.x); for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); if (dd > 900.) { continue; } let l = q / sqrt(dd); let w = 1. - dd / 900.; c += (1. - known) * s.c * select(vec3(1., .62, .3), vec3(.8, .74, .64), g.air.w > .5) * g.m.y * 34. * w * w * max(dot(s.n, l) * .8 + .2, 0.) * smoothstep(-.1, .5, l.y) / (dd + 22.); } }
-  if (traced) { c *= select(opened.x, min(opened.x, 1.), g.air.w > .5); } c += s.glow; let fog = 1. - exp(-d * g.m.z * exp(-max(g.cam.y + r.y, 0.) * .0022)); let dir = r / max(d, .001);
+  if (traced) { var o = select(opened.x, min(opened.x, 1.), g.air.w > .5); if (leaf) { o = min(o, mix(1., o, .45)); } c *= o; } // the eye opens for the street, not for the crowns against the sky
+  c += s.glow; let fog = 1. - exp(-d * g.m.z * exp(-max(g.cam.y + r.y, 0.) * .0022)); let dir = r / max(d, .001);
   c = mix(c, sky(vec3(dir.x, max(dir.y, .02), dir.z), false), fog); return vec4(done(c * g.m.w), 1.);
 }
 
@@ -166,7 +175,7 @@ fn lamplit(i: VO, n: vec3<f32>, w: vec2<f32>) -> S {
   let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
   if (i.mat == 10u) {
     let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7, gy * .7); if (t.a < .36) { discard; }
-    var s: S; s.c = t.rgb * i.col.rgb * 2.; s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = .25 + .75 * i.col.a; s.thin = 1.; return light(s, i.r, vec3(0.), i.p);
+    var s: S; s.c = t.rgb * i.col.rgb * 2.; if (i.uv.x > .25 && i.uv.x < .5 && i.uv.y > 4. / 7. && i.uv.y < 5. / 7.) { s.c *= vec3(.70, .84, .74); } s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = .42 + .58 * i.col.a; s.thin = 1.; return light(s, i.r, vec3(0.), i.p);
   }
   if (i.mat == 30u) { // somebody: their own picture, coloured by what they wear
     let hair = i.col.a > 100.; let t = textureSampleGrad(tBody, sLeaf, i.uv, i32(i.col.a - select(0., 128., hair) + .5), gx * .6, gy * .6); if (t.a < select(.13, .4, hair)) { discard; } let k = select(clamp((t.a - .25) / .749, 0., 1.), 1., hair); // the rim of a gap in the hair is hair too
@@ -297,7 +306,7 @@ fn lights(uv: vec2<f32>, px: f32, h: f32) -> vec2<f32> {
 
 // ---------- shadows: what throws them, seen from the sun
 struct SO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) @interpolate(flat) mat: u32 };
-@vertex fn vs_shadow_model(v: IV, i: II) -> SO { var q = v.pos * vec3(i.s.x, i.s.y, i.s.x); if (i.phase > 8.) { q.y -= q.z * (i.phase - 10.); } let r = turn(q, i.yaw) + (i.at - g.cam.xyz); var o: SO; o.p = g.shadow[pass_.x] * vec4(r, 1.); o.uv = v.uv; o.mat = v.mat.w; return o; }
+@vertex fn vs_shadow_model(v: IV, i: II) -> SO { var q = v.pos * vec3(i.s.x, i.s.y, i.s.x); if (v.mat.w == 10u) { q += blown(v.pos, i, v.uv); } if (i.phase > 8.) { q.y -= q.z * (i.phase - 10.); } let r = turn(q, i.yaw) + (i.at - g.cam.xyz); var o: SO; o.p = g.shadow[pass_.x] * vec4(r, 1.); o.uv = v.uv; o.mat = v.mat.w; return o; }
 @fragment fn fs_shadow(i: SO) { let a = textureSampleLevel(tLeaf, sLeaf, i.uv, 1.).a; if (i.mat == 10u && a < .36) { discard; } }
 @vertex fn vs_shadow_wall(v: WV, i: II) -> @builtin(position) vec4<f32> { return g.shadow[pass_.x] * vec4(v.pos + (i.at - g.cam.xyz), 1.); }
 

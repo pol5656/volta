@@ -6,7 +6,7 @@
 
 ![Plaça de Catalunya and the Eixample from the air, late in the afternoon, with the Collserola hills behind](docs/fotos/ciutat.webp)
 
-Volta Enhanced is a Rust port of [Volta](https://github.com/jcllobet/volta/), the browser game by jcllobet, with many new improvements. It draws with wgpu (Vulkan, Metal or DirectX 12), needs no browser, and traces light with rays where the graphics card can.
+Volta Enhanced is a Rust port of [Volta](https://github.com/jcllobet/volta/), the browser game by jcllobet, with many new improvements. It draws with wgpu (Vulkan, Metal or DirectX 12), needs no browser, and traces light with rays on any graphics card, even one without circuits for it.
 
 ## A city that follows the calendar
 
@@ -84,6 +84,7 @@ There are also swifts that scream at dusk from April to August, gulls, parakeets
 ## What is new compared with the original
 
 - **A native program** in Rust, with traced light, reflections and shadows from street lamps.
+- **Light traced with rays:** light bounces from wall to wall, and every street has its own shade and colour by the hour.
 - **Cinema light:** a warm sun, bluish shadows that soften with distance, clouds with volume and rays between the leaves of the plane trees. Where the graphics card cannot keep up, it steps down by itself.
 - **Its own music, by the hour:** calm jazz at night, with electric piano, double bass and brushes, and cheerful tunes on ocarina and clarinet by day.
 - **Ring roads and tunnels:** 37 km of roads below ground, and streets without humps.
@@ -93,7 +94,7 @@ There are also swifts that scream at dusk from April to August, gulls, parakeets
 - **Body physics:** people fall, roll and get up, and chairs, bins and signs go flying.
 - **Activities to play:** climb a castell, dance sardanes, petanca, busk with a violin, a round of tapas, and an album of twelve photos.
 - **Feats:** parachute jumps, penalties at the Camp Nou, the bank job, and delivering food by motorbike.
-- **Details that bring it to life:** animals, balconies, umbrellas, leaves, the moon, and trades that still announce themselves in the street.
+- **Details that bring it to life:** animals, balconies, palms that sway in the wind, umbrellas, leaves, the moon, and trades that still announce themselves in the street.
 - **New sound:** voices with intonation, footsteps that depend on the ground, radio, and music that follows what you do.
 - **Three languages:** Catalan, Spanish and English, with `I`.
 
