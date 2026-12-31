@@ -21,6 +21,7 @@ mod riders;
 mod render;
 mod sound;
 mod score;
+mod porch;
 mod steps;
 mod town;
 mod trail;
@@ -137,7 +138,7 @@ fn run() -> Result<(), String> {
     if val("--shot").is_some() || bench.is_some() {
         let a = game.open(&instance, None, size)?; println!("{} ({:?}), {}x{}", a.get_info().name, a.get_info().backend, size[0], size[1]); game.wait_for_city(); if has("--map") { game.press(KeyCode::KeyM); }
         if let Some(d) = val("--do") { game.perform(&d)?; } if let Some(s) = bench { game.bench(s)?; }
-        if let Some(f) = val("--shot") { game.shot(&f, secs("--after")?.unwrap_or(0.0), val("--fly").and_then(|s| { if let Some(k) = s.strip_prefix("face,") { return game.facing(k.parse().unwrap_or(0)); } let n: Vec<f32> = s.split(',').filter_map(|v| v.parse().ok()).collect(); (n.len() == 5).then(|| [n[0], n[1], n[2], n[3], n[4]]) }))?; }
+        if let Some(f) = val("--shot") { game.shot(&f, secs("--after")?.unwrap_or(0.0), val("--fly").and_then(|s| { if let Some(k) = s.strip_prefix("church,") { return game.porch(k.parse().unwrap_or(12.0)); } if let Some(k) = s.strip_prefix("face,") { return game.facing(k.parse().unwrap_or(0)); } let n: Vec<f32> = s.split(',').filter_map(|v| v.parse().ok()).collect(); (n.len() == 5).then(|| [n[0], n[1], n[2], n[3], n[4]]) }))?; }
         keep(&game)?; let m = lang::missed(); if !m.is_empty() { println!("not translated: {}", m.join(" | ")); }
         return Ok(());
     }

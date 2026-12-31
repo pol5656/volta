@@ -56,7 +56,7 @@ impl Stairs {
     }
     /// Builds the treads whose middle lies in this cell. shut: where a house or a landmark stands; those bring their own.
     pub fn lay(&self, c: &Ctx, key: Key, m: &mut Maker, out: &mut Built, shut: impl Fn(f32, f32) -> bool) {
-        let high = |p: [f32; 2]| c.land.height(p[0], p[1]); let (tread, front, side, iron) = (rgba([0.43, 0.41, 0.37], 1.0), rgba([0.27, 0.255, 0.23], 1.0), rgba([0.33, 0.31, 0.275], 1.0), rgba([0.05, 0.055, 0.055], 1.0));
+        let high = |p: [f32; 2]| c.land.height(p[0], p[1]); let (tread, front, side) = (rgba([0.43, 0.41, 0.37], 1.0), rgba([0.27, 0.255, 0.23], 1.0), rgba([0.33, 0.31, 0.275], 1.0));
         for (l, off, all) in self.by.get(&key).into_iter().flatten().flat_map(|i| { let all = Way::new(self.lines.of(*i as usize)); let mut off = 0.0; let dots: std::rc::Rc<Vec<(f32, [f32; 2])>> = std::rc::Rc::new(if all.p.len() < 2 { Vec::new() } else { (0..=(all.long() / 0.3) as usize).map(|k| (k as f32 * 0.3, all.at(k as f32 * 0.3))).collect() }); split(all.p).into_iter().map(|l| { let o = off; off += Way::new(l.clone()).long(); (l, o, dots.clone()) }).collect::<Vec<_>>() }) {
             let mut w = Way::new(l); let long = w.long(); if long < 0.5 || w.p.len() < 2 { continue; } let some = (long.ceil() as usize).max(3);
             let spots: Vec<f32> = (0..some).map(|k| long * (k as f32 + 0.5) / some as f32).collect();
@@ -82,15 +82,19 @@ impl Stairs {
             if climb < RAILED { continue; } let top = |v: f32| { let k = ((v / long * n as f32) as usize).min(n); rows.iter().rev().find(|r| r.0 <= k).map_or(g[k], |r| r.2) }; let posts = (long / 1.6).ceil() as usize;
             for o in if half > 1.5 { &[-1.0f32, 1.0][..] } else { &[1.0] } { let o = o * (half - 0.08); let at = |k: usize| { let v = 0.1 + (long - 0.2) * k as f32 / posts as f32; (w.side(v, o), top(v), w.dir(v)) };
                 for k in 0..posts { let ((p, y, d), (q, z, t)) = (at(k), at(k + 1)); if d[0] * t[0] + d[1] * t[1] < 0.8 { continue; } let mid = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0]; if ((mid[0] / CELL).floor() as i32, (mid[1] / CELL).floor() as i32) != key || barred(mid) { continue; }
-                    block(m, p[0], p[1], d, 0.018, 0.018, y, y + 0.92, iron); if k + 1 == posts { block(m, q[0], q[1], d, 0.018, 0.018, z, z + 0.92, iron); }
-                    let n = [-d[1] * 0.025, d[0] * 0.025]; let e = m.v.len() as u32; for (a, h) in [(p, y), (q, z)] { for (k, u) in [(-1.0f32, 0.90f32), (1.0, 0.90), (1.0, 0.95), (-1.0, 0.95)] { m.v.push(V { pos: [a[0] + n[0] * k - m.ox, h + u, a[1] + n[1] * k - m.oz], nm: nm([-d[1] * k * 0.7, if u > 0.92 { 0.7 } else { -0.7 }, d[0] * k * 0.7], 1), col: iron, uv: 0 }); } }
-                    for k in 0..4u32 { let (a, b) = (e + k, e + (k + 1) % 4); m.i.extend([a, b, b + 4, a, b + 4, a + 4]); } } }
+                    rail(m, (p, y), (q, z), k + 1 == posts); } }
         }
         // nothing else stands on a stair: neither trees nor lamps nor benches
         let mut at: HashMap<(i32, i32), Vec<Tread>> = HashMap::new(); for t in &out.stairs { for k in reach(t) { at.entry(k).or_default().push(*t); } }
         let on = |x: f32, z: f32| at.get(&((x / 8.0).floor() as i32, (z / 8.0).floor() as i32)).into_iter().flatten().any(|t| t.over(x, z).is_some()); if at.is_empty() { return; }
         out.puts.retain(|p| !on(p.inst.pos[0], p.inst.pos[2])); out.posts.retain(|p| !on(p[0], p[1])); out.lamps.retain(|p| !on(p[0], p[2]));
     }
+}
+/// A post and the bar to the next one; last: that one's post too.
+pub fn rail(m: &mut Maker, (p, y): ([f32; 2], f32), (q, z): ([f32; 2], f32), last: bool) {
+    let iron = rgba([0.05, 0.055, 0.055], 1.0); let l = (q[0] - p[0]).hypot(q[1] - p[1]).max(1e-3); let d = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; block(m, p[0], p[1], d, 0.018, 0.018, y, y + 0.92, iron); if last { block(m, q[0], q[1], d, 0.018, 0.018, z, z + 0.92, iron); }
+    let n = [-d[1] * 0.025, d[0] * 0.025]; let e = m.v.len() as u32; for (a, h) in [(p, y), (q, z)] { for (k, u) in [(-1.0f32, 0.90f32), (1.0, 0.90), (1.0, 0.95), (-1.0, 0.95)] { m.v.push(V { pos: [a[0] + n[0] * k - m.ox, h + u, a[1] + n[1] * k - m.oz], nm: nm([-d[1] * k * 0.7, if u > 0.92 { 0.7 } else { -0.7 }, d[0] * k * 0.7], 1), col: iron, uv: 0 }); } }
+    for k in 0..4u32 { let (a, b) = (e + k, e + (k + 1) % 4); m.i.extend([a, b, b + 4, a, b + 4, a + 4]); }
 }
 /// The squares of 8 m a tread touches.
 pub fn reach(t: &Tread) -> Vec<(i32, i32)> { let b = t.bounds(); let f = |v: f32| (v / 8.0).floor() as i32; (f(b[0])..=f(b[2])).flat_map(|i| (f(b[1])..=f(b[3])).map(move |j| (i, j))).collect() }

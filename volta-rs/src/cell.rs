@@ -141,8 +141,8 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     ground(&p, &mut m, &mut out);
     paint(c, &p, &mut m, key, &out.rasters);
     let none = Value::Null; let more = c.extra.get(&name).unwrap_or(&none); crate::extra::lawns(more, &mut m, &mut out);
-    for q in crate::extra::list(more, "church") { crate::extra::church(c, q, &m, &mut out); }
     let shut = houses(c, &p, &name, more, &mut m, &mut out);
+    for q in crate::extra::list(more, "church") { crate::extra::church(c, q, &mut m, &mut out, &shut); }
     crate::extra::walls(c, more, key, &mut m, &mut out);
     let iron = &c.tram["cells"][&name]; let mut masts = Vec::new(); crate::tram::lay(c, iron, key, &mut m, &out.rasters, &mut masts);
     c.trails.lay(c, key, &mut m, &mut out);

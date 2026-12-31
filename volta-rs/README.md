@@ -108,6 +108,8 @@ After pulling these changes run `node volta-rs/bake/bake.mjs` again: the plants 
 
 Known limits: the land knows a height every 8 m, so 1642 flights that climb less than 30 cm on it are left out, short ones before a door or a square among them. The width is a guess. Zigzags with flights a metre apart come out cramped. `--do 'foot; walk X,Z'` walks to a place and tells how the ground went.
 
+`porch.rs` gives the churches of `extra.json` a landing and steps down to the street, straight on where there is room and to the sides where there is not; where the street touches the front, the door stays level with it. The floor of a church goes up to 4.8 m over the street to suit the hill under it. `data/churches.json` corrects a church by hand: which end is the front, year, tower, how high the door lies, colour of the stone. `--fly church,14` takes a picture of the nearest church from 14 m before its door.
+
 ## Ring roads and tunnels
 
 `public/data/streets.json` has no tunnels, so a ring road breaks off at every cover. This port adds them: 37 km in 260 pieces (Ronda de Dalt, Ronda Litoral, Ronda del Mig, Plaça d'Espanya, Glòries, Rovira, Travessera de Dalt and others), and it lays the ring roads that streets pass over in open cuttings. Traffic uses them, and so can you: riding, driving or walking. The map shows them as pale bands and the way for cars leads through them.
