@@ -14,7 +14,7 @@ const RISER: f32 = 0.16; const GO: f32 = 0.33; const DEEP: f32 = 1.5; const MOST
 /// How many steps lead from height y down to the ground, or None when something is in the way. The last one that is still over the ground counts.
 fn down(ground: &impl Fn(f32, f32) -> f32, barred: &impl Fn(f32, f32) -> bool, at: [f32; 2], way: [f32; 2], half: f32, y: f32) -> Option<usize> {
     let across = [-way[1], way[0]]; let row = |s: f32| [-1.0f32, -0.5, 0.0, 0.5, 1.0].map(|k| [at[0] + way[0] * s + across[0] * half * k, at[1] + way[1] * s + across[1] * half * k]);
-    for k in 1..=(MOST * 2.0 / RISER) as usize { let r = row(GO * k as f32); let top = y - RISER * k as f32; if r.iter().map(|p| ground(p[0], p[1])).fold(f32::MAX, f32::min) + KERB >= top - 0.02 { return Some(k - 1); } if r.iter().any(|p| barred(p[0], p[1])) { return None; } } None
+    for k in 1..=(MOST * 2.0 / RISER) as usize { let r = row(GO * k as f32); let top = y - RISER * k as f32; let (lo, hi) = r.iter().map(|p| ground(p[0], p[1]) + KERB).fold((f32::MAX, f32::MIN), |s, h| (s.0.min(h), s.1.max(h))); if if hi - lo < 0.22 { hi } else { lo } >= top - 0.02 { return Some(k - 1); } if r.iter().any(|p| barred(p[0], p[1])) { return None; } } None
 }
 pub fn plan(ground: &impl Fn(f32, f32) -> f32, barred: &impl Fn(f32, f32) -> bool, a: f32, b: f32, bn: f32, door: f32, least: f32, own: Option<f32>) -> Porch {
     let front = -a - 0.25; let half = (door + 1.3).min(bn).max(door + 0.7);
@@ -30,6 +30,8 @@ pub fn plan(ground: &impl Fn(f32, f32) -> f32, barred: &impl Fn(f32, f32) -> boo
 impl Porch {
     /// How far the landing reaches from the front.
     fn deep(&self) -> f32 { self.flights.first().map_or(0.0, |f| if f.way[0] < 0.0 { self.front - f.at[0] } else { f.half * 2.0 }) }
+    /// A terrace as wide as told, with steps all along its front, down to the lowest ground there.
+    pub fn terrace(ground: &impl Fn(f32, f32) -> f32, front: f32, deep: f32, half: f32) -> Porch { let u = front - deep; let y = (0..=4).flat_map(|i| (-6..=6).map(move |k| (i, k))).map(|(i, k)| ground(front - deep * i as f32 / 4.0, half * k as f32 / 6.0)).fold(f32::MIN, f32::max) + KERB + 0.02; let n = down(ground, &|_, _| false, [u, 0.0], [-1.0, 0.0], half, y).unwrap_or(8); Porch { y, front, half, flights: vec![Flight { at: [u, 0.0], way: [-1.0, 0.0], half, n }] } }
     pub fn lay(&self, ground: &impl Fn(f32, f32) -> f32, at: &impl Fn(f32, f32) -> [f32; 2], stone: [f32; 3], m: &mut Maker, out: &mut Built) {
         if self.half == 0.0 { return; } let (top, front, side) = (rgba(stone, 1.0), rgba(stone.map(|v| v * 0.62), 1.0), rgba(stone.map(|v| v * 0.78), 1.0)); let o = at(0.0, 0.0); let e = at(1.0, 0.0); let d = [e[0] - o[0], e[1] - o[1]];
         let mut quad = |q: [([f32; 2], f32); 4], n: [f32; 3], col: u32| { let i = m.v.len() as u32; let n = [d[0] * n[0] - d[1] * n[2], n[1], d[1] * n[0] + d[0] * n[2]]; for (p, y) in q { let w = at(p[0], p[1]); m.v.push(V { pos: [w[0] - m.ox, y, w[1] - m.oz], nm: nm(n, 18), col, uv: 0 }); } m.i.extend([i, i + 1, i + 2, i, i + 2, i + 3]); };
@@ -44,9 +46,9 @@ impl Porch {
                 if k == f.n { quad([(q[2], t), (q[3], t), (q[3], foot(q[3]).min(t)), (q[2], foot(q[2]).min(t))], [f.way[0], 0.0, f.way[1]], front); }
                 out.stairs.push(Tread { q: world([q[3], q[2], q[1], q[0]]), from: t - RISER, top: t }); }
             // something to hold on both sides of a long flight
-            if f.n >= 6 { let long = GO * f.n as f32; let n = (long / 1.5).ceil() as usize; for side in [-1.0f32, 1.0] { let at2 = |i: usize| { let s = (long - 0.1) * i as f32 / n as f32 + 0.05; let q = p(s, side * (1.0 - 0.07 / f.half)); (at(q[0], q[1]), y - RISER * ((s / GO).floor() + 1.0).min(f.n as f32)) }; for i in 0..n { bars.push((at2(i), at2(i + 1), i + 1 == n)); } } } }
+            if f.n >= 6 { let long = GO * f.n as f32; let n = (long / 1.5).ceil() as usize; for side in [-1.0f32, 1.0] { let e = p(0.0, side); if y - ground(e[0], e[1]) < 0.6 { continue; } let at2 = |i: usize| { let s = (long - 0.1) * i as f32 / n as f32 + 0.05; let q = p(s, side * (1.0 - 0.07 / f.half)); (at(q[0], q[1]), y - RISER * ((s / GO).floor() + 1.0).min(f.n as f32)) }; for i in 0..n { bars.push((at2(i), at2(i + 1), i + 1 == n)); } } } }
         // the open sides of a high landing
-        if y - foot([u0, 0.0]) > 0.9 { let g = 0.07; let straight = self.flights[0].way[0] < 0.0; let has = |s: f32| self.flights.iter().any(|f| f.way[1] == s); if !straight { let n = (h * 2.0 / 1.5).ceil() as usize; for i in 0..n { let q = |i: usize| (at(u0 + g, -h + g + (h - g) * 2.0 * i as f32 / n as f32), y); bars.push((q(i), q(i + 1), i + 1 == n)); } } for s in [-1.0f32, 1.0] { if straight || !has(s) { bars.push(((at(u0 + g, s * (h - g)), y), (at(self.front - g, s * (h - g)), y), true)); } } }
+        if y - foot([u0, 0.0]) > 0.9 { let g = 0.07; let straight = self.flights[0].way[0] < 0.0; let has = |s: f32| self.flights.iter().any(|f| f.way[1] == s); if !straight { let n = (h * 2.0 / 1.5).ceil() as usize; for i in 0..n { let q = |i: usize| (at(u0 + g, -h + g + (h - g) * 2.0 * i as f32 / n as f32), y); bars.push((q(i), q(i + 1), i + 1 == n)); } } for s in [-1.0f32, 1.0] { if (straight || !has(s)) && y - ground(u0, s * h) > 0.6 { bars.push(((at(u0 + g, s * (h - g)), y), (at(self.front - g, s * (h - g)), y), true)); } } }
         for (a, b, last) in bars { let (p, q) = (a.0, b.0); out.solid.push([p[0], p[1], q[0], q[1]]); rail(m, a, b, last); }
     }
 }

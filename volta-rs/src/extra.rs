@@ -8,26 +8,26 @@ pub fn ring(v: &Value, from: usize) -> Vec<[f32; 2]> { let l: Vec<f32> = v.as_ar
 pub fn list<'a>(v: &'a Value, k: &str) -> &'a [Value] { v[k].as_array().map_or(&[], |l| l) }
 fn n(v: &Value, k: usize) -> f32 { v[k].as_f64().unwrap_or(0.0) as f32 }
 
-const TILES: u32 = 8 | BLIND; const ASHLAR: u32 = 3 | BLIND; const PLASTER: u32 = 2 | BLIND; const FLAT: u32 = 8 | BLIND;
+pub const TILES: u32 = 8 | BLIND; pub const ASHLAR: u32 = 3 | BLIND; const PLASTER: u32 = 2 | BLIND; pub const FLAT: u32 = 8 | BLIND;
 /// A building put together from its own frame: u along, v across, y up from its floor.
-struct Mason<'a> { out: &'a mut Vec<W>, ix: &'a mut Vec<u32>, m: [f32; 2], d: [f32; 2], y: f32, o: [f32; 2] }
+pub struct Mason<'a> { pub out: &'a mut Vec<W>, pub ix: &'a mut Vec<u32>, pub m: [f32; 2], pub d: [f32; 2], pub y: f32, pub o: [f32; 2] }
 impl Mason<'_> {
-    fn quad(&mut self, q: [[f32; 3]; 4], n: [f32; 3], c: [f32; 3], flags: u32) {
+    pub fn quad(&mut self, q: [[f32; 3]; 4], n: [f32; 3], c: [f32; 3], flags: u32) {
         let o = self.out.len() as u32; let d = self.d; let nn = nm([d[0] * n[0] - d[1] * n[1], n[2], d[1] * n[0] + d[0] * n[1]], 0); let tall = q.iter().map(|p| p[2]).fold(0.0, f32::max); let along = n[1].abs() > n[0].abs();
         for p in q { let (u, v) = (p[0], p[1]); self.out.push(W { pos: [self.m[0] + d[0] * u - d[1] * v - self.o[0], self.y + p[2], self.m[1] + d[1] * u + d[0] * v - self.o[1]], nm: nn, uv: [if along { u + 60.0 } else { v + 60.0 }, p[2]], size: [120.0, tall + 2.0], col: rgba(c, flags as f32 / 255.0 + 0.001), par: 0 }); }
         self.ix.extend([o, o + 1, o + 2, o, o + 2, o + 3]);
     }
-    fn block(&mut self, a: [f32; 3], b: [f32; 3], c: [f32; 3], f: u32) {
+    pub fn block(&mut self, a: [f32; 3], b: [f32; 3], c: [f32; 3], f: u32) {
         let [x0, z0, y0] = a; let [x1, z1, y1] = b;
         self.quad([[x0, z0, y0], [x1, z0, y0], [x1, z0, y1], [x0, z0, y1]], [0.0, -1.0, 0.0], c, f); self.quad([[x0, z1, y0], [x1, z1, y0], [x1, z1, y1], [x0, z1, y1]], [0.0, 1.0, 0.0], c, f);
         self.quad([[x0, z0, y0], [x0, z1, y0], [x0, z1, y1], [x0, z0, y1]], [-1.0, 0.0, 0.0], c, f); self.quad([[x1, z0, y0], [x1, z1, y0], [x1, z1, y1], [x1, z0, y1]], [1.0, 0.0, 0.0], c, f); self.quad([[x0, z0, y1], [x1, z0, y1], [x1, z1, y1], [x0, z1, y1]], [0.0, 0.0, 1.0], c, f);
     }
     /// A round-headed or pointed shape on a wall. at: middle of its foot; side: 0 a wall across (u fixed), 1 a wall along (v fixed); way: which way it looks.
-    fn arch(&mut self, at: [f32; 3], side: usize, way: f32, w: f32, h: f32, point: bool, c: [f32; 3], f: u32) {
+    pub fn arch(&mut self, at: [f32; 3], side: usize, way: f32, w: f32, h: f32, point: bool, c: [f32; 3], f: u32) {
         let n = if side == 0 { [way, 0.0, 0.0] } else { [0.0, way, 0.0] }; let p = |a: f32, y: f32| if side == 0 { [at[0], at[1] + a, at[2] + y] } else { [at[0] + a, at[1], at[2] + y] }; let s = h - w; self.quad([p(-w, 0.0), p(w, 0.0), p(w, s), p(-w, s)], n, c, f);
         let head = |t: f32| { let a = t * std::f32::consts::PI; let (x, y) = (-a.cos() * w, a.sin() * w); (x, s + if point { y.powf(0.8) * w.powf(0.2) * 1.25 } else { y }) }; for k in 0..6 { let (a, b) = (head(k as f32 / 6.0), head((k + 1) as f32 / 6.0)); self.quad([p(a.0, s), p(b.0, s), p(b.0, b.1), p(a.0, a.1)], n, c, f); }
     }
-    fn disc(&mut self, u: f32, y: f32, way: f32, r: f32, c: [f32; 3]) { for k in 0..8 { let q = |j: usize| { let a = j as f32 / 16.0 * std::f32::consts::TAU; [u, a.cos() * r, y + a.sin() * r] }; let j = k * 2; self.quad([[u, 0.0, y], q(j), q(j + 1), q(j + 2)], [way, 0.0, 0.0], c, FLAT); } }
+    pub fn disc(&mut self, u: f32, y: f32, way: f32, r: f32, c: [f32; 3]) { for k in 0..8 { let q = |j: usize| { let a = j as f32 / 16.0 * std::f32::consts::TAU; [u, a.cos() * r, y + a.sin() * r] }; let j = k * 2; self.quad([[u, 0.0, y], q(j), q(j + 1), q(j + 2)], [way, 0.0, 0.0], c, FLAT); } }
 }
 
 
@@ -41,6 +41,7 @@ pub fn settle(more: &mut std::collections::HashMap<String, Value>, net: &crate::
 /// A church: nave and aisles, a front with its rose, an apse, and a tower or, on the small and the late ones, a wall for the bells.
 pub fn church(c: &Ctx, v: &Value, m: &mut Maker, out: &mut Built, shut: &impl Fn(f32, f32) -> bool) {
     let mid = [n(v, 0), n(v, 1)]; let mut d = [n(v, 2), n(v, 3)]; let (a, b) = (n(v, 4), n(v, 5)); let year = n(v, 6); let tag = n(v, 7); let sd = (mid[0] * 3.0) as i32; let h = |k: i32| hash(sd, k);
+    if v[9]["plan"] == "vicenc" { return crate::vicenc::build(c, [mid, d, [a, b]], m, out); }
     // a front that looks at the wall of a house changes ends, unless it was settled by hand
     let room = |s: f32| (1..=8).take_while(|k| { let u = (a + *k as f32) * s; !shut(mid[0] + d[0] * u, mid[1] + d[1] * u) }).count(); if v[9]["turn"].is_null() && room(-1.0) < 4 && room(1.0) > room(-1.0) + 1 { d = [-d[0], -d[1]]; }
     let ground = |u: f32, w: f32| c.land.height(mid[0] + d[0] * u - d[1] * w, mid[1] + d[1] * u + d[0] * w); let bn = if b > 6.5 { b * 0.58 } else { b }; let door = (bn * 0.32).clamp(0.9, 1.7);

@@ -82,9 +82,11 @@ Press E at the door of any landmark that is a building: the Sagrada Família (th
 
 ## Metro halls, tram and inspectors
 
-The metro stairs lead to a hall with ticket machines, gates and the stairs to each platform. A ticket lasts 75 minutes on everything. Without one, Space jumps over a gate, unless an inspector is about.
+The metro stairs and lifts lead on foot to a hall with ticket machines and gates, on to each platform and aboard the train, without a cut. 102 stations are joined up this way. Where there is no room for stairs, on viaducts and outside the city, E takes the eye through the ground to the platform instead. A ticket lasts 75 minutes on everything. Without one, Space jumps over a gate, unless an inspector is about.
 
-`bake/doors.py` writes `data/doors.json` from the city's layout: where each metro entrance is, which way its steps go down, and whether it is stairs, an escalator, a lift or only a sign. `metro.rs` draws what is below the street; walking down to the foot of the steps leads into the hall. After pulling this, run `node volta-rs/bake/bake.mjs small` again: bikes, scooters and their riders are now baked apart.
+`bake/doors.py` writes `data/doors.json` from the city's layout: where each metro entrance is, which way its steps go down, and whether it is stairs, an escalator, a lift or only a sign. `station.rs` plans the way from each entrance to each platform, round the tunnels that are there; `lobby.rs` turns the plan into walls, signs, gates and lifts in the colours measured in that station; `down.rs` moves the player, the lifts and the people in it, and works on another thread for the stations near by. `cargo test --release` walks every way that people take. `metro.rs` draws the entrances themselves.
+
+`veins.rs` draws what the pigeon sees through the city from 50 metres up: every line of metro, FGC, funicular and tram along its real track, each train where the timetable has it now, and the names of stations, quarters and sights. After pulling this, run `node volta-rs/bake/bake.mjs small` again: bikes, scooters and their riders are now baked apart.
 
 `riders.rs` seats people of the cast on bikes and scooters. Whoever is hit falls, the machine tips over, and the rider gets up and walks on. `fest.rs` holds the performers of the activities (rap, violin, skaters, bands, devils, kings) with what they carry, and the stalls of Sant Jordi: on 23 April from 9:00 to 21:30 there are roses on pavements all over the city, and books by the doors of the bookshops.
 
@@ -109,6 +111,8 @@ After pulling these changes run `node volta-rs/bake/bake.mjs` again: the plants 
 Known limits: the land knows a height every 8 m, so 1642 flights that climb less than 30 cm on it are left out, short ones before a door or a square among them. The width is a guess. Zigzags with flights a metre apart come out cramped. `--do 'foot; walk X,Z'` walks to a place and tells how the ground went.
 
 `porch.rs` gives the churches of `extra.json` a landing and steps down to the street, straight on where there is room and to the sides where there is not; where the street touches the front, the door stays level with it. The floor of a church goes up to 4.8 m over the street to suit the hill under it. `data/churches.json` corrects a church by hand: which end is the front, year, tower, how high the door lies, colour of the stone. `--fly church,14` takes a picture of the nearest church from 14 m before its door.
+
+A house on a slope keeps its storeys level, with the highest door at the height of the street, or up to one storey under it on a very steep one; each bay of its ground floor stands on its own piece of pavement (`houses` and `seat` in `cell.rs`). Where the street falls far enough, more storeys show under the first floor. Sant Vicenç de Sarrià has a file of its own, `vicenc.rs`, after a photograph.
 
 ## Ring roads and tunnels
 
@@ -138,7 +142,7 @@ target/release/volta-enhanced --bench 20 --start 1        # time of a frame, wit
 target/release/volta-enhanced --demo 10 --novsync         # the same in the window
 target/release/volta-enhanced --sim 30 --start 3 --tape a.wav   # what would have been heard, as a file
 target/release/volta-enhanced --shot a.png --start 2 --time golden --after 10
-target/release/volta-enhanced --shot b.png --time 9:00 --day monday --do 'foot; metro Diagonal; key 1; until board; key E; wait 9; say'
+target/release/volta-enhanced --shot b.png --time 9:00 --day monday --do 'foot; ticket; down Diagonal; board; wait 9; say'
 cargo test --release                                # the calendar, the timetables, and a way through every tunnel
 ```
 

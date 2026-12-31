@@ -1,4 +1,4 @@
 {
-"about": "Corrections to the churches of extra.json, by their middle in game metres (x,z rounded). turn: the front is the other end; year; height: of the tower in metres; tower: left or right as seen from inside; rise: how high the door lies over the street in metres; stone: colour in linear light. Name the source in 'from'.",
-"-4099,-1401": {"name": "Sant Vicenç de Sarrià", "year": 1784, "stone": [0.60, 0.575, 0.52], "from": "Built 1784-1807, front of white ashlar: Diputació de Barcelona, Patrimoni Cultural, patrimonicultural.diba.cat/print/pdf/node/78388. Steps, tower and orientation not checked against a picture yet."}
+"about": "Corrections to the churches of extra.json, by their middle in game metres (x,z rounded). turn: the front is the other end; year; height: of the tower in metres; tower: left or right as one faces the front; rise: how high the door lies over the street in metres; stone: colour in linear light; plan: built by a file of its own. Name the source in 'from'.",
+"-4099,-1401": {"name": "Sant Vicenç de Sarrià", "year": 1784, "plan": "vicenc", "from": "Front, towers, clock and terrace after a photograph from the square; heights read off it, so good to a metre or two. Built 1784-1807: Diputació de Barcelona, Patrimoni Cultural."}
 }

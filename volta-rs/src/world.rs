@@ -229,7 +229,7 @@ impl Streets {
     pub fn well(&self, x: f32, z: f32) -> Option<f32> { if self.low.under() { return None; } self.wells.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32))?.iter().find_map(|w| w.down(x, z)) }
     /// How high the tread of a stair lies above the land here.
     pub fn stair(&self, x: f32, z: f32) -> Option<f32> { if self.low.under() { return None; } let l = self.stairs.get(&((x / 8.0).floor() as i32, (z / 8.0).floor() as i32))?; let h = l.iter().filter_map(|t| t.0.over(x, z)).fold(f32::MIN, f32::max); (h > f32::MIN).then(|| h - self.land.as_ref().map_or(h, |g| g.height(x, z))) }
-    pub fn step(&self, x: f32, z: f32) -> f32 { if let Some(l) = self.halts.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32)) { if l.iter().any(|h| { let (dx, dz) = (x - h[0], z - h[1]); (dx * h[2] + dz * h[3]).abs() < 16.0 && (1.53..4.03).contains(&((-dx * h[3] + dz * h[2]) * h[4])) }) { return crate::tram::DECK; } } if let Some(d) = self.well(x, z) { return KERB - d; } if let Some(h) = self.stair(x, z) { return h; } if self.surface(x, z) == 0 { 0.0 } else { KERB } }
+    pub fn step(&self, x: f32, z: f32) -> f32 { if let Some(l) = self.halts.get(&((x / 64.0).floor() as i32, (z / 64.0).floor() as i32)) { if l.iter().any(|h| { let (dx, dz) = (x - h[0], z - h[1]); (dx * h[2] + dz * h[3]).abs() < 16.0 && (1.53..4.03).contains(&((-dx * h[3] + dz * h[2]) * h[4])) }) { return crate::tram::DECK; } } if let Some(d) = self.well(x, z) { return KERB - d; } let g = if self.surface(x, z) == 0 { 0.0 } else { KERB }; self.stair(x, z).map_or(g, |h| h.max(g)) }
     pub fn resolve(&self, p: &mut [f32; 2], r: f32) -> Option<Hit> {
         if self.low.under() { return self.low.hold(p, r); } self.block(p, r)
     }
