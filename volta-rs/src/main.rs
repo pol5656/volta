@@ -13,6 +13,7 @@ mod lang;
 mod fest;
 mod metro;
 mod life;
+mod lobby;
 mod models;
 mod pack;
 mod dress;

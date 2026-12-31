@@ -157,7 +157,7 @@ pub fn build(c: &Ctx, key: Key) -> Option<Built> {
     below(c, key, &low, &mut out);
     // the entrances of the metro, and nothing else where they are
     if !wells.is_empty() { let takes = |x: f32, z: f32, r: f32| wells.iter().any(|w| w.takes(x, z, r)); out.puts.retain(|p| !takes(p.inst.pos[0], p.inst.pos[2], 0.3)); out.posts.retain(|p| !takes(p[0], p[1], 0.2)); out.lamps.retain(|p| !takes(p[0], p[2], 0.2)); }
-    for w in wells.iter().filter(|w| (w.x / CELL).floor() as i32 == key.0 && (w.z / CELL).floor() as i32 == key.1) { let plain = rgba([1.0; 3], 0.5); for n in match w.kind { 0 => &["metro_entrada", "metro_well"][..], 1 => &["metro_entrada", "metro_steps"], 2 => &["metro_lift"], _ => &["metro_totem"] } { if let Some(model) = c.names.of(n) { out.puts.push(Put { model, inst: Inst { pos: [w.x, w.over(&c.land), w.z], yaw: w.yaw, sx: 1.0, sy: 1.0, tint: plain, phase: 10.0 + w.rise } }); } } out.solid.extend(w.walls()); }
+    for w in wells.iter().filter(|w| (w.x / CELL).floor() as i32 == key.0 && (w.z / CELL).floor() as i32 == key.1) { let plain = rgba([1.0; 3], 0.5); for n in match w.kind { 0 => &["metro_entrada", "metro_well", "metro_stub"][..], 1 => &["metro_entrada", "metro_steps", "metro_stub"], 2 => &["metro_lift"], _ => &["metro_totem"] } { if let Some(model) = c.names.of(n) { out.puts.push(Put { model, inst: Inst { pos: [w.x, w.over(&c.land), w.z], yaw: w.yaw, sx: 1.0, sy: 1.0, tint: plain, phase: 10.0 + w.rise } }); } } out.solid.extend(w.walls()); }
     for v in &m.v { out.y[0] = out.y[0].min(v.pos[1]); out.y[1] = out.y[1].max(v.pos[1]); }
     for v in &out.skin.0 { out.y[1] = out.y[1].max(v.pos[1]); }
     for v in &out.walls.0 { out.y[1] = out.y[1].max(v.pos[1]); }

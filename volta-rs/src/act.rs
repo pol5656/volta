@@ -29,7 +29,7 @@ impl Stage { pub fn new(rigs: Rigs, parts: HashMap<u16, ((Vec<V>, Vec<u32>), Vec
 impl Game {
     pub fn on_street(&self) -> bool { self.mode == Mode::Foot && self.me.on == Where::Street }
     /// The camera goes round the player on foot, and leaves them as they stand.
-    pub fn orbits(&self) -> bool { self.bike.view == 1 && self.mode == Mode::Foot && matches!(self.me.on, Where::Street | Where::Hall(..) | Where::Room | Where::Perch) && self.follow().is_none() }
+    pub fn orbits(&self) -> bool { self.bike.view == 1 && self.mode == Mode::Foot && matches!(self.me.on, Where::Street | Where::Hall(..) | Where::Room | Where::Perch | Where::Under(_)) && self.follow().is_none() }
 
     // ---------- walking
     /// How far this step goes. Behind the shoulder one walks the way the camera looks and the body turns to go there; with one's own eyes one also steps sideways.
