@@ -50,7 +50,7 @@ Els llocs i els dies són els de la ciutat; algunes hores són aproximades. Mira
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, tren, tram i bus amb els horaris de les companyies. Baixa a peu o amb ascensor fins a l’andana i puja al tren, sense pantalles de càrrega."><br><strong>Metro, tren, tram i bus</strong> amb els horaris de les companyies. Baixa a peu o amb ascensor fins a l’andana i puja al tren, sense pantalles de càrrega.</td>
+<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, Rodalies, FGC, tram i bus amb els horaris de les companyies. Baixa a peu o amb ascensor fins a l’andana i puja al tren, sense pantalles de càrrega."><br><strong>Metro, Rodalies, FGC, tram i bus</strong> amb els horaris de les companyies. Baixa a peu o amb ascensor fins a l’andana i puja al tren, sense pantalles de càrrega.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="El telefèric del port, amb la ciutat als peus."><br><strong>El telefèric del port</strong>, amb la ciutat als peus.</td>
 </tr>
 <tr>
@@ -137,6 +137,6 @@ Per portar novetats de l’original, actualitza la còpia de `../volta-original`
 
 **Volta Enhanced existeix gràcies a [Volta](https://github.com/jcllobet/volta/), de jcllobet i les persones que hi han contribuït.** D’allà vénen la idea, els models, les dades preparades de la ciutat i bona part dels continguts. Pots jugar l’original al navegador: [tourbarcelona.live](https://tourbarcelona.live/). Volta, al seu torn, va néixer com un fork de [Boris Bikes](https://github.com/terminum-labs/boris-bikes).
 
-El codi es publica amb la [llicència MIT](LICENSE) de l’original. Les dades de carrers, túnels i arbres inclouen © col·laboradors d’OpenStreetMap (ODbL). Models, textures, música i lletres tenen les seves pròpies llicències: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) i [`docs/licences/`](docs/licences).
+El codi es publica amb la [llicència MIT](LICENSE) de l’original. Les dades de carrers, vies, túnels i arbres inclouen © col·laboradors d’OpenStreetMap (ODbL), en part a través d’Overture Maps. Horaris de Rodalies: Renfe Operadora ([data.renfe.com](https://data.renfe.com), CC BY 4.0), adaptats. Models, textures, música i lletres tenen les seves pròpies llicències: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) i [`docs/licences/`](docs/licences).
 
 Els partits i les escenes del joc són inventats. El projecte no té cap vincle amb les empreses, clubs o institucions que hi surten.

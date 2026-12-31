@@ -289,7 +289,7 @@ def smooth(g, n):
     return g
 def clean(n): return ' '.join(n.replace('Barcelona-', '').replace(' -', ' | ').replace('- ', ' | ').split())
 names = sorted({r['route_short_name'] for r in routes.values()} & {k[0] for k in runs}, key=lambda n: int(n[1:])); info = {r['route_short_name']: r for r in routes.values()}
-data = dict(lines=[dict(id=n, op='rodalies', kind='rail', name='Rodalies ' + n, color='#' + info[n]['route_color'].lower(), text='#ffffff', limit=120, stock='465', length=LONG) for n in names], stops=[], stations=[], join={}, looks={}, tracks=[], pieces=[[[], [], [], []]], doors=[['estacio-de-franca', 1240.0, 300.0, 270, 3, "Avinguda del Marquès de l'Argentera"]], heads=[], patterns=[], profiles=[], trips=[], days={})
+data = dict(lines=[dict(id=n, op='rodalies', kind='rail', name='Rodalies ' + n, color='#' + info[n]['route_color'].lower(), text='#ffffff', limit=120, stock='465', length=LONG) for n in names], stops=[], stations=[], join={}, looks={}, tracks=[], pieces=[[[], [], [], []]], doors=[['estacio-de-franca', 1249.0, 308.6, 90, 3, "Avinguda del Marquès de l'Argentera"]], heads=[], patterns=[], profiles=[], trips=[], days={})
 place = []; serve = collections.defaultdict(set); size = {}
 for i, (p, h) in enumerate(zip(paths, halts)):
     g = [(*pts[v], y[v], 0 if v in below else 1) for v in p]; m = [0]
