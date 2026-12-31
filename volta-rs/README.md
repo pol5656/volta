@@ -125,6 +125,16 @@ After pulling these changes run `node volta-rs/bake/bake.mjs` again: the plants 
 
 `feats.rs` holds jumps with a parachute from four towers, the harbour cable car, two rides of the Tibidabo, penalties at the Camp Nou, the vault of the bank and the way home with the bag, food by motorbike, and swimming. J, New in town, lists them all and marks them on the map.
 
+## Stairs in the street
+
+`public/data/streets.json` holds 4095 stairs as lines (`steps`, © OpenStreetMap contributors, ODbL). `steps.rs` lays treads along them when a cell is built: about 16 cm high, never under the ground, as wide as the path they lie on (0.9 to 4.8 m), with a rail where they climb more than 1.2 m. Whoever walks or rides there goes up tread by tread (`Streets::step`).
+
+Known limits: the land knows a height every 8 m, so 1642 flights that climb less than 30 cm on it are left out, short ones before a door or a square among them. The width is a guess. Zigzags with flights a metre apart come out cramped. `--do 'foot; walk X,Z'` walks to a place and tells how the ground went.
+
+`porch.rs` gives the churches of `extra.json` a landing and steps down to the street, straight on where there is room and to the sides where there is not; where the street touches the front, the door stays level with it. The floor of a church goes up to 4.8 m over the street to suit the hill under it. `data/churches.json` corrects a church by hand: which end is the front, year, tower, how high the door lies, colour of the stone. `--fly church,14` takes a picture of the nearest church from 14 m before its door.
+
+A house on a slope keeps its storeys level, with the highest door at the height of the street, or up to one storey under it on a very steep one; each bay of its ground floor stands on its own piece of pavement (`houses` and `seat` in `cell.rs`). Where the street falls far enough, more storeys show under the first floor. Sant Vicenç de Sarrià has a file of its own, `vicenc.rs`, after a photograph.
+
 ## Ring roads and tunnels
 
 `public/data/streets.json` has no tunnels, so a ring road breaks off at every cover. This port adds them: 37 km in 260 pieces (Ronda de Dalt, Ronda Litoral, Ronda del Mig, Plaça d'Espanya, Glòries, Rovira, Travessera de Dalt and others), and it lays the ring roads that streets pass over in open cuttings. Traffic uses them, and so can you: riding, driving or walking. The map shows them as pale bands and the way for cars leads through them.
