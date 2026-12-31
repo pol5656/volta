@@ -61,6 +61,10 @@ The places and the days are those of the city; some of the hours are approximate
 <td width="50%" valign="top"><img src="docs/fotos/mati.webp" alt="Morning on the Rambla. The sun comes through the leaves and the fronts stand in cool shade."><br><strong>Morning on the Rambla.</strong> The sun comes through the leaves and the fronts stand in cool shade.</td>
 <td width="50%" valign="top"><img src="docs/fotos/migdia.webp" alt="Noon in Barceloneta. A strong sun, shadows that soften with distance and clouds with volume."><br><strong>Noon in Barceloneta.</strong> A strong sun, shadows that soften with distance and clouds with volume.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/rambla.webp" alt="Night on the Rambla. The lamps light the paving and the fronts, and the light bounces under the plane trees."><br><strong>Night on the Rambla.</strong> The lamps light the paving and the fronts, and the light bounces under the plane trees.</td>
+<td width="50%" valign="top"><img src="docs/fotos/pluja.webp" alt="Rain and night, with reflections on the asphalt."><br><strong>Rain and night</strong>, with reflections on the asphalt.</td>
+</tr>
 </table>
 
 There are also swifts that scream at dusk from April to August, gulls, parakeets, falling leaves and jacaranda flowers, cicadas and crickets in summer, the butane man, the knife grinder and the sound of plates at lunchtime.
@@ -70,15 +74,19 @@ There are also swifts that scream at dusk from April to August, gulls, parakeets
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, Rodalies, FGC, trams and buses on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens."><br><strong>Metro, Rodalies, FGC, trams and buses</strong> on the companies’ timetables. Walk or take the lift down to the platform and board the train, with no loading screens.</td>
+<td width="50%" valign="top"><img src="docs/fotos/andana.webp" alt="On the platform, people let others off first, go in by the door and look for a place."><br><strong>On the platform,</strong> people let others off first, go in by the door and look for a place.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/rodalies.webp" alt="Rodalies commuter trains on their own tracks and Renfe’s timetable, in the open air too."><br><strong>Rodalies commuter trains</strong> on their own tracks and Renfe’s timetable, in the open air too.</td>
+<td width="50%" valign="top"><img src="docs/fotos/moto.webp" alt="Motorbikes that lean into the bends. Crash and you go flying."><br><strong>Motorbikes</strong> that lean into the bends. Crash and you go flying.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Cars and boats to drive, with a radio."><br><strong>Cars and boats</strong> to drive, with a radio.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="The harbour cable car, with the city at your feet."><br><strong>The harbour cable car</strong>, with the city at your feet.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Cars, motorbikes and boats to drive, with a radio."><br><strong>Cars, motorbikes and boats</strong> to drive, with a radio.</td>
 <td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Pigeon. Press Tab and fly: from high up you see the metro lines and their trains."><br><strong>Pigeon.</strong> Press <code>Tab</code> and fly: from high up you see the metro lines and their trains.</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><img src="docs/fotos/xoc.webp" alt="Crashes with physics. Rider and machine go down, and then people get up again."><br><strong>Crashes with physics.</strong> Rider and machine go down, and then people get up again.</td>
-<td width="50%" valign="top"><img src="docs/fotos/pluja.webp" alt="Rain and night, with reflections on the asphalt."><br><strong>Rain and night</strong>, with reflections on the asphalt.</td>
 </tr>
 </table>
 
@@ -92,6 +100,21 @@ There are also swifts that scream at dusk from April to August, gulls, parakeets
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/parc.webp" alt="Parks with jacarandas and lawns, and 14,821 trees added from OpenStreetMap."><br><strong>Parks with jacarandas</strong> and lawns, and 14,821 trees added from OpenStreetMap.</td>
 <td width="50%" valign="top"><img src="docs/fotos/mapa.webp" alt="The map shows the way, the metro, errands and what is on now."><br><strong>The map</strong> shows the way, the metro, errands and what is on now.</td>
+</tr>
+</table>
+
+## Sky, sea and storms
+
+Clouds have depth and cast shade, the water has waves of many sizes, and now and then a shower passes. Lightning comes only with some storms, and the further away it strikes, the later you hear the thunder.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/nuvols.webp" alt="Above the clouds. The pigeon climbs up to them and flies through."><br><strong>Above the clouds.</strong> The pigeon climbs up to them and flies through.</td>
+<td width="50%" valign="top"><img src="docs/fotos/llamp.webp" alt="A storm over Barceloneta. Call one up with K."><br><strong>A storm over Barceloneta.</strong> Call one up with <code>K</code>.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/port.webp" alt="The harbour at dusk. Moored yachts, and people out for a walk before dinner."><br><strong>The harbour at dusk.</strong> Moored yachts, and people out for a walk before dinner.</td>
+<td width="50%" valign="top"><img src="docs/fotos/estornells.webp" alt="Starlings over the Christmas lights on winter evenings."><br><strong>Starlings over the Christmas lights</strong> on winter evenings.</td>
 </tr>
 </table>
 
@@ -123,6 +146,7 @@ The city changes with the date: every kind of tree buds, flowers, turns and shed
 - **Ring roads and tunnels:** 37 km of roads below ground, and streets without humps.
 - **More city:** 3,865 houses and 110 churches that were missing, the Carretera de les Aigües, and tram lines T1 to T6.
 - **People with lives:** each has a name, an age, a job and a plan for the day. Follow them with `F`, even into the metro.
+- **People who know where they are going:** they keep to the pavement, turn corners without brushing the walls, look at their phones or make a call, and use the doors to get on and off the metro.
 - **Street manners:** people make room as they pass and turn their shoulders, greet those they know, take the stairs step by step and open umbrellas in the rain. Bump into somebody and you both stagger, and one of you says sorry.
 - **Different riders** on every bike and motorbike, and your own character when you ride. Motorbikes lean into the bends, and a crash throws you off.
 - **Buses with sense:** they stop at the lights, queue and go through nobody, and still keep the timetable.
@@ -138,8 +162,16 @@ The city changes with the date: every kind of tree buds, flowers, turns and shed
 
 You need [Node](https://nodejs.org) 22.12 or later, [Rust](https://rustup.rs) and a few GB of disk space. On Linux you also need the ALSA headers (`alsa-lib-devel` on Fedora, `libasound2-dev` on Debian and Ubuntu).
 
+### Windows
+
+Get the repository with `git clone https://github.com/pol5656/volta-enhanced` and double-click [`run.bat`](run.bat). Each time, it fetches the latest version (if you have Git), prepares whatever has changed, builds the game and opens it. If a program is missing, it says which one and how to install it; if a step fails, it stops and shows the error. Its messages are in Catalan. Anything you add after the name goes to the game: `run.bat --time night`.
+
+You need what the paragraph above lists, plus the Visual Studio C++ tools. The first run takes a good while.
+
+### Linux, macOS or by hand
+
 ```sh
-git clone -b rust-port https://github.com/pol5656/volta volta-enhanced && cd volta-enhanced
+git clone https://github.com/pol5656/volta-enhanced && cd volta-enhanced
 npm ci
 git clone https://github.com/jcllobet/volta ../volta-original && (cd ../volta-original && git checkout 66a9fe82 && npm ci)
 VOLTA_JS=../volta-original node volta-rs/bake/bake.mjs
