@@ -46,6 +46,6 @@ impl Game {
     }
     /// The ground under a foot of the player, wherever they are.
     pub fn footing(&self, x: f32, z: f32) -> f32 {
-        match self.me.on { Where::Street => self.floor(x, z), Where::Room => { let y = self.feet(); match &self.visit.room { Some(r) => { let [u, w] = r.own(x, z); r.tread(u, w, self.visit.y).map_or(y, |h| h + r.at[1]) } None => y } } Where::Perch => { let y = self.feet(); self.visit.decks.as_ref().and_then(|d| d.floor(x, z, y)).unwrap_or(y) } _ => self.feet() }
+        match self.me.on { Where::Street => self.floor(x, z), Where::Room => { let y = self.feet(); match &self.visit.room { Some(r) => { let [u, w] = r.own(x, z); r.tread(u, w, self.visit.y).map_or(y, |h| h + r.at[1]) } None => y } } Where::Perch => { let y = self.feet(); self.visit.decks.as_ref().and_then(|d| d.floor(x, z, y)).unwrap_or(y) } Where::Under(st) => { let y = self.feet(); let up = self.floor(x, z); if self.streets.well(x, z).is_some() && (up - y).abs() < 0.8 { up } else { self.sites.at(st).and_then(|l| l.plan.tread([x, z], y)).unwrap_or(y) } } _ => self.feet() }
     }
 }

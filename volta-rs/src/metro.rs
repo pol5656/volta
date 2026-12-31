@@ -5,7 +5,7 @@ use glam::Vec3;
 
 /// Half the width of the steps; where they begin and where the opening ends; going and rise of a step, and how many there are.
 pub const HALF: f32 = 0.96; pub const TOP: f32 = -1.66; pub const END: f32 = 3.14; const GO: f32 = 0.30; const RISE: f32 = 0.165; const N: usize = 22;
-const DEEP: f32 = RISE * N as f32; const FOOT: f32 = TOP + GO * N as f32; const BACK: f32 = 12.4; const WIDE: f32 = 2.7;
+pub const DEEP: f32 = RISE * N as f32; pub const FOOT: f32 = TOP + GO * N as f32; const BACK: f32 = 12.4; const WIDE: f32 = 2.7;
 /// In the shader: 31 is lit by the lamps down there, and tiled where a is less than .7
 const LIT: u32 = 31;
 
@@ -23,7 +23,7 @@ impl Well {
     /// Whether something of radius r would stand on the entrance or right before it.
     pub fn takes(&self, x: f32, z: f32, r: f32) -> bool { let [a, b] = self.local(x, z); match self.kind { 0 | 1 => a.abs() < 1.45 + r && b > -3.0 - r && b < 3.5 + r, 2 => a.abs() < 1.2 + r && b > -2.0 - r && b < 1.2 + r, _ => a.hypot(b) < 0.5 + r } }
     /// The parapet, or the cabin of the lift.
-    pub fn walls(&self) -> Vec<[f32; 4]> { let l: &[[f32; 4]] = match self.kind { 0 | 1 => &[[-1.06, -1.8, -1.06, 3.2], [1.06, -2.3, 1.06, 3.2], [-1.06, 3.2, 1.06, 3.2]], 2 => &[[-0.95, -0.95, 0.95, -0.95], [0.95, -0.95, 0.95, 0.95], [0.95, 0.95, -0.95, 0.95], [-0.95, 0.95, -0.95, -0.95]], _ => &[] }; l.iter().map(|w| { let (a, b) = (self.at(w[0], w[1]), self.at(w[2], w[3])); [a[0], a[1], b[0], b[1]] }).collect() }
+    pub fn walls(&self) -> Vec<[f32; 4]> { let l: &[[f32; 4]] = match self.kind { 0 | 1 => &[[-1.06, -1.8, -1.06, 3.2], [1.06, -2.3, 1.06, 3.2], [-1.06, 3.2, 1.06, 3.2]], 2 => &[[-0.95, -0.95, -0.66, -0.95], [0.66, -0.95, 0.95, -0.95], [0.95, -0.95, 0.95, 0.95], [0.95, 0.95, -0.95, 0.95], [-0.95, 0.95, -0.95, -0.95]], _ => &[] }; l.iter().map(|w| { let (a, b) = (self.at(w[0], w[1]), self.at(w[2], w[3])); [a[0], a[1], b[0], b[1]] }).collect() }
     pub fn over(&self, land: &crate::world::Land) -> f32 { land.height(self.x, self.z) + KERB }
 }
 
@@ -52,29 +52,36 @@ pub fn well(escalator: bool) -> (Vec<V>, Vec<u32>) {
         // a red band that follows the steps, a dark foot under it, and the rail
         let xi = s * (HALF - 0.004); let y = |z: f32| -(z - TOP) / GO * RISE; let (z0, z1) = (TOP + 0.05, FOOT); let n = Vec3::new(-s, 0.0, 0.0); for (lo, hi, c) in [(1.42, 1.56, RED), (-0.2, 0.16, DARK)] { let mut q = vec![(z0, 0.0f32)]; if lo > 0.0 { q[0].0 = TOP + (lo + 0.02) / RISE * GO; } let z0 = q[0].0; let top = |z: f32| (y(z) + hi).min(0.0); m.quad([Vec3::new(xi, y(z0) + lo, z0), Vec3::new(xi, y(z1) + lo, z1), Vec3::new(xi, top(z1), z1), Vec3::new(xi, top(z0), z0)], n, LIT, c, 1.0); }
         m.bar(Vec3::new(s * 0.85, y(-0.06) + 0.9, -0.06), Vec3::new(s * 0.85, y(FOOT) + 0.9, FOOT), 0.024, LIT, STEEL); m.bar(Vec3::new(s * 0.85, 0.9 - DEEP, FOOT), Vec3::new(s * 0.85, 0.9 - DEEP, FOOT + 0.5), 0.024, LIT, STEEL);
-        let (a, b) = x(HALF, WIDE); m.block([a, -DEEP, FOOT], [b, -0.9, FOOT + 0.1], LIT, TILE, t); let (a, b) = x(WIDE, WIDE + 0.1); m.block([a, -DEEP, FOOT], [b, -0.9, BACK], LIT, TILE, t);
-        m.block([if s < 0.0 { -WIDE } else { WIDE - 0.012 }, -DEEP + 1.5, FOOT], [if s < 0.0 { -WIDE + 0.012 } else { WIDE }, -DEEP + 1.64, BACK], LIT, RED, 1.0);
-        // posters behind glass, lit
-        for (k, c) in [(0, [0.75, 0.48, 0.12]), (1, [0.10, 0.36, 0.55])] { let z = 6.4 + 2.3 * k as f32; let w = |d: f32| if s < 0.0 { [-WIDE, -WIDE + d] } else { [WIDE - d, WIDE] }; m.block([w(0.05)[0], -DEEP + 0.75, z], [w(0.05)[1], -DEEP + 2.35, z + 1.15], LIT, DARK, 1.0); m.block([w(0.06)[0], -DEEP + 0.82, z + 0.07], [w(0.06)[1], -DEEP + 2.28, z + 1.08], 24, c, 1.0); m.block([w(0.065)[0], -DEEP + 1.0, z + 0.2], [w(0.065)[1], -DEEP + 1.35, z + 0.95], 24, [0.8, 0.78, 0.7], 1.0); } }
+        }
     for k in 0..N { let z = TOP + GO * k as f32; let y = -RISE * (k + 1) as f32; m.block([-HALF, y - 0.3, z], [HALF, y, z + GO + 0.02], LIT, STONE, 1.0); m.block([-HALF, y - 0.012, z + GO - 0.035], [HALF, y + 0.003, z + GO + 0.021], LIT, if k == 0 || k + 1 == N { YELLOW } else { [0.34, 0.33, 0.31] }, 1.0); }
     if escalator { let y = |z: f32| -(z - TOP) / GO * RISE; for x in [0.02, HALF - 0.06] { let (z0, z1) = (TOP + 0.35, FOOT); let (a, b) = (x, x + 0.06); let p = |x: f32, z: f32, h: f32| Vec3::new(x, y(z) + h, z); for (h0, h1, mat, c) in [(-0.2f32, 0.72f32, LIT, [0.30, 0.32, 0.33]), (0.72, 0.80, LIT, [0.025; 3])] { m.quad([p(a, z0, h0), p(a, z1, h0), p(a, z1, h1), p(a, z0, h1)], Vec3::NEG_X, mat, c, 1.0); m.quad([p(b, z0, h0), p(b, z1, h0), p(b, z1, h1), p(b, z0, h1)], Vec3::X, mat, c, 1.0); m.quad([p(a, z0, h1), p(b, z0, h1), p(b, z1, h1), p(a, z1, h1)], Vec3::Y, mat, c, 1.0); m.quad([p(a, z0, h0), p(b, z0, h0), p(b, z0, h1), p(a, z0, h1)], Vec3::NEG_Z, mat, c, 1.0); } } }
     // over the lower steps, and the beam one walks under
-    m.block([-HALF - 0.05, -0.30, END], [HALF + 0.05, 0.02, FOOT], LIT, [0.55, 0.55, 0.53], 1.0); m.block([-HALF, -0.36, END], [HALF, -0.05, END + 0.12], LIT, DARK, 1.0); m.block([-WIDE, -0.95, FOOT], [WIDE, -0.30, FOOT + 0.12], LIT, [0.55, 0.55, 0.53], 1.0);
+    m.block([-HALF - 0.05, -0.30, END], [HALF + 0.05, 0.02, FOOT], LIT, [0.55, 0.55, 0.53], 1.0); m.block([-HALF, -0.36, END], [HALF, -0.05, END + 0.12], LIT, DARK, 1.0); m.block([-HALF, -0.78, FOOT - 0.02], [HALF, -0.28, FOOT + 0.06], LIT, [0.55, 0.55, 0.53], 1.0);
+    m.block([-0.55, -0.33, FOOT - 0.36], [0.55, -0.30, FOOT - 0.24], 6, [1.0, 0.94, 0.82], 1.0);
+    // the diamond on the tall red sign of the parapet, and a skirt where the street falls away
+    for s in [-1.0f32, 1.0] { m.sign(Vec3::new(1.18 + s * 0.086, 2.88, -1.98), Vec3::new(s, 0.0, 0.0), 0.23, Some(RED)); let (a, b) = if s < 0.0 { (-1.16, -HALF) } else { (HALF, 1.16) }; m.block([a, -0.7, -1.76], [b, 0.02, 3.24], 1, [0.36, 0.33, 0.30], 1.0); } m.block([-1.16, -0.7, END], [1.16, 0.02, 3.34], 1, [0.36, 0.33, 0.30], 1.0); m.block([-1.0, -0.6, -2.35], [1.0, 0.004, TOP], 1, [0.30, 0.285, 0.255], 1.0);
+    (m.v, m.i)
+}
+/// The hall at the foot of the steps where nobody knows the way on: as much of it as one sees from the street.
+pub fn stub() -> (Vec<V>, Vec<u32>) {
+    let mut m = Mesh { v: Vec::new(), i: Vec::new() }; let t = 0.5; m.block([-WIDE, -0.95, FOOT], [WIDE, -0.30, FOOT + 0.12], LIT, [0.55, 0.55, 0.53], 1.0);
+    for s in [-1.0f32, 1.0] { let x = |a: f32, b: f32| (if s < 0.0 { -b } else { a }, if s < 0.0 { -a } else { b }); let (a, b) = x(HALF, WIDE); m.block([a, -DEEP, FOOT], [b, -0.9, FOOT + 0.1], LIT, TILE, t); let (a, b) = x(WIDE, WIDE + 0.1); m.block([a, -DEEP, FOOT], [b, -0.9, BACK], LIT, TILE, t);
+        m.block([if s < 0.0 { -WIDE } else { WIDE - 0.012 }, -DEEP + 1.5, FOOT], [if s < 0.0 { -WIDE + 0.012 } else { WIDE }, -DEEP + 1.64, BACK], LIT, RED, 1.0);
+        // posters behind glass, lit
+        for (k, c) in [(0, [0.75, 0.48, 0.12]), (1, [0.10, 0.36, 0.55])] { let z = 6.4 + 2.3 * k as f32; let w = |d: f32| if s < 0.0 { [-WIDE, -WIDE + d] } else { [WIDE - d, WIDE] }; m.block([w(0.05)[0], -DEEP + 0.75, z], [w(0.05)[1], -DEEP + 2.35, z + 1.15], LIT, DARK, 1.0); m.block([w(0.06)[0], -DEEP + 0.82, z + 0.07], [w(0.06)[1], -DEEP + 2.28, z + 1.08], 24, c, 1.0); m.block([w(0.065)[0], -DEEP + 1.0, z + 0.2], [w(0.065)[1], -DEEP + 1.35, z + 0.95], 24, [0.8, 0.78, 0.7], 1.0); } }
     // the hall
     m.block([-WIDE, -DEEP - 0.1, FOOT], [WIDE, -DEEP, BACK], LIT, [0.31, 0.30, 0.28], 0.65); m.block([-WIDE, -0.95, FOOT], [WIDE, -0.85, BACK], LIT, [0.60, 0.60, 0.58], 1.0); m.block([-WIDE, -DEEP, BACK], [WIDE, -0.9, BACK + 0.1], LIT, TILE, t);
-    for z in [4.0, 6.0, 8.0, 10.0, 11.8] { let (w, y) = if z < FOOT { (0.55, -0.30) } else { (1.5, -0.95) }; m.block([-w, y - 0.03, z - 0.06], [w, y, z + 0.06], 6, [1.0, 0.94, 0.82], 1.0); }
+    for z in [6.0, 8.0, 10.0, 11.8] { let (w, y) = (1.5, -0.95); m.block([-w, y - 0.03, z - 0.06], [w, y, z + 0.06], 6, [1.0, 0.94, 0.82], 1.0); }
     for k in 0..5 { let x = -1.8 + 0.9 * k as f32; m.block([x - 0.09, -DEEP, 8.9], [x + 0.09, -DEEP + 1.0, 10.3], LIT, STEEL, 1.0); m.block([x - 0.07, -DEEP + 1.0, 9.0], [x + 0.07, -DEEP + 1.02, 9.2], 6, if k == 2 { [0.9, 0.05, 0.03] } else { [0.05, 0.8, 0.25] }, 1.0); if k < 4 { m.block([x + 0.09, -DEEP + 0.35, 9.55], [x + 0.81, -DEEP + 1.5, 9.57], LIT, [0.30, 0.42, 0.42], 1.0); } }
     m.block([-WIDE + 0.1, -DEEP + 2.05, 8.8], [WIDE - 0.1, -DEEP + 2.4, 8.86], LIT, DARK, 1.0); for (x, c) in [(-1.7, [0.75, 0.05, 0.04]), (-1.2, [0.45, 0.12, 0.5]), (1.1, [0.05, 0.45, 0.12]), (1.6, [0.9, 0.6, 0.05])] { m.block([x, -DEEP + 2.11, 8.78], [x + 0.36, -DEEP + 2.34, 8.80], 24, c, 1.0); }
     m.block([-0.85, -DEEP, BACK - 0.02], [0.85, -DEEP + 2.0, BACK], LIT, [0.03; 3], 1.0); m.sign(Vec3::new(0.0, -DEEP + 2.3, BACK - 0.03), Vec3::NEG_Z, 0.24, None);
-    // the diamond on the tall red sign of the parapet, and a skirt where the street falls away
-    for s in [-1.0f32, 1.0] { m.sign(Vec3::new(1.18 + s * 0.086, 2.88, -1.98), Vec3::new(s, 0.0, 0.0), 0.23, Some(RED)); let (a, b) = if s < 0.0 { (-1.16, -HALF) } else { (HALF, 1.16) }; m.block([a, -0.7, -1.76], [b, 0.02, 3.24], 1, [0.36, 0.33, 0.30], 1.0); } m.block([-1.16, -0.7, END], [1.16, 0.02, 3.34], 1, [0.36, 0.33, 0.30], 1.0); m.block([-1.0, -0.6, -2.35], [1.0, 0.004, TOP], 1, [0.30, 0.285, 0.255], 1.0);
     (m.v, m.i)
 }
 /// A cabin of steel and glass, with its door towards -z.
 pub fn lift() -> (Vec<V>, Vec<u32>) {
     let mut m = Mesh { v: Vec::new(), i: Vec::new() }; m.block([-1.0, -0.5, -1.0], [1.0, 0.04, 1.0], 1, [0.30, 0.29, 0.27], 1.0); for (x, z) in [(-0.93, -0.93), (0.93, -0.93), (0.93, 0.93), (-0.93, 0.93)] { m.block([x - 0.05, 0.0, z - 0.05], [x + 0.05, 2.55, z + 0.05], 3, STEEL, 1.0); }
-    m.block([-0.90, 0.04, -0.94], [0.90, 2.4, -0.92], 4, [0.35, 0.42, 0.42], 1.0); m.block([-0.90, 0.04, 0.92], [0.90, 2.4, 0.94], 4, [0.35, 0.42, 0.42], 1.0); for x in [-0.94, 0.92] { m.block([x, 0.04, -0.9], [x + 0.02, 2.4, 0.9], 4, [0.35, 0.42, 0.42], 1.0); } m.block([-1.05, 2.5, -1.05], [1.05, 2.72, 1.05], 2, [0.54, 0.007, 0.011], 1.0); m.block([-0.7, 2.44, -0.7], [0.7, 2.47, 0.7], 6, [1.0, 0.94, 0.82], 1.0);
-    m.block([-0.015, 0.05, -0.96], [0.015, 2.3, -0.94], 3, STEEL, 1.0); for x in [-0.62, 0.60] { m.block([x, 0.05, -0.96], [x + 0.02, 2.3, -0.94], 3, STEEL, 1.0); } m.block([-0.64, 2.28, -0.96], [0.64, 2.32, -0.94], 3, STEEL, 1.0); m.block([0.74, 1.0, -0.99], [0.86, 1.3, -0.94], 3, [0.3; 3], 1.0); m.block([0.78, 1.12, -1.0], [0.82, 1.16, -0.98], 6, [0.1, 0.5, 1.0], 1.0);
+    for x in [-0.90, 0.64] { m.block([x, 0.04, -0.94], [x + 0.26, 2.4, -0.92], 4, [0.35, 0.42, 0.42], 1.0); } m.block([-0.90, 0.04, 0.92], [0.90, 2.4, 0.94], 4, [0.35, 0.42, 0.42], 1.0); for x in [-0.94, 0.92] { m.block([x, 0.04, -0.9], [x + 0.02, 2.4, 0.9], 4, [0.35, 0.42, 0.42], 1.0); } m.block([-1.05, 2.5, -1.05], [1.05, 2.72, 1.05], 2, [0.54, 0.007, 0.011], 1.0); m.block([-0.7, 2.44, -0.7], [0.7, 2.47, 0.7], 6, [1.0, 0.94, 0.82], 1.0);
+    for x in [-0.66, 0.64] { m.block([x, 0.05, -0.96], [x + 0.02, 2.3, -0.94], 3, STEEL, 1.0); } m.block([-0.64, 2.28, -0.96], [0.64, 2.32, -0.94], 3, STEEL, 1.0); m.block([0.74, 1.0, -0.99], [0.86, 1.3, -0.94], 3, [0.3; 3], 1.0); m.block([0.78, 1.12, -1.0], [0.82, 1.16, -0.98], 6, [0.1, 0.5, 1.0], 1.0);
     m.sign(Vec3::new(0.0, 2.95, -1.0), Vec3::NEG_Z, 0.2, None); m.sign(Vec3::new(0.0, 2.95, -0.98), Vec3::Z, 0.2, None); (m.v, m.i)
 }
 /// The tall red sign by itself.

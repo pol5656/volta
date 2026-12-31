@@ -55,22 +55,30 @@ fn sky(d: vec3<f32>, clouds: bool) -> vec3<f32> {
 }
 /// Light to screen: straight up to the middle, then a soft shoulder that also lets very bright colours fade to white.
 fn aces(x0: vec3<f32>) -> vec3<f32> { let l = max(x0.r, max(x0.g, x0.b)); let x = mix(x0, vec3(l), smoothstep(.9, 5., l) * .5); let q = pow(max(x, vec3(0.)), vec3(1.14)) * 1.12; let c = 1. - exp(-q * 1.12); let y = dot(c, vec3(.25, .6, .15)); return clamp(mix(vec3(y), c, 1.1), vec3(0.), vec3(1.)); }
+/// Whether what is lit now has its own light, and need not be told that it lies below the street.
+var<private> own_light: bool = false;
 struct S { c: vec3<f32>, n: vec3<f32>, gloss: f32, metal: f32, glow: vec3<f32>, ao: f32, thin: f32, /** how much of the sun is kept off by what is drawn but not built */ dim: f32 };
-fn light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
-  if (g.air.x > .5) { // below: rows of lamps, and no sky
+/// Below: rows of lamps, and no sky.
+fn under_light(s: S, r: vec3<f32>) -> vec4<f32> {
     let room = g.air.x > 1.5;
     let d = length(r); let v = -r / max(d, .001); var c = s.c * (1. - s.metal * .6) * vec3(1., .965, .89) * select(.44 + .2 * s.n.y + .05 * s.n.x, .30 + .10 * s.n.y + .055 * s.n.x + .03 * s.n.z, room) * s.ao; let k = i32(g.n.x);
     for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); let l = q / sqrt(max(dd, .01)); c += s.c * select(vec3(1., .95, .86) * 3.2, vec3(1., .90, .74) * 7.5, room) * max(dot(s.n, l) * .8 + .2, 0.) / (dd + select(5., 14., room)); if (s.gloss > .05) { let h = normalize(v + l); c += vec3(1., .96, .9) * s.gloss * s.gloss * pow(max(dot(s.n, h), 0.), 60.) * 9. / (dd + 6.); } }
     let fr = .04 + s.gloss * .5 * pow(1. - max(dot(s.n, v), 0.), 4.); c += vec3(.5, .48, .44) * fr * s.gloss + s.glow; return vec4(aces(c * mix(.12, 1., exp(-max(d - 30., 0.) * select(.012, .004, room))) * 1.25), 1.);
-  }
+}
+fn light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
+  if (g.air.x > .5) { return under_light(s, r); }
+  if (g.air.w > 1.5 && !own_light) { let k = smoothstep(.1, 1.9, g.cam.w - g.cam.y - r.y); if (k > .99) { return under_light(s, r); } if (k > .01) { return mix(day_light(s, r, face, at), under_light(s, r), k); } }
+  return day_light(s, r, face, at);
+}
+fn day_light(s: S, r: vec3<f32>, face: vec3<f32>, at: vec4<f32>) -> vec4<f32> {
   let d = length(r); let v = -r / max(d, .001); let nl = dot(s.n, g.sun.xyz); var sh = 0.; if (nl > 0. || s.thin > 0.) { sh = shade(r, face, at) * (1. - s.dim); } let traced = g.rt.x > .5; let leaf = dot(face, face) < .5;
   var amb = open_light(s.n); var known = 0.; var shut = 1.; // shut: how much less light arrives here than in the open
   if (traced && d < 520.) { let q = gathered(at.xy, r, select(face, vec3(0., 1., 0.), leaf), leaf); let far = smoothstep(380., 510., d); known = 1. - far; let few = amb * mix(.55, 1., smoothstep(40., 300., d)); let e = mix(few, q.rgb, q.w); shut = mix(clamp(lum(e) / max(lum(amb), .001) * 1.25, .12, 1.), 1., far); amb = mix(e, amb, far); if (g.rt.w > .5) { return vec4(aces(q.rgb), 1.); } }
   amb *= s.ao; let sun = g.sunc.rgb * sh; var c = s.c * (1. - s.metal) * (amb + sun * (max(nl, 0.) + s.thin * (.35 * max(-nl, 0.) + .12)));
   let f0 = mix(vec3(.04), s.c, s.metal); let fr = f0 + (max(vec3(s.gloss), f0) - f0) * pow(1. - max(dot(s.n, v), 0.), 5.);
   if (s.gloss > .05) { let q = reflect(-v, s.n); var e: vec3<f32>; if (g.rt.x > 1.5 && s.gloss > .6 && d < 260.) { e = mirror(r, face, normalize(vec3(q.x, select(q.y, max(q.y, .01), face.y > .9), q.z)), at); } else { e = sky(vec3(q.x, abs(q.y) + .02, q.z), false) * mix(.45, 1., smoothstep(-.15, .3, q.y)) * shut; } c += e * fr * s.gloss * s.ao; let h = normalize(v + g.sun.xyz); let pw = exp2(4. + s.gloss * 7.); c += sun * fr * pow(max(dot(s.n, h), 0.), pw) * (pw * .04) * max(nl, 0.); }
-  if (g.m.y > .02 && known < .99) { let k = i32(g.n.x); for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); if (dd > 900.) { continue; } let l = q / sqrt(dd); let w = 1. - dd / 900.; c += (1. - known) * s.c * select(vec3(1., .62, .3), vec3(.8, .74, .64), g.air.w > .5) * g.m.y * 34. * w * w * max(dot(s.n, l) * .8 + .2, 0.) * smoothstep(-.1, .5, l.y) / (dd + 22.); } }
-  if (traced) { c *= select(opened.x, min(opened.x, 1.), g.air.w > .5); } c += s.glow; let fog = 1. - exp(-d * g.m.z * exp(-max(g.cam.y + r.y, 0.) * .0022)); let dir = r / max(d, .001);
+  if (g.m.y > .02 && known < .99) { let k = i32(g.n.x); for (var i = 0; i < k; i++) { let q = g.lamps[i].xyz - r; let dd = dot(q, q); if (dd > 900.) { continue; } let l = q / sqrt(dd); let w = 1. - dd / 900.; c += (1. - known) * s.c * select(vec3(1., .62, .3), vec3(.8, .74, .64), abs(g.air.w - 1.) < .5) * g.m.y * 34. * w * w * max(dot(s.n, l) * .8 + .2, 0.) * smoothstep(-.1, .5, l.y) / (dd + 22.); } }
+  if (traced) { c *= select(opened.x, min(opened.x, 1.), abs(g.air.w - 1.) < .5); } c += s.glow; let fog = 1. - exp(-d * g.m.z * exp(-max(g.cam.y + r.y, 0.) * .0022)); let dir = r / max(d, .001);
   c = mix(c, sky(vec3(dir.x, max(dir.y, .02), dir.z), false), fog); return vec4(aces(c * g.m.w), 1.);
 }
 
@@ -125,7 +133,7 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
 /// Small stones with round edges, two sizes of them.
 fn grains(p: vec2<f32>) -> f32 { let q = vec2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8); return clamp(.5 + 1.5 * (vnoise(p * 31.) * .6 + vnoise(q * 67.) * .4 - .5), 0., 1.); }
 fn wide(p: vec3<f32>) -> vec2<f32> { let a = dpdx(p); let b = dpdy(p); return vec2(max(length(a.xz), length(b.xz)), length(a) + length(b)); }
-@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && g.air.w > .5) { discard; } if (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy)) { discard; } let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
+@fragment fn fs_solid(i: VO) -> @location(0) vec4<f32> { if (i.mat == 8u && abs(g.air.w - 1.) < .5) { discard; } if (i.mat == 26u && dot(i.r, i.r) < 150. * 150. - 5500. * h21(i.p.xy)) { discard; } let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); var n = normalize(i.n); if (dot(n, i.r) > 0.) { n = -n; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p); }
 /// Down in the entrance of a station: tiles and stone under its own lamps, which no light of the sky replaces.
 fn lamplit(i: VO, n: vec3<f32>, w: vec2<f32>) -> S {
   var s: S; s.c = i.col.rgb; s.n = n; s.gloss = .12; s.metal = 0.; s.ao = 1.; s.thin = 0.; s.dim = smoothstep(-.6, -2.6, i.l.y); let p = i.l;
@@ -134,6 +142,18 @@ fn lamplit(i: VO, n: vec3<f32>, w: vec2<f32>) -> S {
   else { s.c *= .92 + .16 * vnoise(p.xz * 9. + p.y * 5.); }
   var l = 0.; for (var k = 0; k < 5; k++) { let q = array<vec2<f32>, 5>(vec2(-.35, 4.), vec2(-1., 6.), vec2(-1., 8.), vec2(-1., 10.), vec2(-1., 11.8))[k]; let d = vec3(p.x * .6, p.y - q.x, p.z - q.y); let dd = dot(d, d); l += (.55 + .45 * abs(n.y)) / (dd + .9); }
   s.glow = s.c * vec3(1., .93, .80) * (l * mix(1.5, .62, g.m.y) + .06 * smoothstep(0., -1.2, p.y)) / max(g.m.w, .1); s.ao = mix(1., .35, smoothstep(-.3, -2.4, p.y)); return s;
+}
+/// The entrance halls and passages of the stations: lit by the rows of lamps in their ceilings, every four metres, and the same whether the city is drawn or not.
+fn lobby(i: VO, n: vec3<f32>, w: vec2<f32>) -> vec4<f32> {
+  let k = u32(i.col.a * 255.); let wide_ = (k & 128u) > 0u; let how = (k >> 3u) & 15u; let gloss = f32(k & 7u) / 7.; let x = i.uv.x * 64. - 32.; let t = i.uv.y * 256. - 8.; let q = i.r + g.cam.xyz; let d = length(i.r); let v = -i.r / max(d, .001); var c = i.col.rgb; let flat_ = abs(n.y) > .7; let p = select(vec2(t, x), q.xz, flat_); var bump = 0.;
+  if (how == 1u || how == 2u || how == 3u || how == 4u || how == 6u) { var s = vec2(.1, .1); if (how == 2u) { s = vec2(.6, .9); } else if (how == 3u) { s = vec2(.2, .1); } else if (how == 4u) { s = vec2(.6, .4); } else if (how == 6u) { s = vec2(1.2, 2.4); } var z = p / s; if (how == 3u || how == 4u) { z.x += .5 * (floor(z.y) % 2.); } let f = fade(w, min(s.x, s.y) * .8); let e = abs(fract(z) - .5) * s; let j = step(s.x * .5 - .006, e.x) + step(s.y * .5 - .006, e.y); let h = h21(floor(z)); c *= (1. + (h - .5) * select(.10, .17, how == 1u) * f) * (1. - .42 * min(j, 1.) * f); bump = (h - .5) * f; if (how == 2u || how == 4u) { c *= .93 + .14 * fbm(p * 3. + h * 9.) + .06 * (h21(floor(p * 160.)) - .5) * fade(w, .012); } }
+  else if (how == 8u) { c *= .9 + .2 * h21(floor(p * 130.)) * fade(w, .015); } else { c *= .97 + .06 * vnoise(p * 1.7); }
+  let pool = .84 - .16 * cos(t * 1.5708); var l = 1.; if (n.y > .7) { l = 1.02 * pool; } else if (n.y < -.7) { l = .60 + .10 * pool; } else { let h = clamp(x / 2.9, 0., 1.); l = mix(.60, 1.02, h * h * (3. - 2. * h)) * pool * (.72 + .28 * smoothstep(-.05, .45, x)) * (1. - .28 * smoothstep(2.55, 2.9, x)); }
+  var o = (c * 1.45 + .012) * vec3(1., .965, .90) * l;
+  if (gloss > .1) { let m = normalize(n + vec3(bump, 0., -bump) * .012); let r = reflect(-v, m); let fr = (.05 + .95 * pow(1. - max(dot(m, v), 0.), 5.)) * gloss; var lamp = 0.; // the lamps mirrored in a floor
+    if (n.y > .7 && r.y > .02) { let a = dpdx(i.r.xz); let b = dpdy(i.r.xz); let ua = vec2(dpdx(x), dpdx(t)); let ub = vec2(dpdy(x), dpdy(t)); let det = a.x * b.y - a.y * b.x; let o2 = r.xz * (2.87 / r.y); if (abs(det) > 1e-12) { let s = vec2(o2.x * b.y - o2.y * b.x, a.x * o2.y - a.y * o2.x) / det; let z = vec2(x, t) + ua * s.x + ub * s.y; let blur = .05 + (1. - gloss) * .5 + length(o2) * .012; let u = select(abs(z.x), abs(abs(z.x) - 1.5), wide_); let e = abs(fract(z.y * .25) - .5) * 4.; lamp = (1. - smoothstep(.06, .10 + blur, u)) * (1. - smoothstep(.62, .75 + blur, e)) / (1. + blur * 2.5); } o += vec3(1., .97, .9) * lamp * fr * 2.2; o = mix(o, vec3(.42, .41, .38) * .8, fr * .45); }
+    else { o += vec3(.5, .49, .45) * fr * .5 * pool; } }
+  return vec4(aces(o * mix(.2, 1., exp(-max(d - 45., 0.) * .010)) * 1.25), 1.);
 }
 @fragment fn fs_model(i: VO, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
@@ -145,7 +165,8 @@ fn lamplit(i: VO, n: vec3<f32>, w: vec2<f32>) -> S {
     let hair = i.col.a > 100.; let t = textureSampleGrad(tBody, sLeaf, i.uv, i32(i.col.a - select(0., 128., hair) + .5), gx * .6, gy * .6); if (t.a < select(.13, .4, hair)) { discard; } let k = select(clamp((t.a - .25) / .749, 0., 1.), 1., hair); // the rim of a gap in the hair is hair too
     return light(material(0u, t.rgb * mix(vec3(1.), i.col.rgb, k), 1., i.r, n, w), i.r, n, i.p);
   }
-  if (i.mat == 31u) { return light(lamplit(i, n, w), i.r, n, i.p); }
+  if (i.mat == 33u) { return lobby(i, n, w); }
+  if (i.mat == 31u) { own_light = true; return light(lamplit(i, n, w), i.r, n, i.p); }
   if (i.mat == 12u) { let q = i.r + g.cam.xyz; let edge = abs(dot(normalize(i.n), normalize(i.r))); if (edge < .5 && clump(q, 2.6) * .7 + clump(q, 7.) * .3 > .22 + edge * 1.3) { discard; } }
   return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p);
 }
@@ -277,6 +298,23 @@ struct KO { @builtin(position) p: vec4<f32>, @location(0) d: vec2<f32> };
 @vertex fn vs_sky(@builtin(vertex_index) k: u32) -> KO { let c = vec2(f32(k & 1u) * 4. - 1., f32(k >> 1u) * 4. - 1.); var o: KO; o.p = vec4(c, 0., 1.); o.d = c; return o; }
 @fragment fn fs_sky(i: KO) -> @location(0) vec4<f32> { let q = g.inv * vec4(i.d, .5, 1.); let d = normalize(q.xyz / q.w); return vec4(aces(sky(vec3(d.x, max(d.y, 0.), d.z), true) * g.m.w), 1.); }
 struct TI { @location(0) pos: vec3<f32>, @location(1) uv: vec2<f32>, @location(2) col: vec4<f32> };
+// ---------- the lines of the metro, seen through the city from above. g.cam.w: how clearly
+struct XO { @builtin(position) p: vec4<f32>, @location(0) q: vec2<f32>, @location(1) col: vec3<f32>, @location(2) @interpolate(flat) kind: f32, @location(3) along: f32, @location(4) d: f32 };
+@vertex fn vs_vein(@location(0) at: vec3<f32>, @location(1) n: vec2<f32>, @location(2) s: vec3<f32>, @location(3) col: vec4<f32>) -> XO {
+  var o: XO; var r = at - g.cam.xyz; let d = length(r); o.kind = abs(s.x); if (o.kind < 3.) { let w = max(s.y, d * select(.0050, .0085, o.kind > 1.5)); r += vec3(n.x, 0., n.y) * sign(s.x) * w * .5 * 1.7; o.q = vec2(sign(s.x) * 1.7, 0.); } else { let w = max(s.y, d * select(.0062, .0090, o.kind > 5.5)) * 2.; r += (normalize(g.rx.xyz) * n.x + normalize(g.ry.xyz) * n.y) * w; o.q = n * 2.; }
+  o.p = g.vp * vec4(r, 1.); o.p.z = o.p.z / 6. * o.p.w; o.col = col.rgb * col.rgb; o.along = s.z; // as deep as six metres away: before the city, behind the pigeon
+  o.d = d; return o;
+}
+@fragment fn fs_vein(i: XO) -> @location(0) vec4<f32> {
+  let far = exp(-max(i.d - 2500., 0.) / 4500.); let k = g.cam.w * far * smoothstep(12., 70., i.d); let bright = i.col / max(max(i.col.r, max(i.col.g, i.col.b)), .25); var c = mix(i.col, bright, .55); var a = 0.; let x = abs(i.q.x);
+  if (i.kind < 1.5) { let core = 1. - smoothstep(.72, 1., x); let halo = (1. - smoothstep(.6, 1.7, x)) * .30; let flow = .92 + .08 * sin(i.along * .02 - g.m.x * 1.2); a = max(core * .80 * flow, halo); c = mix(c, c * 1.25 + .08, 1. - smoothstep(0., .5, x)); }
+  else if (i.kind < 3.) { let e = min(i.along, 1. - i.along); let core = (1. - smoothstep(.72, .95, x)) * smoothstep(0., .03, e); let white = 1. - smoothstep(.34, .5, x); a = max(core * .98, (1. - smoothstep(.7, 1.7, x)) * .45 * smoothstep(0., .08, e)); c = mix(c, vec3(1.), white * smoothstep(.04, .1, e)); }
+  else { let r = length(i.q); if (i.kind < 5.5) { a = 1. - smoothstep(.92, 1.08, r); c = mix(vec3(.95), i.col, smoothstep(.58, .70, r)); } else { let b = .5 + .5 * sin(g.m.x * 3.1); a = max(1. - smoothstep(.72, .86, r), (1. - smoothstep(.7, 1.6 + .4 * b, r)) * .5); c = mix(vec3(1.), c, smoothstep(.36, .5, r)); } }
+  return vec4(c, a * k);
+}
+@vertex fn vs_veil(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> { return vec4(f32(i32(i & 1u) * 4 - 1), f32(i32(i >> 1u) * 4 - 1), (g.vp * vec4(0., 0., 0., 1.)).z / 6., 1.); }
+/// The city steps back a little, so that the lines stand out.
+@fragment fn fs_veil() -> @location(0) vec4<f32> { return vec4(.012, .022, .045, .26 * g.cam.w); }
 struct TO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) col: vec4<f32>, @location(2) d: f32 };
 @vertex fn vs_text(v: TI, i: II) -> TO { var o: TO; let r = v.pos + (i.at - g.cam.xyz); o.p = g.vp * vec4(r, 1.); o.uv = v.uv; o.col = v.col; o.d = length(r); return o; }
 @group(1) @binding(0) var tWord: texture_2d<f32>;
