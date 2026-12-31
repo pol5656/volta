@@ -82,7 +82,7 @@ impl Draw<'_> {
         for k in 0..=N { let g = k as f32 / N as f32 * TAU; let n = x * g.cos() + y * g.sin(); for (p, r) in [(a, ra), (b, rb)] { self.v.push(V { pos: (p + n * r).to_array(), nm: nm(n.to_array(), mat), col: c, uv: 0 }); } } for k in 0..N as u32 { let q = o + k * 2; self.i.extend([q, q + 1, q + 3, q, q + 3, q + 2]); }
         for (p, r, n) in [(a, ra, -d), (b, rb, d)] { let o = self.v.len() as u32; for k in 0..N { let g = k as f32 / N as f32 * TAU; self.v.push(V { pos: (p + (x * g.cos() + y * g.sin()) * r).to_array(), nm: nm(n.to_array(), mat), col: c, uv: 0 }); } for k in 1..N as u32 - 1 { self.i.extend([o, o + k, o + k + 1]); } }
     }
-    fn orb(&mut self, c: Vec3, r: f32, col: [f32; 3]) { ball(self.v, self.i, c - self.from, r, col); }
+    pub fn orb(&mut self, c: Vec3, r: f32, col: [f32; 3]) { ball(self.v, self.i, c - self.from, r, col); }
     fn rose(&mut self, a: Vec3, up: Vec3) { self.tube(a, a + up * 0.30, 0.005, 0.005, 0, [0.05, 0.20, 0.04]); self.orb(a + up * 0.32, 0.032, [0.55, 0.01, 0.02]); self.block(a + up * 0.16 + Vec3::X * 0.02, Quat::IDENTITY, [0.022, 0.004, 0.012], 0, [0.06, 0.25, 0.05]); }
 }
 const WOOD: [f32; 3] = [0.42, 0.16, 0.05]; const BLACK: [f32; 3] = [0.02, 0.02, 0.022]; const STEEL: [f32; 3] = [0.5, 0.5, 0.52]; const GOLD: [f32; 3] = [0.75, 0.50, 0.08];
