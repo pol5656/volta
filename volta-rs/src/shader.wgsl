@@ -48,12 +48,12 @@ fn hangs(uv: vec2<f32>, l: vec3<f32>, y: vec4<f32>, kin: vec2<f32>, px: f32) -> 
   let code = u32(kin.x); if (code == 0u) { return 1.; } let q = fract(uv * vec2(4., 7.)); let seed = kin.y * 17.; let m = vnoise(q * 13. + seed);
   if (code == 6u && uv.x < .25 && uv.y > 3. / 7. && uv.y < 4. / 7.) { return step(smoothstep(.15, .85, m), y.z * 1.1 - .05); } // the flowers of a jacaranda come before its leaves
   if (y.x > .995 || smoothstep(.2, .8, mix(m, clump(l, .9), .4)) < y.x * 1.1 - .05) { return 1.; } if (code > 7u) { return 0.; }
-  if (px > .06) { return 2. * step(h21(floor(q * 18.) + seed), .055); } // far off a haze of twigs
+  if (px > .06) { return 2. * step(h21(floor(q * 30.) + seed), .034); } // far off a haze of twigs
   let p = vec2(q.x - .5, 1. - q.y); let bend = (vnoise(q * 4. + seed) - .5) * .16; let x = p.x + bend; let v = p.y - abs(x) * .95; let s = v * 5. + select(0., .5, x > 0.) + bend * 3.; let f = v * 17. + select(0., .5, fract(s) > .5) - abs(x) * 9.;
   var d = abs(x) + step(.93, p.y); if (v > .08 && abs(x) < .40 * (1.12 - p.y) + .03) { d = min(d, min(abs(fract(s) - .5) * .145, abs(fract(f) - .5) * .05 + step(h21(floor(vec2(s, f)) + seed), .72))); }
   return 2. * step(d + step(.52, clump(l + seed, 2.3)), max(.0045, px * .30));
 }
-fn twig(l: vec3<f32>) -> vec3<f32> { return vec3(.150, .122, .095) * (.65 + .7 * vnoise(l.xz * 3. + l.y)); }
+fn twig(l: vec3<f32>) -> vec3<f32> { return vec3(.185, .155, .125) * (.65 + .7 * vnoise(l.xz * 3. + l.y)); }
 /// A crown that is drawn as something round. Bare, it is a haze of twigs.
 fn round_(c: vec3<f32>, code: u32, y: vec4<f32>, q: vec3<f32>) -> vec3<f32> { if (code == 0u) { return c; } let m = clump(q, 1.7); let o = hue(c, code, y, m); return mix(vec3(.15, .128, .105) * (.7 + .5 * m), mix(o, BLOOM[code] * min(dot(c, vec3(.32, .62, .06)) * 6., 1.2), y.z * step(vnoise(q.xz * 5. + q.y * 3.), .42) * step(2.5, f32(code)) * step(f32(code), 9.5)), smoothstep(.0, .55, y.x)); }
 fn place(v: IV, i: II) -> VO {
