@@ -50,12 +50,12 @@ Los sitios y los días son los de la ciudad; algunas horas son aproximadas. Mira
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, tren, tranvía y bus con los horarios de las compañías. Las escaleras bajan de verdad hasta el vestíbulo."><br><strong>Metro, tren, tranvía y bus</strong> con los horarios de las compañías. Las escaleras bajan de verdad hasta el vestíbulo.</td>
+<td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, tren, tranvía y bus con los horarios de las compañías. Baja a pie o en ascensor hasta el andén y sube al tren, sin pantallas de carga."><br><strong>Metro, tren, tranvía y bus</strong> con los horarios de las compañías. Baja a pie o en ascensor hasta el andén y sube al tren, sin pantallas de carga.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="El teleférico del puerto, con la ciudad a los pies."><br><strong>El teleférico del puerto</strong>, con la ciudad a los pies.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Coches, motos y barcas para conducir, con radio."><br><strong>Coches, motos y barcas</strong> para conducir, con radio.</td>
-<td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Paloma. Pulsa Tab y vuela."><br><strong>Paloma.</strong> Pulsa <code>Tab</code> y vuela.</td>
+<td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Paloma. Pulsa Tab y vuela: desde lo alto se ven las líneas de metro y sus trenes."><br><strong>Paloma.</strong> Pulsa <code>Tab</code> y vuela: desde lo alto se ven las líneas de metro y sus trenes.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/xoc.webp" alt="Choques con física. Conductor y vehículo caen, y después la gente se levanta."><br><strong>Choques con física.</strong> Conductor y vehículo caen, y después la gente se levanta.</td>
