@@ -32,6 +32,8 @@ El joc sap quin dia i quina hora és a Barcelona, i la ciutat canvia amb ells. P
 
 També hi ha correfoc, gegants, els Tres Tombs, les castanyeres, la fira de Santa Llúcia, el raïm de Cap d’Any, petanca, swing, casaments i Canaletes quan guanya el Barça.
 
+Del 22 de novembre a la nit de Reis s’encenen els **llums de Nadal**: cada barri té els seus, a passeig de Gràcia hi ha arcs amb estrelles i papallones, a la plaça de Catalunya un arbre de llum on es pot entrar, i als balcons cadascú hi posa el que vol. Del 10 al 23 de juny hi ha **casetes de petards** on el districte les sol autoritzar, i la nit de Sant Joan tothom en tira: amb `E` en compres i els encens.
+
 ## Una hora lliure
 
 <table>

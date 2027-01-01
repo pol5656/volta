@@ -56,6 +56,7 @@ pub fn shout(id: u8, r: f32) -> Option<L> {
         on::AUCTION => &[("Cinc més!", "¡Cinco más!", "Five more!"), ("Això no val ni la meitat.", "Eso no vale ni la mitad.", "It’s not worth half of that."), ("A la una...", "A la una...", "Going once...")],
         on::TOMBS => &[("Mira quin cavall!", "¡Mira qué caballo!", "Look at that horse!"), ("Visca Sant Antoni!", "¡Viva San Antonio!", "Three cheers for Sant Antoni!")],
         on::CHESTNUTS => &[("Una paperina, si us plau.", "Un cucurucho, por favor.", "A cone, please."), ("Compte, que cremen!", "¡Cuidado, que queman!", "Careful, they’re hot!"), ("I un moniato!", "¡Y un boniato!", "And a sweet potato!")],
+        on::PETARDS => &[("Una traca ben llarga!", "¡Una traca bien larga!", "A good long string!"), ("Això fa molt de soroll?", "¿Esto hace mucho ruido?", "Is this one very loud?"), ("I bengales per a la nena.", "Y bengalas para la niña.", "And sparklers for the little one."), ("Vigila els dits, eh?", "Cuidado con los dedos, ¿eh?", "Mind your fingers, now!")],
         on::FONT => &[("Oooh!", "¡Oooh!", "Oooh!"), ("Ara vermella!", "¡Ahora roja!", "Now it’s red!"), ("Grava-ho, grava-ho!", "¡Grábalo, grábalo!", "Film it, film it!")],
         on::PETANCA => &[("Uf, per un pèl!", "¡Uf, por un pelo!", "Oh, by a hair!"), ("Aquesta és bona.", "Esta es buena.", "That’s a good one."), ("Mesurem-ho.", "Medimos.", "Let’s measure it.")],
         on::BALL => &[("Aquí, aquí!", "¡Aquí, aquí!", "Here, here!"), ("De primera!", "¡De primera!", "First touch!"), ("Que no caigui!", "¡Que no caiga!", "Keep it up!")],

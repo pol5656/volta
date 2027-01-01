@@ -110,16 +110,16 @@ impl Game {
     fn legs(&mut self, v: f32, dt: f32) { self.me.v = v; self.me.phase = (self.me.phase + v * dt / 1.45).fract(); let o = &mut self.act.own; o.go = damp(o.go, (v > 0.25) as i32 as f32, 9.0, dt); o.run = damp(o.run, (v > 2.4) as i32 as f32, 9.0, dt); }
     /// The camera goes over to a place and looks at another.
     fn film_from(&mut self, eye: Vec3, at: Vec3, fov: f32, dt: f32) { let first = self.fade > 0.9 || self.cam.pos.distance(eye) > 25.0; let k = if first { 1.0 } else { 1.0 - (-dt * 5.0).exp() }; let pos = self.cam.pos.lerp(eye, k); let d = (at - pos).normalize_or(Vec3::NEG_Z); let yaw = d.x.atan2(-d.z); let yaw = if first { yaw } else { self.cam.yaw + bike::angle_to(self.cam.yaw, yaw) * (1.0 - (-dt * 8.0).exp()) }; self.cam = Camera { pos, yaw, pitch: d.y.asin(), roll: 0.0, fov }; }
-    fn somebody(&self, key: u32, seed: i32, at: Vec3, yaw: f32, v: f32, phase: f32, gest: Option<&'static str>) -> Actor { let (who, look) = crate::dress::guest(&self.cast, seed, false); let n = &self.cast[who]; Actor { key: 1 << 29 | key, who, look, at, yaw, v, phase, gest, she: n.contains("woman") || n.contains("_f") || n.starts_with("mum") } }
+    pub fn somebody(&self, key: u32, seed: i32, at: Vec3, yaw: f32, v: f32, phase: f32, gest: Option<&'static str>) -> Actor { let (who, look) = crate::dress::guest(&self.cast, seed, false); let n = &self.cast[who]; Actor { key: 1 << 29 | key, who, look, at, yaw, v, phase, gest, she: n.contains("woman") || n.contains("_f") || n.starts_with("mum") } }
 
     // ---------- the picture
     /// Nets, boats, screens and jets stand there whether anybody plays or not.
     pub fn draw_leisure(&self, from: Vec3, v: &mut Vec<V>, i: &mut Vec<u32>) {
         if self.deep.is_some() || self.talk.is_some() { return; } let eye = self.cam.pos; let near = |k: usize, d: f32| { let p = PLACES[k].at; (p[0] - eye.x).hypot(p[1] - eye.z) < d }; let mut d = Draw { v, i, from };
-        if near(VOLLEY, 160.0) { balls::net(self, &mut d); } if near(TABLE, 120.0) { balls::table(self, &mut d); } if near(ROW, 160.0) { row::dock(self, &mut d); } if near(CLIMB, 90.0) { wall::holds(self, &mut d); } if near(FONT, 420.0) { shows::jets(self, &mut d); } if near(CINEMA, 160.0) { shows::screen(self, &mut d); } feasts::draw(self, &mut d); if near(CARDS, 90.0) || near(AUCTION, 90.0) { trade::tables(self, &mut d); }
+        if near(VOLLEY, 160.0) { balls::net(self, &mut d); } if near(TABLE, 120.0) { balls::table(self, &mut d); } if near(ROW, 160.0) { row::dock(self, &mut d); } if near(CLIMB, 90.0) { wall::holds(self, &mut d); } if near(FONT, 420.0) { shows::jets(self, &mut d); } if near(CINEMA, 160.0) { shows::screen(self, &mut d); } feasts::draw(self, &mut d); self.draw_petards(&mut d); if near(CARDS, 90.0) || near(AUCTION, 90.0) { trade::tables(self, &mut d); }
         if let Some(p) = &self.leisure.on { p.draw(self, &mut d); }
     }
-    pub fn leisure_people(&self, l: &mut Vec<Actor>) { if self.me.on != Where::Street { return; } shows::crowd(self, l); trade::crowd(self, l); feasts::crowd(self, l); if let Some(p) = &self.leisure.on { p.people(self, l); } }
+    pub fn leisure_people(&self, l: &mut Vec<Actor>) { if self.me.on != Where::Street { return; } shows::crowd(self, l); trade::crowd(self, l); feasts::crowd(self, l); self.petard_sellers(l); if let Some(p) = &self.leisure.on { p.people(self, l); } }
     pub fn write_leisure(&self, p: &mut Pen, w: f32, h: f32, u: f32) { let Some(q) = &self.leisure.on else { return }; q.write(self, p, w, h, u); let mut l = q.keys(); l.push(("E", t!("stop"))); let l: Vec<(&str, &str)> = l.iter().map(|k| (if matches!(k.0, "Space" | "Mouse") { tr(k.0) } else { k.0 }, k.1.as_str())).collect(); keys(p, foot(w, u, q.plan()), h - 34.0 * u, u, &l); }
 
 

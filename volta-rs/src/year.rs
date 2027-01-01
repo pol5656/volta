@@ -38,7 +38,7 @@ impl Year {
         leaf[TIPUANA as usize] = [1.0 - 0.62 * span(n, 20.0, 95.0, 112.0, 140.0), 0.45 * span(n, 330.0, 365.0, 470.0, 485.0), span(n, 152.0, 166.0, 186.0, 205.0), span(n, 112.0, 130.0, 160.0, 190.0)]; leaf[JACARANDA as usize] = [1.0 - 0.94 * span(n, 40.0, 95.0, 160.0, 192.0), 0.5 * span(n, 345.0, 385.0, 470.0, 485.0), span(n, 140.0, 156.0, 186.0, 206.0), span(n, 160.0, 180.0, 210.0, 235.0)];
         leaf[EVER as usize] = [1.0, 0.10 * span(n, 170.0, 215.0, 262.0, 290.0), 0.0, 0.55 * span(n, 88.0, 112.0, 142.0, 172.0)]; leaf[ORANGE as usize] = [1.0, 0.0, span(n, 92.0, 106.0, 126.0, 140.0), 0.6 * span(n, 88.0, 112.0, 142.0, 172.0)];
         leaf[FLOWERS as usize] = [1.0 - 0.18 * span(n, 335.0, 360.0, 410.0, 440.0), 0.12 * span(n, 325.0, 350.0, 410.0, 430.0), 0.12 + 0.88 * span(n, 66.0, 105.0, 285.0, 325.0), span(n, 70.0, 95.0, 130.0, 165.0)]; leaf[GRASS as usize] = [1.0, span(n, 150.0, 182.0, 268.0, 318.0), span(n, 80.0, 105.0, 145.0, 170.0), span(n, 300.0, 345.0, 480.0, 520.0)];
-        Year { part: part.map(|p| p / sum), leaf, dry: span(n, 158.0, 200.0, 258.0, 300.0), litter: span(n, 296.0, 326.0, 362.0, 402.0), petals: span(n, 146.0, 160.0, 194.0, 212.0), lights: span(n, 326.0, 327.5, 371.0, 372.0), haze: span(n, 172.0, 198.0, 236.0, 262.0) }
+        Year { part: part.map(|p| p / sum), leaf, dry: span(n, 158.0, 200.0, 258.0, 300.0), litter: span(n, 296.0, 326.0, 362.0, 402.0), petals: span(n, 146.0, 160.0, 194.0, 212.0), lights: span(n, 325.4, 325.9, 371.06, 371.10), haze: span(n, 172.0, 198.0, 236.0, 262.0) }
     }
     /// The season it is.
     pub fn now(&self) -> usize { (0..4).max_by(|a, b| self.part[*a].total_cmp(&self.part[*b])).unwrap_or(0) }

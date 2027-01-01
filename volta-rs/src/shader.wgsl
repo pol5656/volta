@@ -56,6 +56,19 @@ fn hangs(uv: vec2<f32>, l: vec3<f32>, y: vec4<f32>, kin: vec2<f32>, px: f32) -> 
 fn twig(l: vec3<f32>) -> vec3<f32> { return vec3(.185, .155, .125) * (.65 + .7 * vnoise(l.xz * 3. + l.y)); }
 /// A crown that is drawn as something round. Bare, it is a haze of twigs.
 fn round_(c: vec3<f32>, code: u32, y: vec4<f32>, q: vec3<f32>) -> vec3<f32> { if (code == 0u) { return c; } let m = clump(q, 1.7); let o = hue(c, code, y, m); return mix(vec3(.15, .128, .105) * (.7 + .5 * m), mix(o, BLOOM[code] * min(dot(c, vec3(.32, .62, .06)) * 6., 1.2), y.z * step(vnoise(q.xz * 5. + q.y * 3.), .42) * step(2.5, f32(code)) * step(f32(code), 9.5)), smoothstep(.0, .55, y.x)); }
+// A small light on a string: u its place in the row, q.x its group, q.y a number of its own, ph that of the string. lights.rs has the names of what they do.
+fn bulb(what: u32, u: f32, q: vec2<f32>, ph: f32) -> f32 {
+  let t = g.m.x; switch what {
+    case 0u: { return 0.; }
+    case 2u: { return .16 + 1.35 * pow(fract(t * .42 - u * 3. + ph), 4.); }
+    case 3u: { return .12 + 1.1 * smoothstep(-.3, .3, cos(6.2832 * (t * .36 + q.x + ph))); }
+    case 4u: { return .24 + 1.7 * pow(1. - fract(t * (.35 + .5 * q.y) + q.y * 37.), 5.); }
+    case 5u: { let k = fract(t * .13 + ph) * 2.5 - .1; return .07 + 1.05 * smoothstep(u - .05, u + .05, k) * (1. - smoothstep(u - .05, u + .05, k - 1.3)); }
+    case 6u: { return .34 + .80 * (.5 + .5 * sin(t * 1.3 + 6.2832 * (ph + q.x * .5))); }
+    case 7u: { return .20 + 1.9 * pow(fract(u * .8 - t * .55 - q.x - ph), 7.); }
+    default: { return .82 + 1.1 * pow(max(sin(t * (1.1 + 2.2 * q.y) + q.y * 90.), 0.), 22.); }
+  }
+}
 fn place(v: IV, i: II) -> VO {
   var o: VO; o.lf = vec4(1., 0., 1., 0.); o.kin = vec2(0.); var p = v.pos * vec3(i.s.x, i.s.y, i.s.x); let mat = v.mat.w;
   if (mat == 10u) { p += blown(v.pos, i, v.uv); }
@@ -64,6 +77,7 @@ fn place(v: IV, i: II) -> VO {
   var c = v.col.rgb * v.col.rgb; let t = i.tint.rgb * i.tint.rgb;
   if (mat == 9u) { c *= t; } else if (mat == 10u || mat == 12u) { c *= t * 2.; let own = fract(i.phase * 7.31); let k = code_of(i.tint.a); o.kin = vec2(f32(k), own); o.lf = leaves(k, own); }
   if (mat == 30u) { let own = u32(v.col.b * 255. + .5) + 256u * u32(v.col.a * 255. + .5); let row = select(u32(i.tint.r * 255. + .5) + 256u * u32(i.tint.g * 255. + .5), own, own > 0u); let worn = textureLoad(tLook, vec2<i32>(i32(v.col.r * 255. + .5), i32(max(row, 1u)) - 1), 0); if (worn.a < .5) { o.p = vec4(0., 0., -1., 1.); } c = worn.rgb; c *= c; o.col = vec4(c, v.col.g * 255. + select(0., 128., u32(v.col.r * 255. + .5) == 2u)); o.uv = v.uv; o.mat = mat; return o; }
+  if (mat == 34u) { o.r += o.n * length(o.r) * .0006; o.p = g.vp * vec4(o.r, 1.); c *= t * bulb(u32(i.tint.a * 255. + .5), v.col.a, v.uv, i.phase); } // far away a bulb is still a dot
   o.col = vec4(c, v.col.a); o.uv = v.uv; o.mat = mat; return o;
 }
 @vertex fn vs_model(v: IV, i: II) -> VO { return place(v, i); }
@@ -161,6 +175,7 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
     case 3u: { s.gloss = .7; s.metal = .75; }
     case 4u: { s.c = mix(base, vec3(.02, .028, .032), .75); s.gloss = .95; }
     case 5u: { s.glow = base * mix(.12, 3.2, night); }
+    case 34u: { s.c = vec3(.42); s.glow = base * mix(.12, 1.55, night); } // less, or their colours turn white
     case 6u: { s.glow = base * 1.6; }
     case 7u: { s.c *= .85 + .3 * vnoise(p * 3.); s.gloss = .1; }
     case 8u: { let t = g.m.x; let q = p * .35; let e = .35; let k = vnoise(q + t * .35) + .5 * vnoise(q * 2.7 - t * .5); let kx = vnoise(q + vec2(e, 0.) + t * .35) + .5 * vnoise((q + vec2(e, 0.)) * 2.7 - t * .5); let kz = vnoise(q + vec2(0., e) + t * .35) + .5 * vnoise((q + vec2(0., e)) * 2.7 - t * .5); let f = .13 / (1. + length(r) * .012); s.n = normalize(vec3((k - kx) * f / e, 1., (k - kz) * f / e)); s.c = vec3(.012, .045, .055); s.gloss = 1.; }
