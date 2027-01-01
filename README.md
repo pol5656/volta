@@ -61,6 +61,10 @@ Els llocs i els dies són els de la ciutat; algunes hores són aproximades. Mira
 <td width="50%" valign="top"><img src="docs/fotos/mati.webp" alt="Matí a la Rambla. El sol passa entre les fulles i les façanes queden a l’ombra fresca."><br><strong>Matí a la Rambla.</strong> El sol passa entre les fulles i les façanes queden a l’ombra fresca.</td>
 <td width="50%" valign="top"><img src="docs/fotos/migdia.webp" alt="Migdia a la Barceloneta. Sol fort, ombres que s’estoven amb la distància i núvols amb volum."><br><strong>Migdia a la Barceloneta.</strong> Sol fort, ombres que s’estoven amb la distància i núvols amb volum.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/rambla.webp" alt="Nit a la Rambla. Els fanals il·luminen el terra i les façanes, i la llum rebota sota els plàtans."><br><strong>Nit a la Rambla.</strong> Els fanals il·luminen el terra i les façanes, i la llum rebota sota els plàtans.</td>
+<td width="50%" valign="top"><img src="docs/fotos/pluja.webp" alt="Pluja i nit, amb reflexos a l’asfalt."><br><strong>Pluja i nit</strong>, amb reflexos a l’asfalt.</td>
+</tr>
 </table>
 
 També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres, fulles i flors de xicranda que cauen, cigales i grills a l’estiu, el butaner, l’esmolador i el soroll de plats a l’hora de dinar.
@@ -70,15 +74,19 @@ També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, Rodalies, FGC, tram i bus amb els horaris de les companyies. Baixa a peu o amb ascensor fins a l’andana i puja al tren, sense pantalles de càrrega."><br><strong>Metro, Rodalies, FGC, tram i bus</strong> amb els horaris de les companyies. Baixa a peu o amb ascensor fins a l’andana i puja al tren, sense pantalles de càrrega.</td>
+<td width="50%" valign="top"><img src="docs/fotos/andana.webp" alt="A l’andana, la gent deixa baixar qui arriba, entra per la porta i busca lloc."><br><strong>A l’andana,</strong> la gent deixa baixar qui arriba, entra per la porta i busca lloc.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/rodalies.webp" alt="Rodalies per les seves vies i amb els horaris de Renfe, també a cel obert."><br><strong>Rodalies</strong> per les seves vies i amb els horaris de Renfe, també a cel obert.</td>
+<td width="50%" valign="top"><img src="docs/fotos/moto.webp" alt="Motos que s’inclinen als revolts. Si xoques, surts disparat."><br><strong>Motos</strong> que s’inclinen als revolts. Si xoques, surts disparat.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Cotxes i barques per conduir, amb ràdio."><br><strong>Cotxes i barques</strong> per conduir, amb ràdio.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="El telefèric del port, amb la ciutat als peus."><br><strong>El telefèric del port</strong>, amb la ciutat als peus.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Cotxes, motos i barques per conduir, amb ràdio."><br><strong>Cotxes, motos i barques</strong> per conduir, amb ràdio.</td>
 <td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Colom. Prem Tab i vola: des de dalt es veuen les línies de metro i els seus trens."><br><strong>Colom.</strong> Prem <code>Tab</code> i vola: des de dalt es veuen les línies de metro i els seus trens.</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><img src="docs/fotos/xoc.webp" alt="Xocs amb física. Conductor i vehicle cauen, i després la gent s’aixeca."><br><strong>Xocs amb física.</strong> Conductor i vehicle cauen, i després la gent s’aixeca.</td>
-<td width="50%" valign="top"><img src="docs/fotos/pluja.webp" alt="Pluja i nit, amb reflexos a l’asfalt."><br><strong>Pluja i nit</strong>, amb reflexos a l’asfalt.</td>
 </tr>
 </table>
 
@@ -92,6 +100,21 @@ També hi ha falciots que xisclen al vespre d’abril a agost, gavines, cotorres
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/parc.webp" alt="Parcs amb xicrandes i gespa, i 14 821 arbres afegits d’OpenStreetMap."><br><strong>Parcs amb xicrandes</strong> i gespa, i 14 821 arbres afegits d’OpenStreetMap.</td>
 <td width="50%" valign="top"><img src="docs/fotos/mapa.webp" alt="El mapa marca el camí, el metro, els encàrrecs i què passa ara."><br><strong>El mapa</strong> marca el camí, el metro, els encàrrecs i què passa ara.</td>
+</tr>
+</table>
+
+## Cel, mar i tempesta
+
+Els núvols tenen volum i ombra, l’aigua onades de moltes mides, i de tant en tant cau un xàfec. Els llamps només venen amb algunes tempestes, i el tro arriba més tard com més lluny han caigut.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/nuvols.webp" alt="Per sobre dels núvols. El colom hi puja i els travessa."><br><strong>Per sobre dels núvols.</strong> El colom hi puja i els travessa.</td>
+<td width="50%" valign="top"><img src="docs/fotos/llamp.webp" alt="Tempesta a la Barceloneta. Fes-la venir amb K."><br><strong>Tempesta a la Barceloneta.</strong> Fes-la venir amb <code>K</code>.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/port.webp" alt="El port al capvespre. Iots amarrats i gent que passeja abans de sopar."><br><strong>El port al capvespre.</strong> Iots amarrats i gent que passeja abans de sopar.</td>
+<td width="50%" valign="top"><img src="docs/fotos/estornells.webp" alt="Estornells sobre els llums de Nadal, els vespres d’hivern."><br><strong>Estornells sobre els llums de Nadal,</strong> els vespres d’hivern.</td>
 </tr>
 </table>
 
@@ -123,6 +146,7 @@ La ciutat canvia amb la data: cada espècie d’arbre brota, floreix, es torna r
 - **Rondes i túnels:** 37 km de vies sota terra, i carrers sense bonys.
 - **Més ciutat:** 3 865 cases i 110 esglésies que faltaven, la Carretera de les Aigües i les línies de tram T1 a T6.
 - **Gent amb vida pròpia:** cadascú té nom, edat, feina i un pla per al dia. Segueix-los amb `F`, fins i tot dins del metro.
+- **Gent que sap on va:** camina per la vorera, gira les cantonades sense fregar les parets, mira el telèfon o truca, i al metro puja i baixa per les portes.
 - **Maneres de carrer:** la gent es fa lloc en creuar-se i gira les espatlles, saluda els coneguts, puja i baixa les escales graó a graó i obre el paraigua quan plou. Si hi xoques, trontolleu tots dos i algú demana perdó.
 - **Conductors diferents** a cada bici i moto, i el teu personatge quan hi puges tu. Les motos s’inclinen als revolts i, si xoques, surts disparat.
 - **Busos amb seny:** paren als semàfors, fan cua i no travessen ningú, i igualment arriben a l’hora.
@@ -138,8 +162,16 @@ La ciutat canvia amb la data: cada espècie d’arbre brota, floreix, es torna r
 
 Necessites [Node](https://nodejs.org) 22.12 o posterior, [Rust](https://rustup.rs) i uns quants GB de disc. A Linux, també les capçaleres d’ALSA (`alsa-lib-devel` a Fedora, `libasound2-dev` a Debian i Ubuntu).
 
+### Windows
+
+Baixa el repositori amb `git clone https://github.com/pol5656/volta-enhanced` i fes doble clic a [`run.bat`](run.bat). Cada vegada baixa l’última versió (si tens Git), prepara el que hagi canviat, compila el joc i l’obre. Si falta algun programa, et diu quin és i com instal·lar-lo; si un pas falla, s’atura i t’ensenya l’error. El que hi afegeixis al darrere va al joc: `run.bat --time night`.
+
+Necessites el que diu el paràgraf de sobre i les eines de C++ de Visual Studio. La primera vegada triga una bona estona.
+
+### Linux, macOS o a mà
+
 ```sh
-git clone -b rust-port https://github.com/pol5656/volta volta-enhanced && cd volta-enhanced
+git clone https://github.com/pol5656/volta-enhanced && cd volta-enhanced
 npm ci
 git clone https://github.com/jcllobet/volta ../volta-original && (cd ../volta-original && git checkout 66a9fe82 && npm ci)
 VOLTA_JS=../volta-original node volta-rs/bake/bake.mjs

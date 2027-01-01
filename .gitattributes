@@ -1,0 +1,2 @@
+# cmd loses its place in a batch file without CR LF
+*.bat text eol=crlf

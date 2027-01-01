@@ -8,7 +8,7 @@ The [README](../README.en.md#install-and-play) has the steps. The houses, the ba
 
 `cargo run --release -- --help` lists the options: where and at what hour to start, `--novsync`, and the checks below.
 
-You need [Node](https://nodejs.org) 22 or later and [Rust](https://rustup.rs). `npm ci` must come first: without it the second step stops at `Cannot find module 'sharp'`. On Windows, Rust also asks for the Visual Studio C++ build tools, and the last line is two commands in the old command prompt: `cd volta-rs`, then `cargo run --release`.
+You need [Node](https://nodejs.org) 22 or later and [Rust](https://rustup.rs). `npm ci` must come first: without it the second step stops at `Cannot find module 'sharp'`. On Windows, Rust also asks for the Visual Studio C++ build tools. [`run.bat`](../run.bat) does all the steps there: it pulls, names what is missing, bakes only when `src/`, `public/` or the bake has changed (it notes what it baked from in `assets/.volta-made`), builds and starts the game.
 
 Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` on Fedora, `libasound2-dev` on Debian and Ubuntu).
 
@@ -182,7 +182,7 @@ target/release/volta-enhanced --shot b.png --time 9:00 --day monday --do 'foot; 
 cargo test --release                                # the calendar, the timetables, and a way through every tunnel
 ```
 
-`--do` plays a list of steps before the picture and prints what happened; `Game::perform` in `quest.rs` has them all.
+`--do` plays a list of steps before the picture and prints what happened; `Game::perform` in `quest.rs` has them all. The photos of the README are made so: the steps with `--light off`, then `light cinema; snap FILE RIGHT,UP,AHEAD,YAW,PITCH,40,50`, which gathers the traced light over 40 frames at one moment.
 
 ## How it is made
 

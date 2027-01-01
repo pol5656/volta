@@ -61,6 +61,10 @@ Los sitios y los días son los de la ciudad; algunas horas son aproximadas. Mira
 <td width="50%" valign="top"><img src="docs/fotos/mati.webp" alt="Mañana en la Rambla. El sol pasa entre las hojas y las fachadas quedan a la sombra fresca."><br><strong>Mañana en la Rambla.</strong> El sol pasa entre las hojas y las fachadas quedan a la sombra fresca.</td>
 <td width="50%" valign="top"><img src="docs/fotos/migdia.webp" alt="Mediodía en la Barceloneta. Sol fuerte, sombras que se suavizan con la distancia y nubes con volumen."><br><strong>Mediodía en la Barceloneta.</strong> Sol fuerte, sombras que se suavizan con la distancia y nubes con volumen.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/rambla.webp" alt="Noche en la Rambla. Las farolas iluminan el suelo y las fachadas, y la luz rebota bajo los plátanos."><br><strong>Noche en la Rambla.</strong> Las farolas iluminan el suelo y las fachadas, y la luz rebota bajo los plátanos.</td>
+<td width="50%" valign="top"><img src="docs/fotos/pluja.webp" alt="Lluvia y noche, con reflejos en el asfalto."><br><strong>Lluvia y noche</strong>, con reflejos en el asfalto.</td>
+</tr>
 </table>
 
 También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, cotorras, hojas y flores de jacaranda que caen, cigarras y grillos en verano, el butanero, el afilador y el ruido de platos a la hora de comer.
@@ -70,15 +74,19 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/metro.webp" alt="Metro, Rodalies, FGC, tranvía y bus con los horarios de las compañías. Baja a pie o en ascensor hasta el andén y sube al tren, sin pantallas de carga."><br><strong>Metro, Rodalies, FGC, tranvía y bus</strong> con los horarios de las compañías. Baja a pie o en ascensor hasta el andén y sube al tren, sin pantallas de carga.</td>
+<td width="50%" valign="top"><img src="docs/fotos/andana.webp" alt="En el andén, la gente deja bajar a quien llega, entra por la puerta y busca sitio."><br><strong>En el andén,</strong> la gente deja bajar a quien llega, entra por la puerta y busca sitio.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/rodalies.webp" alt="Rodalies por sus propias vías y con los horarios de Renfe, también a cielo abierto."><br><strong>Rodalies</strong> por sus propias vías y con los horarios de Renfe, también a cielo abierto.</td>
+<td width="50%" valign="top"><img src="docs/fotos/moto.webp" alt="Motos que se inclinan en las curvas. Si chocas, sales disparado."><br><strong>Motos</strong> que se inclinan en las curvas. Si chocas, sales disparado.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Coches y barcas para conducir, con radio."><br><strong>Coches y barcas</strong> para conducir, con radio.</td>
 <td width="50%" valign="top"><img src="docs/fotos/teleferic.webp" alt="El teleférico del puerto, con la ciudad a los pies."><br><strong>El teleférico del puerto</strong>, con la ciudad a los pies.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/fotos/cotxe.webp" alt="Coches, motos y barcas para conducir, con radio."><br><strong>Coches, motos y barcas</strong> para conducir, con radio.</td>
 <td width="50%" valign="top"><img src="docs/fotos/colom.webp" alt="Paloma. Pulsa Tab y vuela: desde lo alto se ven las líneas de metro y sus trenes."><br><strong>Paloma.</strong> Pulsa <code>Tab</code> y vuela: desde lo alto se ven las líneas de metro y sus trenes.</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><img src="docs/fotos/xoc.webp" alt="Choques con física. Conductor y vehículo caen, y después la gente se levanta."><br><strong>Choques con física.</strong> Conductor y vehículo caen, y después la gente se levanta.</td>
-<td width="50%" valign="top"><img src="docs/fotos/pluja.webp" alt="Lluvia y noche, con reflejos en el asfalto."><br><strong>Lluvia y noche</strong>, con reflejos en el asfalto.</td>
 </tr>
 </table>
 
@@ -92,6 +100,21 @@ También hay vencejos que chillan al atardecer de abril a agosto, gaviotas, coto
 <tr>
 <td width="50%" valign="top"><img src="docs/fotos/parc.webp" alt="Parques con jacarandas y césped, y 14 821 árboles añadidos de OpenStreetMap."><br><strong>Parques con jacarandas</strong> y césped, y 14 821 árboles añadidos de OpenStreetMap.</td>
 <td width="50%" valign="top"><img src="docs/fotos/mapa.webp" alt="El mapa marca el camino, el metro, los encargos y qué pasa ahora."><br><strong>El mapa</strong> marca el camino, el metro, los encargos y qué pasa ahora.</td>
+</tr>
+</table>
+
+## Cielo, mar y tormenta
+
+Las nubes tienen volumen y sombra, el agua olas de muchos tamaños, y de vez en cuando cae un chaparrón. Los rayos solo llegan con algunas tormentas, y el trueno tarda más cuanto más lejos han caído.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/nuvols.webp" alt="Por encima de las nubes. La paloma sube hasta ellas y las atraviesa."><br><strong>Por encima de las nubes.</strong> La paloma sube hasta ellas y las atraviesa.</td>
+<td width="50%" valign="top"><img src="docs/fotos/llamp.webp" alt="Tormenta en la Barceloneta. Hazla venir con K."><br><strong>Tormenta en la Barceloneta.</strong> Hazla venir con <code>K</code>.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/fotos/port.webp" alt="El puerto al atardecer. Yates amarrados y gente que pasea antes de cenar."><br><strong>El puerto al atardecer.</strong> Yates amarrados y gente que pasea antes de cenar.</td>
+<td width="50%" valign="top"><img src="docs/fotos/estornells.webp" alt="Estorninos sobre las luces de Navidad, las tardes de invierno."><br><strong>Estorninos sobre las luces de Navidad,</strong> las tardes de invierno.</td>
 </tr>
 </table>
 
@@ -123,6 +146,7 @@ La ciudad cambia con la fecha: cada especie de árbol brota, florece, amarillea 
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.
+- **Gente que sabe adónde va:** camina por la acera, dobla las esquinas sin rozar las paredes, mira el teléfono o llama, y en el metro sube y baja por las puertas.
 - **Modales de calle:** la gente se hace sitio al cruzarse y gira los hombros, saluda a sus conocidos, sube y baja las escaleras peldaño a peldaño y abre el paraguas cuando llueve. Si chocas con alguien, os tambaleáis los dos y alguien pide perdón.
 - **Conductores distintos** en cada bici y moto, y tu personaje cuando subes tú. Las motos se inclinan en las curvas y, si chocas, sales disparado.
 - **Autobuses con cabeza:** paran en los semáforos, hacen cola y no atraviesan a nadie, y aun así llegan a su hora.
@@ -138,8 +162,16 @@ La ciudad cambia con la fecha: cada especie de árbol brota, florece, amarillea 
 
 Necesitas [Node](https://nodejs.org) 22.12 o posterior, [Rust](https://rustup.rs) y unos cuantos GB de disco. En Linux, también las cabeceras de ALSA (`alsa-lib-devel` en Fedora, `libasound2-dev` en Debian y Ubuntu).
 
+### Windows
+
+Descarga el repositorio con `git clone https://github.com/pol5656/volta-enhanced` y haz doble clic en [`run.bat`](run.bat). Cada vez descarga la última versión (si tienes Git), prepara lo que haya cambiado, compila el juego y lo abre. Si falta algún programa, te dice cuál es y cómo instalarlo; si un paso falla, se detiene y te enseña el error. Sus mensajes están en catalán. Lo que añadas detrás va al juego: `run.bat --time night`.
+
+Necesitas lo que dice el párrafo de arriba y las herramientas de C++ de Visual Studio. La primera vez tarda un buen rato.
+
+### Linux, macOS o a mano
+
 ```sh
-git clone -b rust-port https://github.com/pol5656/volta volta-enhanced && cd volta-enhanced
+git clone https://github.com/pol5656/volta-enhanced && cd volta-enhanced
 npm ci
 git clone https://github.com/jcllobet/volta ../volta-original && (cd ../volta-original && git checkout 66a9fe82 && npm ci)
 VOLTA_JS=../volta-original node volta-rs/bake/bake.mjs
