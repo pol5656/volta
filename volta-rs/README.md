@@ -91,6 +91,16 @@ The date decides the season, and nothing jumps: `src/year.rs` gives, for any day
 - `versions.rs` plays the written tunes of `score.rs` in each season's way. The melody stays note for note; players, speed, key, chords and beat change, and two rounds in six are the first version. `VOLTA_TAPES=folder cargo test --release every_season` keeps 80 seconds of each to listen to.
 - When something falls is up to `storm.rs`; `year.rs` says whether it is snow. Snow on Barcelona's streets is rare, so it does not fall by itself except on a few winter days; `K` asks for it.
 
+## Plants
+
+The map says where a tree stands and, for most, which of sixteen groups it belongs to. `src/flora.rs` turns group, street and place into a species, so that a street keeps one or two kinds, and gives hedges, shrubs, beds, garden walls and tree pits their flowers. `data/flora.json` names fifteen gardens and beaches with plants of their own: middle, radius, trees, shrubs, and what is scattered over the grass.
+
+- The place of each tree is data. So is the species of 76,000 trees in parks and green zones: `bake/species.py` takes them from the city's own list (Open Data BCN) and writes `data/species.bin`, with the model that looks most like each of 387 species. Of street trees the map knows the group only: planes, nettle trees, tipuanas, pagoda trees, limes, palms, pines, cypresses, jacarandas, poplars, holm oaks and elms are right, the others are chosen by rule, as often as they stand in the city's list. Shrubs and flowers all follow rules, and the radii of the gardens are approximate.
+- `year.rs` has a calendar for each kind: almonds flower in February on bare wood, plums in March, Judas trees in April, roses in May and again in October. Beds are replanted three times a year. `wears()` also says how the wind takes the plant: stiff, normal or loose.
+- The models are in `src/models`, grown by `src/green/grow.js`. Their leaves are on two sheets, `public/data/green-leaf.webp` and `green-leaf-2.webp`; `node volta-rs/bake/leaves.mjs` paints the second. `bake.mjs small` puts one under the other: ten rows, which `mat.js`, `render.rs` and `shader.wgsl` all count on.
+
+To add one: a model and its line in `src/models/index.js`, its size in `src/green/place.js`, its kind in `year.rs`, its name in a list of `flora.rs` or in `flora.json`, then bake.
+
 ## Languages
 
 Catalan by default, Spanish and English with I or `--lang ca|es|en`. The code is written in English, and `data/words.tsv` has one line for each text: English, Catalan, Spanish, separated by tabs. What people say in the street is in `src/voices.rs`. A `--do` run prints the texts it met without a translation. The job interviews (`talks.json`, about a million characters) are still in English.

@@ -1,5 +1,5 @@
 // Everything is measured from the camera, so that ten kilometres from the origin nothing trembles. Depth runs from 1 (near) to 0 (far).
-struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32>, moon: vec4<f32>, day: vec4<f32>, sky: vec4<f32>, bolt: vec4<f32>, year: vec4<f32>, leaf: array<vec4<f32>, 16> };
+struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam: vec4<f32>, sun: vec4<f32>, sunc: vec4<f32>, zen: vec4<f32>, hor: vec4<f32>, glow: vec4<f32>, m: vec4<f32>, n: vec4<f32>, lamps: array<vec4<f32>, 32>, before: mat4x4<f32>, rx: vec4<f32>, ry: vec4<f32>, rz: vec4<f32>, dcam: vec4<f32>, dhero: vec4<f32>, rt: vec4<f32>, size: vec4<f32>, air: vec4<f32>, moon: vec4<f32>, day: vec4<f32>, sky: vec4<f32>, bolt: vec4<f32>, year: vec4<f32>, leaf: array<vec4<f32>, 48> };
 // before: the last frame's vp. rx, ry, rz: the way through a dot of the picture; their fourth numbers, where the rider is. dcam: how far the camera moved, frame number. dhero: the rider, and 1 if there is a last frame.
 // rt: level (0 none, 1 light, 2 and mirrors), rays a dot, frames to gather over, 1 to look at what the rays see. size: the picture in dots; 1 if post.rs develops it; the wind, from .3 to 1.5
 // air: 1 below the street, how wet it is, share of shops that are open
@@ -27,27 +27,38 @@ struct VO { @builtin(position) p: vec4<f32>, @location(0) r: vec3<f32>, @locatio
 
 /// What the wind does to a leaf. Gusts run through the city, so that one tree after another takes them; a palm frond nods about its foot.
 fn blown(at: vec3<f32>, i: II, uv: vec2<f32>) -> vec3<f32> {
-  let run = vnoise((i.at.xz - vec2(.86, .5) * g.m.x * 5.) / 17.); let w = g.size.w * (.45 + 1.1 * run); let to = turn(vec3(.86, 0., .5), -i.yaw); let t = g.m.x;
-  if (uv.x > .25 && uv.x < .5 && uv.y > 4. / 7. && uv.y < 5. / 7.) { // the picture of palm leaves
+  let run = vnoise((i.at.xz - vec2(.86, .5) * g.m.x * 5.) / 17.); let how = gale(i.tint.a); let w = g.size.w * (.45 + 1.1 * run) * how; let to = turn(vec3(.86, 0., .5), -i.yaw); let t = g.m.x;
+  if (uv.x > .25 && uv.x < .5 && uv.y > 4. / ROWS && uv.y < 5. / ROWS) { // the picture of palm leaves
     let k = min(length(at.xz) / 3., 1.3); let q = dot(normalize(at.xz + 1e-4), vec2(3.1, 5.3)) + i.phase * 40.; let nod = .6 * sin(t * 1.6 + q) + .3 * sin(t * 3.9 + q * 2.3) + .12 * sin(t * 9. + q * 5. + at.y * 3.); return k * k * w * (to * (.20 + .16 * nod) + vec3(0., .26 * nod - .05, 0.)); }
-  let q = t * 1.3 + i.phase * 40. + dot(at, vec3(1.7, .9, 2.3)); return (vec3(sin(q), .4 * sin(q * 1.7), cos(q * .9)) * (.012 + .022 * w) + to * w * (.03 + .03 * sin(t * 1.1 + i.phase * 40.))) * min(at.y * i.s.y * .15, 1.);
+  let q = t * 1.3 + i.phase * 40. + dot(at, vec3(1.7, .9, 2.3)); return (vec3(sin(q), .4 * sin(q * 1.7), cos(q * .9)) * (.012 + .022 * w) + to * w * (.03 + .03 * sin(t * 1.1 + i.phase * 40.))) * min(at.y * i.s.y * .15, 1.) + select(vec3(0.), vec3(sin(t * 8.3 + dot(at, vec3(23., 17., 9.))), .6 * sin(t * 10.1 + dot(at, vec3(11., 29., 19.))), cos(t * 7.1 + dot(at, vec3(13., 21., 27.)))) * .016 * w * min(at.y * 2., 1.), how > 1.2);
 }
+/// How the wind takes a plant: stiff leaves hardly, thin ones on long stalks at every breath. year.rs gives it in the two upper bits of the code.
+fn gale(a: f32) -> f32 { let k = u32(a * 255. + .5); if (code_of(a) == 0u) { return 1.; } return array<f32, 4>(1., .42, 1., 1.75)[k >> 6u]; }
 // ---------- the year in the trees
-const TURNED = array<vec3<f32>, 12>(vec3(.3), vec3(.50, .235, .035), vec3(.56, .39, .045), vec3(.40, .31, .05), vec3(.56, .41, .05), vec3(.62, .43, .035), vec3(.44, .34, .05), vec3(.66, .42, .02), vec3(.17, .16, .07), vec3(.2, .2, .05), vec3(.26, .17, .06), vec3(.50, .38, .15));
-const BLOOM = array<vec3<f32>, 12>(vec3(.6), vec3(.6), vec3(.6), vec3(.84, .54, .02), vec3(.58, .56, .38), vec3(.55, .54, .22), vec3(.6), vec3(.6), vec3(.6), vec3(.80, .78, .72), vec3(.6), vec3(.6));
+const ROWS = 10.; const KINDS = 42u;
+const TURNED = array<vec3<f32>, 42>(vec3(.3), vec3(.50, .235, .035), vec3(.56, .39, .045), vec3(.40, .31, .05), vec3(.56, .41, .05), vec3(.62, .43, .035), vec3(.44, .34, .05), vec3(.66, .42, .02), vec3(.17, .16, .07), vec3(.2, .2, .05), vec3(.26, .17, .06), vec3(.50, .38, .15),
+  vec3(.62, .46, .05), vec3(.62, .25, .03), vec3(.60, .46, .06), vec3(.56, .44, .07), vec3(.17, .16, .07), vec3(.60, .44, .06), vec3(.42, .10, .04), vec3(.58, .38, .05), vec3(.42, .05, .03), vec3(.60, .16, .03), vec3(.84, .60, .02), vec3(.17, .16, .07), vec3(.17, .16, .07), vec3(.56, .42, .06), vec3(.17, .16, .07),
+  vec3(.3, .25, .08), vec3(.2), vec3(.2), vec3(.3, .25, .08), vec3(.2), vec3(.52, .03, .02), vec3(.58, .44, .06), vec3(.2), vec3(.2), vec3(.2), vec3(.50, .40, .16), vec3(.2), vec3(.52, .41, .20), vec3(.56, .07, .03), vec3(.58, .44, .06));
+/// The colour of a tree in flower from afar, and how much of it is flowers.
+const BLOOM = array<vec4<f32>, 42>(vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.84, .54, .02, 0.42), vec4(.58, .56, .38, 0.42), vec4(.55, .54, .22, 0.42), vec4(.34, .24, .62, 0.8), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.80, .78, .72, 0.42), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.74, .72, .60, 0.36), vec4(.80, .56, .06, 0.4), vec4(.46, .36, .62, 0.34), vec4(.6, .6, .6, 0), vec4(.66, .64, .48, 0.34), vec4(.70, .15, .42, 0.8), vec4(.76, .56, .62, 0.8), vec4(.80, .70, .72, 0.8), vec4(.80, .78, .74, 0.8), vec4(.78, .26, .46, 0.5), vec4(.6, .6, .6, 0), vec4(.76, .74, .66, 0.24), vec4(.84, .60, .03, 0.62), vec4(.76, .34, .52, 0.56), vec4(.78, .30, .02, 0.28), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.6, .6, .6, 0), vec4(.72, .05, .03, .3));
+/// Those that flower on bare wood.
+fn early(code: u32) -> bool { return code == 6u || (code > 16u && code < 21u); }
+/// The pictures on the leaf sheet that show flowers: the plants of the later kinds wear them only while they bloom.
+fn flowery(uv: vec2<f32>) -> bool { let t = u32(uv.y * ROWS) * 4u + u32(uv.x * 4.); return t == 12u || t == 13u || (t > 32u && t < 39u); }
 /// The leaves of one tree: some are a little ahead of the others of their kind.
-fn leaves(code: u32, own: f32) -> vec4<f32> { if (code == 0u || code > 11u) { return vec4(1., 0., 1., 0.); } let y = g.leaf[code]; return vec4(clamp(y.xy + (own - .5) * vec2(-2.4, 2.8) * y.xy * (1. - y.xy), vec2(0.), vec2(1.)), y.zw); }
-fn code_of(a: f32) -> u32 { let k = u32(a * 255. + .5); return select(0u, k, k < 12u); }
+fn leaves(code: u32, own: f32) -> vec4<f32> { if (code == 0u || code >= KINDS) { return vec4(1., 0., 1., 0.); } let y = g.leaf[code]; return vec4(clamp(y.xyz + (own - .5) * vec3(-2.4, 2.8, select(0., 2., code > 11u)) * y.xyz * (1. - y.xyz), vec3(0.), vec3(1.)), y.w); }
+fn code_of(a: f32) -> u32 { let k = u32(a * 255. + .5) & 63u; return select(0u, k, k < KINDS); }
 /// The colour of a leaf on its day. m: whether this one turns early (0) or late (1).
 fn hue(c: vec3<f32>, code: u32, y: vec4<f32>, m: f32) -> vec3<f32> {
-  if (code == 0u) { return c; } let l = dot(c, vec3(.32, .62, .06)); var o = mix(c, select(c * vec3(1.42, 1.30, .60), l * vec3(.62, 1.15, .20), code == 11u), y.w); let k = clamp(y.y * 1.9 - m * .9, 0., 1.);
+  if (code == 0u) { return c; } let l = dot(c, vec3(.32, .62, .06)); var o = mix(c, select(select(c * vec3(1.42, 1.30, .60), l * vec3(.62, 1.15, .20), code == 11u), l * vec3(2.9, .13, .13), code == 38u), y.w); let k = clamp(y.y * 1.9 - m * .9, 0., 1.);
   return mix(o, mix(TURNED[code], vec3(.24, .095, .03), clamp(y.y * 2.4 - 1.5 - m * .7, 0., 1.) * .6) * min(l * 5.2, 1.5), k);
 }
 /// Whether a dot of a leaf picture shows a leaf (1), the twig that it hung on (2) or nothing. px: how much of the picture lies under one dot.
 fn hangs(uv: vec2<f32>, l: vec3<f32>, y: vec4<f32>, kin: vec2<f32>, px: f32) -> f32 {
-  let code = u32(kin.x); if (code == 0u) { return 1.; } let q = fract(uv * vec2(4., 7.)); let seed = kin.y * 17.; let m = vnoise(q * 13. + seed);
-  if (code == 6u && uv.x < .25 && uv.y > 3. / 7. && uv.y < 4. / 7.) { return step(smoothstep(.15, .85, m), y.z * 1.1 - .05); } // the flowers of a jacaranda come before its leaves
-  if (y.x > .995 || smoothstep(.2, .8, mix(m, clump(l, .9), .4)) < y.x * 1.1 - .05) { return 1.; } if (code > 7u) { return 0.; }
+  let code = u32(kin.x); if (code == 0u) { return 1.; } let q = fract(uv * vec2(4., ROWS)); let seed = kin.y * 17.; let m = vnoise(q * 13. + seed);
+  if (code > 11u && flowery(uv)) { return step(smoothstep(.15, .85, m), y.z * 1.1 - .05); }
+  if (code == 6u && uv.x < .25 && uv.y > 3. / ROWS && uv.y < 4. / ROWS) { return step(smoothstep(.15, .85, m), y.z * 1.1 - .05); } // the flowers of a jacaranda come before its leaves
+  if (y.x > .995 || smoothstep(.2, .8, mix(m, clump(l, .9), .4)) < y.x * 1.1 - .05) { return 1.; } if (code > 7u && (code < 12u || code == 16u || code == 23u || code == 24u || code > 25u && code < 40u && code != 32u && code != 33u)) { return 0.; }
   if (px > .06) { return 2. * step(h21(floor(q * 30.) + seed), .034); } // far off a haze of twigs
   let p = vec2(q.x - .5, 1. - q.y); let bend = (vnoise(q * 4. + seed) - .5) * .16; let x = p.x + bend; let v = p.y - abs(x) * .95; let s = v * 5. + select(0., .5, x > 0.) + bend * 3.; let f = v * 17. + select(0., .5, fract(s) > .5) - abs(x) * 9.;
   var d = abs(x) + step(.93, p.y); if (v > .08 && abs(x) < .40 * (1.12 - p.y) + .03) { d = min(d, min(abs(fract(s) - .5) * .145, abs(fract(f) - .5) * .05 + step(h21(floor(vec2(s, f)) + seed), .72))); }
@@ -55,7 +66,7 @@ fn hangs(uv: vec2<f32>, l: vec3<f32>, y: vec4<f32>, kin: vec2<f32>, px: f32) -> 
 }
 fn twig(l: vec3<f32>) -> vec3<f32> { return vec3(.185, .155, .125) * (.65 + .7 * vnoise(l.xz * 3. + l.y)); }
 /// A crown that is drawn as something round. Bare, it is a haze of twigs.
-fn round_(c: vec3<f32>, code: u32, y: vec4<f32>, q: vec3<f32>) -> vec3<f32> { if (code == 0u) { return c; } let m = clump(q, 1.7); let o = hue(c, code, y, m); return mix(vec3(.15, .128, .105) * (.7 + .5 * m), mix(o, BLOOM[code] * min(dot(c, vec3(.32, .62, .06)) * 6., 1.2), y.z * step(vnoise(q.xz * 5. + q.y * 3.), .42) * step(2.5, f32(code)) * step(f32(code), 9.5)), smoothstep(.0, .55, y.x)); }
+fn round_(c: vec3<f32>, code: u32, y: vec4<f32>, q: vec3<f32>) -> vec3<f32> { if (code == 0u) { return c; } let m = clump(q, 1.7); let o = hue(select(c, c * vec3(1.9, .42, .9), code == 18u), code, y, m); let f = BLOOM[code]; let bare = early(code); return mix(vec3(.15, .128, .105) * (.7 + .5 * m), mix(o, f.rgb * min(dot(c, vec3(.32, .62, .06)) * 6., 1.2), y.z * step(vnoise(q.xz * 5. + q.y * 3.), f.a)), smoothstep(.0, .55, max(y.x, select(0., y.z * .8, bare)))); }
 // A small light on a string: u its place in the row, q.x its group, q.y a number of its own, ph that of the string. lights.rs has the names of what they do.
 fn bulb(what: u32, u: f32, q: vec2<f32>, ph: f32) -> f32 {
   let t = g.m.x; switch what {
@@ -248,9 +259,11 @@ fn lobby(i: VO, n: vec3<f32>, w: vec2<f32>) -> vec4<f32> {
 @fragment fn fs_model(i: VO, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   let bend = fwidth(i.n); let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
   if (i.mat == 10u) {
-    let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7, gy * .7); if (t.a < .36 && i.lf.x > .995) { discard; } let code = u32(i.kin.x); let q = fract(i.uv * vec2(4., 7.)); let px = max(length(gx * vec2(4., 7.)), length(gy * vec2(4., 7.))); let on = hangs(i.uv, i.l, i.lf, i.kin, px); if (on < .5 || on < 1.5 && t.a < .36) { discard; }
+    let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7, gy * .7); if (t.a < .36 && i.lf.x > .995) { discard; } let code = u32(i.kin.x); let q = fract(i.uv * vec2(4., ROWS)); let px = max(length(gx * vec2(4., ROWS)), length(gy * vec2(4., ROWS))); let on = hangs(i.uv, i.l, i.lf, i.kin, px); if (on < .5 || on < 1.5 && t.a < .36) { discard; }
     var s: S; var tx = t.rgb; let w0 = min(tx.r, min(tx.g, tx.b)); let w1 = max(tx.r, max(tx.g, tx.b)); if (code == 10u && w0 > w1 * .55 && w1 > .2 && vnoise(q * 8. + i.kin.y * 9.) > i.lf.z * 1.2 - .1) { tx = vec3(.045, .095, .02) * (.5 + w1); } // no flower today
-    s.c = tx * i.col.rgb * 2.; if (code > 0u) { let m = mix(vnoise(q * 9. + i.kin.y * 31.), clump(i.l, .8), .55); if (on > 1.5) { s.c = twig(i.l); } else if (!(code == 6u && w0 > w1 * .4 && i.uv.y < 4. / 7.)) { s.c = hue(s.c, code, i.lf, smoothstep(.2, .8, m)); } if (i.lf.z > .02 && (code == 3u || code == 4u || code == 5u || code == 9u) && vnoise(q * 24. + i.kin.y * 5.) < i.lf.z * .46 * smoothstep(-.5, .6, i.n.y)) { s.c = BLOOM[code] * (.5 + .6 * i.col.a); } } if (i.uv.x > .25 && i.uv.x < .5 && i.uv.y > 4. / 7. && i.uv.y < 5. / 7.) { s.c *= vec3(.70, .84, .74); } s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = .42 + .58 * i.col.a; s.thin = select(1., .1, on > 1.5); if (g.year.x > .01) { let k = smoothstep(1.05 - g.year.x * .75, 1.25 - g.year.x * .75, vnoise(i.l.xz * 2.7 + i.l.y) * .5 + .5 * n.y + .45); s.c = mix(s.c, SNOW, k); s.thin *= 1. - k; } return light(s, i.r, vec3(0.), i.p);
+    let petal = code > 11u && flowery(i.uv); let leafy = petal && tx.g > tx.r * 1.06 && tx.g > tx.b * 1.7; if (leafy && i.lf.x < .3) { discard; }
+    var dye = i.col.rgb * 2.; if (leafy) { dye = vec3(1., 1.04, .84); } else if (petal) { let most = max(dye.r, max(dye.g, dye.b)); dye = pow(dye / most, vec3(1.35)) * min(most, .58); } s.c = tx * dye; // no petal throws back more light than falls on it
+    if (code > 0u && (!petal || leafy)) { let m = mix(vnoise(q * 9. + i.kin.y * 31.), clump(i.l, .8), .55); if (on > 1.5) { s.c = twig(i.l); } else if (!(code == 6u && w0 > w1 * .4 && i.uv.y < 4. / ROWS)) { s.c = hue(s.c, code, i.lf, smoothstep(.2, .8, m)); } if (i.lf.z > .02 && (code == 3u || code == 4u || code == 5u || code == 9u) && vnoise(q * 24. + i.kin.y * 5.) < i.lf.z * .46 * smoothstep(-.5, .6, i.n.y)) { s.c = BLOOM[code].rgb * (.5 + .6 * i.col.a); } } if (i.uv.x > .25 && i.uv.x < .5 && i.uv.y > 4. / ROWS && i.uv.y < 5. / ROWS) { s.c *= vec3(.70, .84, .74); } s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = .42 + .58 * i.col.a; s.thin = select(1., .1, on > 1.5); if (g.year.x > .01) { let k = smoothstep(1.05 - g.year.x * .75, 1.25 - g.year.x * .75, vnoise(i.l.xz * 2.7 + i.l.y) * .5 + .5 * n.y + .45); s.c = mix(s.c, SNOW, k); s.thin *= 1. - k; } return light(s, i.r, vec3(0.), i.p);
   }
   if (i.mat == 30u) { // somebody: their own picture, coloured by what they wear
     let hair = i.col.a > 100.; let t = textureSampleGrad(tBody, sLeaf, i.uv, i32(i.col.a - select(0., 128., hair) + .5), gx * .6, gy * .6); if (t.a < select(.13, .4, hair)) { discard; } let k = select(clamp((t.a - .25) / .749, 0., 1.), 1., hair); // the rim of a gap in the hair is hair too
@@ -259,7 +272,7 @@ fn lobby(i: VO, n: vec3<f32>, w: vec2<f32>) -> vec4<f32> {
   if (i.mat == 33u) { return lobby(i, n, w); }
   if (i.mat == 31u) { own_light = true; return light(lamplit(i, n, w), i.r, n, i.p); }
   if (i.mat == 12u) { let q = i.r + g.cam.xyz; let edge = abs(dot(normalize(i.n), normalize(i.r))); if (edge < .5 && clump(q, 2.6) * .7 + clump(q, 7.) * .3 > .22 + edge * 1.3) { discard; }
-    if (i.lf.x < .995 && smoothstep(.2, .8, clump(q, 3.1) * .55 + clump(q, 8.) * .45) > .42 + .62 * i.lf.x) { discard; } var s = material(12u, i.col.rgb, i.col.a, i.r, n, w); if (i.kin.x > .5) { s.c = snowy(round_(unsnowed, u32(i.kin.x), i.lf, q), n, r_noise(q)); } return light(s, i.r, n, i.p); }
+    if (i.lf.x < .995 && smoothstep(.2, .8, clump(q, 3.1) * .55 + clump(q, 8.) * .45) > .42 + .62 * max(i.lf.x, select(0., i.lf.z * .8, early(u32(i.kin.x))))) { discard; } var s = material(12u, i.col.rgb, i.col.a, i.r, n, w); if (i.kin.x > .5) { s.c = snowy(round_(unsnowed, u32(i.kin.x), i.lf, q), n, r_noise(q)); } return light(s, i.r, n, i.p); }
   if (i.mat == 0u && (n.y < .98 || bend.x + bend.y + bend.z > .0001)) { bare_ = true; } return light(material(i.mat, i.col.rgb, i.col.a, i.r, n, w), i.r, n, i.p);
 }
 
