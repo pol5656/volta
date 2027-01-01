@@ -58,7 +58,7 @@ const STOPS: [(&str, f32, f32); 8] = [("Arc de Triomf", 41.38893, 2.18199), ("th
 const TOURS: [[usize; 2]; 7] = [[0, 1], [2, 0], [1, 3], [0, 2], [3, 1], [2, 3], [1, 0]];
 
 /// The numbers of what is on, for whoever needs to know which it is.
-pub mod on { pub const PARTY: u8 = 1; pub const BUSKER: u8 = 2; pub const TOUR: u8 = 3; pub const SARDANA: u8 = 4; pub const RUNNERS: u8 = 5; pub const CASTLE: u8 = 6; pub const GIANTS: u8 = 7; pub const BARCA: u8 = 8; pub const FIRE: u8 = 9; pub const GRAPES: u8 = 10; pub const FAIR: u8 = 11; pub const ROSES: u8 = 12; pub const KINGS: u8 = 13; pub const CONCERT: u8 = 14; pub const DEVILS: u8 = 15; pub const PETANCA: u8 = 16; pub const WEDDING: u8 = 17; pub const SWING: u8 = 18; pub const BIRTHDAY: u8 = 19; pub const SKATERS: u8 = 20; pub const BALL: u8 = 21; pub const STALL: u8 = 22; pub const CARDS: u8 = 23; pub const AUCTION: u8 = 24; pub const TOMBS: u8 = 25; pub const CHESTNUTS: u8 = 26; pub const FONT: u8 = 27; }
+pub mod on { pub const PARTY: u8 = 1; pub const BUSKER: u8 = 2; pub const TOUR: u8 = 3; pub const SARDANA: u8 = 4; pub const RUNNERS: u8 = 5; pub const CASTLE: u8 = 6; pub const GIANTS: u8 = 7; pub const BARCA: u8 = 8; pub const FIRE: u8 = 9; pub const GRAPES: u8 = 10; pub const FAIR: u8 = 11; pub const ROSES: u8 = 12; pub const KINGS: u8 = 13; pub const CONCERT: u8 = 14; pub const DEVILS: u8 = 15; pub const PETANCA: u8 = 16; pub const WEDDING: u8 = 17; pub const SWING: u8 = 18; pub const BIRTHDAY: u8 = 19; pub const SKATERS: u8 = 20; pub const BALL: u8 = 21; pub const STALL: u8 = 22; pub const CARDS: u8 = 23; pub const AUCTION: u8 = 24; pub const TOMBS: u8 = 25; pub const CHESTNUTS: u8 = 26; pub const FONT: u8 = 27; pub const PETARDS: u8 = 28; }
 /// Whether Barça won that night. The matches are this game's own.
 pub fn barca(day: i64) -> bool { let (_, m, _) = crate::clock::date(day); let r = hash(day as i32, 1899); (m >= 8 || m <= 5) && match crate::clock::weekday(day) { 6 | 0 => r < 0.42, 2 | 3 => r < 0.24, _ => false } }
 /// What the hour brings together in the squares: every week, and on the days the calendar of the city marks. After src/people/week.js.
@@ -98,6 +98,7 @@ pub fn events(w: &Week, wet: bool) -> Vec<Event> {
     if (m == 11 && d >= 28 || m == 12 && d <= 23) && on(10.0, 21.0) { add(on::FAIR, ("Fira de Santa Llúcia", 41.38488, 2.17631), "Santa Llúcia: cribs, moss and caganers", "at the Christmas fair", Mood::Chat, 40, 12.0, ALL); }
     if m == 4 && d == 23 && on(9.0, 21.5) { add(on::ROSES, ("Rambla de Catalunya", 41.39142, 2.16300), "Sant Jordi: a rose and a book", "choosing a book and a rose", Mood::Chat, 60, 15.0, ALL); }
     if m == 1 && d == 5 && on(18.0, 21.0) { add(on::KINGS, ("Plaça de Sant Jaume", 41.38262, 2.17704), "The Three Kings ride in, and sweets fly", "waiting for the Kings", Mood::Cheer, 60, 12.0, &["mum", "dad", "teen", "old", "teen"]); }
+    if crate::game::petards::open(m, d, h) { for (k, s) in crate::game::petards::STALLS.iter().enumerate() { l.push(Event { id: on::PETARDS, at: crate::game::petards::queue(k), name: s.0, what: "Firecrackers on sale, for Sant Joan", doing: "buying firecrackers", mood: Mood::Chat, n: 4 + k % 3, r: 1.2, cast: &["teen", "dad", "teen", "mum", "student", "skater"] }); } }
     l
 }
 /// The ring of the sardana goes a few steps to the left, and as many back.

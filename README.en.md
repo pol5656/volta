@@ -32,6 +32,8 @@ The game knows the day and the hour in Barcelona, and the city changes with them
 
 There are also fire runs, giants, the horses of the Tres Tombs, chestnut sellers, the Santa Llúcia fair, New Year’s Eve grapes, petanca, swing, weddings, and Canaletes when Barça wins.
 
+From 22 November to the night of the Three Kings the **Christmas lights** are on: each part of town has its own, Passeig de Gràcia has arches with stars and butterflies, Plaça de Catalunya a tree of light that you can walk into, and on the balconies everybody hangs what they like. From 10 to 23 June there are **firecracker stalls** where the districts usually allow them, and on the night of Sant Joan the whole town sets them off: `E` buys them and lights them.
+
 ## A free hour
 
 <table>

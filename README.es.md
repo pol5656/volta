@@ -32,6 +32,8 @@ El juego sabe qué día y qué hora es en Barcelona, y la ciudad cambia con ello
 
 También hay correfoc, gigantes, los Tres Tombs, las castañeras, la feria de Santa Llúcia, las uvas de Nochevieja, petanca, swing, bodas y Canaletes cuando gana el Barça.
 
+Del 22 de noviembre a la noche de Reyes se encienden las **luces de Navidad**: cada barrio tiene las suyas, en el paseo de Gràcia hay arcos con estrellas y mariposas, en la plaza de Cataluña un árbol de luz en el que se puede entrar, y en los balcones cada cual pone lo que quiere. Del 10 al 23 de junio hay **casetas de petardos** donde el distrito las suele autorizar, y la noche de Sant Joan todo el mundo los tira: con `E` los compras y los enciendes.
+
 ## Una hora libre
 
 <table>
