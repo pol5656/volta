@@ -32,6 +32,7 @@ Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` o
 | T, `,` and `.`, G | later in the day, an hour back or on, the next day |
 | U | back to the real time in Barcelona |
 | K, O | weather (rain, thunderstorm, in winter also snow, dry), sound |
+| F4 | sound for headphones or for two speakers |
 | 9 | the next season |
 | X, Y | the next station of the car radio, the radio on and off (at the wheel) |
 | L | traced light: off, low, high |
@@ -132,6 +133,15 @@ Trams T1 to T6 run on the operator's own timetable ([TRAM open data](https://ope
 
 `bake/extra.py` compares the city's own files with OpenStreetMap and writes what they leave out to `data/extra.json`: 3865 houses, 110 churches, school yards, gardens, pitches, pools, walls and 14 821 trees. `bake/trail.py` does the same for the Carretera de les Aigües (`data/trail.json`). `bake/extra.overpass` holds the queries. All of it is © OpenStreetMap contributors, ODbL.
 
+### Sound from where it is
+
+`bake.mjs steam` fetches Valve's own build of Steam Audio 4.8.1 (17 to 19 MB; only the file for this computer, its checksum is in `bake/steam.mjs`) into `assets/steam`, and `steam.rs` loads it while the game runs. Without it the game goes by left and right, and says so when it starts. `VOLTA_FLAT=1` leaves it out on purpose, to compare.
+
+- A sound says where it is (`Spot` in `sound.rs`). `At`: a place in the town, with its height. `Round`: on all sides, as the rain, or spread about a direction, as the leaves and the sea. `Head`: it has no place. Music, the radio, the signs of the game, and the player's own wheels, wind and steps are `Head`; `Ears::from` and `Ears::at` give everything else its place.
+- The 16 loudest, and whoever speaks, go through the measured head one by one. The rest become one sound that is all round (second order Ambisonics) and go through it together, so a crowded street costs little more than a quiet one: 2 to 8 % of one core.
+- Rays look for what stands between the ear and up to 64 sounds (`Rays::look`, 0.1 to 0.3 ms, on a thread of its own). Walls let more of the low notes through than of the high ones, and some always comes round the corner. Other rays work out how the houses answer (`Rays::answer`, about 10 ms, once a second or after 1.5 m, on another thread). Rooms, tunnels and stations keep the echo of `sound.rs`.
+- To check: `--tape FILE.wav` with the step `near NAME RIGHT,UP,AHEAD` plays one sound from there.
+
 After pulling these changes run `node volta-rs/bake/bake.mjs` again: the plants are new. For the new grass and sounds alone, `node volta-rs/bake/bake.mjs walls` and `node volta-rs/bake/bake.mjs sounds` are enough.
 
 ## Houses to enter, and feats
@@ -192,7 +202,7 @@ cargo test --release                                # the calendar, the timetabl
 - `cell.rs` builds a square of 512 m on another thread: ground laid over the hills, houses, what stands in the street, what is solid. It goes to the graphics card once.
 - `game.rs` keeps 5 × 5 of them round the rider and chooses each frame what is near enough to draw, and how finely.
 - `town.rs` is everything beyond: a box a house, the ground, the hills. `render.rs` and `shader.wgsl` draw. `life.rs` moves the traffic.
-- `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` the mixing desk (stereo, echo, voices, tapes), `ears.rs` what is heard and which music suits it, `score.rs` the band that plays by itself and follows the game (four written tunes, two for the day and two for the night, and what it makes up on them), `wing.rs` the song of the pigeon (one melody in steps of the scale, major by day and minor by night) and how the height leads from one to the other, `band.rs` the players that are recordings (`data/band`, built into the program). The sounds are those of `src/sound/cook.js` and a few more, baked by `bake/sounds.mjs`.
+- `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` the mixing desk (places, echo, voices, tapes), `steam.rs` the part of Steam Audio that the game uses, `ears.rs` what is heard and which music suits it, `score.rs` the band that plays by itself and follows the game (four written tunes, two for the day and two for the night, and what it makes up on them), `wing.rs` the song of the pigeon (one melody in steps of the scale, major by day and minor by night) and how the height leads from one to the other, `band.rs` the players that are recordings (`data/band`, built into the program). The sounds are those of `src/sound/cook.js` and a few more, baked by `bake/sounds.mjs`.
 - `me.rs`, `go.rs` and `quest.rs` are parts of `game.rs`: on foot and aboard; cars and boats; missions, interviews, the film and the saved progress.
 - `post.rs` and `post.wgsl` are the last steps at `cinema`; `tone.wgsl` turns light into what a screen shows, at every level.
 - `bvh.rs` puts boxes round triangles, for cards without ray queries. Cells bring theirs from the thread that builds them; the library's shapes go to the card when one stands near.
@@ -200,7 +210,8 @@ cargo test --release                                # the calendar, the timetabl
 - `alive.rs` is what makes a street more than its people: swifts, gulls and parakeets, dogs and cats, umbrellas, neighbours at the rail, falling leaves, and the glow round lamps and headlights (`vs_halo` in `shader.wgsl`). What hangs on the balconies is built with them in `cell.rs`; the calls and cries are chosen in `ears.rs` and made in `bake/sounds.mjs`. `--do 'pet'` goes to the nearest animal and prints how much is about.
 - `pigeon.rs` is the pigeon: it trades height for speed, turns towards the mouse, and comes out of a dive by itself when the ground is near (`room()` says how much height that takes). `bother()` makes those it skims past duck, lurch, wave it off and speak; `underfoot()` tells `folk.rs` where it walks, so that people go round it. `feathers.rs` works out its sounds when the game starts. `--do 'soar 50; bird Shift 4; bird 2'` holds keys and prints the flight, `mouse DX,DY` moves the mouse.
 - `storm.rs` is the weather: a forecast by the clock, so that everybody has the same showers (some 7 % of the time, more in autumn, most of it without thunder), lightning, and thunder made from the length of the bolt and its distance. `--rain`, `--storm`, `--snow` and `--dry` choose it; `--do 'bolt 1500'` strikes so many metres ahead. `cloud.rs` and `cloud.wgsl` draw clouds from 640 to 1,010 metres up in a small picture of their own, laid over the city by distance, so that one can fly through them; the water is in `cloud.wgsl` too (`swell`, `water`).
-- `birds.rs` is the birds besides swifts and gulls: flocks by season and hour, and small ones that sit and move on. `--do 'birds 4'` sends cormorants; the numbers are at the top of the file.
+- `birds.rs` is the birds besides pigeons, swifts and gulls: which are here on a day (`YEAR`), what each sounds like (`voice`), flocks that pass, small ones that sit and move on, those that hunt in the air, and the parakeets' nests. Their shapes are `FOWLS` in `alive.rs`. `--do 'birds 4'` sends cormorants, `aviary` puts one of every kind in front of you, `flocks` prints who is about.
+- `pigeons.rs` is the pigeons: coveys on the squares, how one that leads takes the others with it, and the feeding in Plaça de Catalunya at noon. `--do 'flyup'` sends the nearest up; `perch` sits the player down beside one.
 - `coach.rs` drives the buses near the player: `transit.rs` says when each is due, `coach.rs` how it gets there, with lights, queues and people in the way. It never leaves a stop early and makes up for lost time. `--do 'buses'` prints how late each is, `'redbus'` looks at one that waits.
 - `body.rs` holds skeletons, falls and loose things, `act.rs` what the player and the street do to each other, `ui.rs` everything written over the picture.
 - `gait.rs` is how a body carries itself, worked out and not baked: whom one makes room for and at which side (`meet`), the shoulder turned on the way past, feet on the treads of stairs, weight, and what people do while they wait, in the rain and in the heat. `manners.rs` is what happens between the player and passers-by: a brush, an apology, a thank you. To look at them, `--do` has `meet`, `seat`, `breath`, `look` and `snap FILE` (a picture on the way, also from another spot).

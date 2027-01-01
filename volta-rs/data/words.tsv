@@ -40,6 +40,9 @@ Dry again	Ja no plou	Ya no llueve
 Sound: off	So: apagat	Sonido: apagado
 Sound: low	So: baix	Sonido: bajo
 Sound: on	So: encès	Sonido: encendido
+Sound for headphones	So per a auriculars	Sonido para auriculares
+Sound for speakers	So per a altaveus	Sonido para altavoces
+sound for headphones or for speakers	so per a auriculars o per a altaveus	sonido para auriculares o para altavoces
 borrow this car	agafar aquest cotxe prestat	tomar prestado este coche
 drive this car	conduir aquest cotxe	conducir este coche
 W A S D drive, Space is the handbrake	W A S D per conduir, Espai és el fre de mà	W A S D para conducir, Espacio es el freno de mano
@@ -1595,6 +1598,12 @@ borrow this motorbike	agafar aquesta moto prestada	tomar prestada esta moto
 ride this motorbike	portar aquesta moto	llevar esta moto
 get off the motorbike	baixar de la moto	bajar de la moto
 Thunderstorm	Tempesta	Tormenta
+The pigeon lady: all the pigeons of the square at her feet	La senyora dels coloms: tots els coloms de la plaça als seus peus	La señora de las palomas: todas las palomas de la plaza a sus pies
+watching the pigeons	mirant els coloms	mirando las palomas
+They follow you	Et segueixen	Te siguen
+You lead now. Land, and they land with you.	Ara ets tu qui guia. Si aterres, aterren amb tu.	Ahora guías tú. Si aterrizas, aterrizan contigo.
+Lead a flock	Guia un estol	Guía una bandada
+Sit down beside other pigeons, and take off. Fly so that they can follow.	Posa’t a terra al costat d’altres coloms i enlaira’t. Vola de manera que et puguin seguir.	Pósate junto a otras palomas y despega. Vuela de modo que puedan seguirte.
 buy firecrackers	compra petards	comprar petardos
 light a firecracker: {} left	encén un petard: en queden {}	encender un petardo: quedan {}
 A bag of ten firecrackers	Una bossa de deu petards	Una bolsa de diez petardos

@@ -27,6 +27,7 @@ pub fn troupe(id: u8, beat: bool) -> Vec<Role> {
         on::GIANTS => vec![r(0, "flute", -1.2, -3.6, 0.0, 0.0, BAND), r(1, "drum", 0.0, -3.9, 0.0, 0.0, BAND), r(2, "flute", 1.2, -3.6, 0.0, 0.0, BAND)],
         on::DEVILS => (0..4).map(|k| r(k, "devil", 0.0, 0.0, 0.0, 0.0, LADS)).collect(),
         on::KINGS => (0..3).map(|k| r(k, "king", k as f32 * 1.5 - 1.5, 0.0, 0.0, 1.0, &["old_man", "suit_man", "polo_man"])).collect(),
+        on::PIGEONS => vec![r(0, "feed", 0.0, 0.0, 0.0, 0.0, &["old_woman"])],
         on::PETANCA => vec![r(0, "bowl", 0.0, 4.6, 0.0, 0.0, &["old_man"])],
         // behind the stalls of the Christmas fair: decorate() in play.rs sets those
         on::FAIR => (0..12).map(|k| { let a = k as f32 / 12.0 * TAU + 0.2; let q = 12.0 * if k % 2 == 0 { 0.62 } else { 1.05 }; r(k, if k % 3 == 0 { "talk" } else { "hip" }, a.cos() * q, a.sin() * q + 0.95, 0.0, 0.0, &["old", "mum", "polo", "linen"]) }).collect(),
@@ -57,6 +58,8 @@ pub fn hands(rigs: &Rigs, who: usize, g: &str, k: f32, t: f32, yaw: f32, j: &mut
         "flute" => { let d = w(0.0, -0.74, -0.67); for (s, q) in [(-1.0, 0.24), (1.0, 0.40)] { to(s, mouth + d * q + w(0.05 * s, -0.02, 0.03)); } }
         "brolly" => to(1.0, chest + w(0.13, 0.05 + 0.008 * (t * 1.9).sin(), -0.25)),
         "pat" => to(1.0, chest + w(0.10, -0.42, -0.50 - 0.09 * (t * 5.5).sin())),
+        // a hand into the bag, out to the side, and a wide throw
+        "feed" => { let (_, u, _) = crate::game::pigeons::handful(t); let e = |a: f32, b: f32| { let k = ((u - a) / (b - a)).clamp(0.0, 1.0); k * k * (3.0 - 2.0 * k) }; let bag = chest + w(-0.10, -0.24, -0.27); to(-1.0, bag + w(-0.05, -0.03, 0.02)); let back = chest + w(0.34, -0.20, 0.02); let out = chest + w(0.20 - 0.42 * e(0.50, 0.64), 0.00 + 0.10 * (e(0.46, 0.60) * PI).sin(), -0.50); let p = (bag + w(0.02, 0.07, -0.02)).lerp(back, e(0.30, 0.44)).lerp(out, e(0.45, 0.58)).lerp(bag + w(0.02, 0.07, -0.02), e(0.72, 0.95)); to(1.0, p); }
         "guide" => to(1.0, head + w(0.22, 0.24 + 0.02 * (t * 1.7).sin(), -0.10)),
         "devil" => to(1.0, head + w(0.20, 0.26, -0.12)),
         "king" => to(1.0, head + w(0.28 + 0.07 * (t * 3.4).sin(), 0.14, -0.14)),
@@ -98,6 +101,7 @@ pub fn props(g: &str, h: f32, j: &Joints, at: Vec3, yaw: f32, t: f32, id: u32, f
         "drum" => { let c = drum(j, r, h); d.tube(c - Vec3::Y * 0.22, c, 0.21, 0.21, 2, [0.45, 0.03, 0.04]); d.tube(c, c + Vec3::Y * 0.015, 0.205, 0.205, 0, [0.82, 0.80, 0.74]); d.tube(c - Vec3::Y * 0.02, c + Vec3::Y * 0.005, 0.218, 0.218, 3, STEEL); for (s, p) in [(-1.0, lh), (1.0, rh)] { let q = w(-0.10 * s, -0.09, -0.16); d.tube(p, p + q, 0.009, 0.007, 0, [0.72, 0.52, 0.30]); } }
         "flute" => { let n = w(0.0, -0.74, -0.67); d.tube(mouth + n * 0.02, mouth + n * 0.52, 0.012, 0.020, 0, [0.12, 0.05, 0.02]); d.tube(mouth + n * 0.52, mouth + n * 0.60, 0.022, 0.045, 3, GOLD); }
         "brolly" => super::game::alive::canopy(d, rh, r * Quat::from_rotation_x(-0.10) * Quat::from_rotation_z(0.10 + 0.03 * (t * 1.3).sin()), 2, super::game::alive::cloth(id), 0.011),
+        "feed" => { let q = r * Quat::from_rotation_x(0.1); let c = lh + w(0.05, 0.02, -0.03); d.block(c, q, [0.085, 0.10, 0.055], 0, [0.52, 0.38, 0.22]); d.block(c + w(0.0, 0.10, 0.0), q, [0.075, 0.012, 0.046], 0, [0.70, 0.56, 0.34]); let (_, u, _) = crate::game::pigeons::handful(t); if (0.16..0.52).contains(&u) { d.orb(rh - w(0.0, 0.03, 0.02), 0.022, [0.74, 0.60, 0.36]); } }
         "guide" => { d.tube(rh - Vec3::Y * 0.12, rh + Vec3::Y * 0.62, 0.010, 0.008, 3, STEEL); let q = r * Quat::from_rotation_y((t * 2.3).sin() * 0.25); d.block(rh + Vec3::Y * 0.50 + q * Vec3::new(0.17, 0.0, 0.0), q, [0.16, 0.11, 0.004], 0, [0.85, 0.30, 0.02]); }
         "devil" => { d.tube(rh - Vec3::Y * 0.45, rh + Vec3::Y * 0.62, 0.016, 0.016, 0, WOOD); d.orb(rh + Vec3::Y * 0.65, 0.06, [0.9, 0.35, 0.05]); let c = j.p[5]; d.orb(c + w(0.0, 0.10, 0.015), 0.125 * h, [0.35, 0.01, 0.01]); for s in [-1.0f32, 1.0] { d.tube(c + w(0.07 * s, 0.18, -0.02), c + w(0.13 * s, 0.33, -0.05), 0.026, 0.004, 0, BLACK); } }
         "king" => { let c = j.p[5] + w(0.0, 0.15, 0.0); let cloak = [[0.42, 0.02, 0.05], [0.05, 0.10, 0.40], [0.04, 0.26, 0.10]][id as usize % 3]; d.tube(c, c + Vec3::Y * 0.07, 0.108 * h, 0.115 * h, 3, GOLD); for k in 0..7 { let a = k as f32 / 7.0 * TAU; let p = c + Vec3::new(a.cos(), 0.0, a.sin()) * 0.112 * h; d.tube(p + Vec3::Y * 0.06, p + Vec3::Y * 0.14, 0.022, 0.002, 3, GOLD); } let s = j.p[3] + w(0.0, 0.12, 0.10); d.block(s + w(0.0, -0.58, 0.08), r * Quat::from_rotation_x(-0.10), [0.27 * h, 0.62 * h, 0.018], 0, cloak); d.tube(s + w(0.0, -0.02, -0.08), s + w(0.0, 0.05, -0.08), 0.20 * h, 0.13 * h, 0, [0.85, 0.83, 0.78]); }
