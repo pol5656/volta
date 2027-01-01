@@ -17,7 +17,9 @@ struct G { vp: mat4x4<f32>, inv: mat4x4<f32>, shadow: array<mat4x4<f32>, 2>, cam
 @group(1) @binding(0) var<uniform> pass_: vec4<u32>;
 
 fn h21(p: vec2<f32>) -> f32 { var q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-fn vnoise(p: vec2<f32>) -> f32 { let i = floor(p); let f = fract(p); let u = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), u.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), u.x), u.y); }
+/// A number for a corner of the noise, in whole numbers: with h21 a graphics card may round i + 1 in another way than the next i, and kilometres from the middle of the map the noise broke along straight lines.
+fn corner(i: vec2<i32>) -> f32 { var h = u32(i.x) * 0x9E3779B1u ^ u32(i.y) * 0x85EBCA77u; h = (h ^ (h >> 15u)) * 0x2C1B3C6Du; h = (h ^ (h >> 12u)) * 0x297A2D39u; return f32((h ^ (h >> 15u)) >> 8u) / 16777216.; }
+fn vnoise(p: vec2<f32>) -> f32 { let c = floor(p); let i = vec2<i32>(c); let f = p - c; let u = f * f * (3. - 2. * f); return mix(mix(corner(i), corner(i + vec2(1, 0)), u.x), mix(corner(i + vec2(0, 1)), corner(i + vec2(1, 1)), u.x), u.y); }
 fn fbm(p0: vec2<f32>) -> f32 { var p = p0; var a = .5; var s = 0.; for (var i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
 fn turn(p: vec3<f32>, y: f32) -> vec3<f32> { let c = cos(y); let s = sin(y); return vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c); }
 
