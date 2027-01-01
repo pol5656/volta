@@ -149,6 +149,7 @@ La ciudad cambia con la fecha: cada especie de árbol brota, florece, amarillea 
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.
 - **Gente que sabe adónde va:** camina por la acera, dobla las esquinas sin rozar las paredes, mira el teléfono o llama, y en el metro sube y baja por las puertas.
+- **Paloma con carácter:** elige el rumbo con el ratón, pliega las alas para caer en picado a 165 km/h y remonta a ras de suelo. La gente se agacha, te espanta con la mano y se queja si pasas rozándola, y te esquiva cuando andas entre sus pies.
 - **Modales de calle:** la gente se hace sitio al cruzarse y gira los hombros, saluda a sus conocidos, sube y baja las escaleras peldaño a peldaño y abre el paraguas cuando llueve. Si chocas con alguien, os tambaleáis los dos y alguien pide perdón.
 - **Conductores distintos** en cada bici y moto, y tu personaje cuando subes tú. Las motos se inclinan en las curvas y, si chocas, sales disparado.
 - **Autobuses con cabeza:** paran en los semáforos, hacen cola y no atraviesan a nadie, y aun así llegan a su hora.
@@ -190,6 +191,7 @@ El tercer paso descarga el juego original: algunos interiores y edificios salen 
 | `E` | lo que diga la línea de abajo: subir, entrar, hablar, comprar |
 | `Shift`, `Espacio` | correr, saltar (freno de mano en el coche) |
 | `Z`, `Tab` | bajar de la bici, volar como paloma |
+| Como paloma | ratón o `A` `D` giran, `W` aletea, `Espacio` sube, `Shift` cae en picado, `S` frena y aterriza, `E` o clic suelta un regalo |
 | `V`, ratón | cambiar de vista, mirar alrededor |
 | `T` `,` `.` `G` `U` | mover la hora, pasar de día, volver a la hora real |
 | `K`, `L` | tiempo (lluvia, tormenta, nieve en invierno, seco), calidad de la luz |
