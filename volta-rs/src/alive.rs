@@ -225,7 +225,7 @@ impl Game {
     pub fn pat(&mut self, id: u32) {
         let a = &self.alive; let (p, dog) = if let Some(q) = a.dogs.get(&id) { (q.p, true) } else if let Some(c) = a.cats.iter().find(|c| c.id == id) { (c.p, false) } else { return }; let (dx, dz) = (p.x - self.me.x, p.z - self.me.z); let turn = super::act::wrap(dx.atan2(-dz) - self.me.yaw); self.me.yaw += turn; self.look = super::act::wrap(self.look - turn); self.me.v = 0.0; self.act.own.gest = Some(("pat", 0.0, 2.6)); self.alive.glad = (id, 5.0); let here = [self.me.x, self.me.z]; *self.counts.entry("pat").or_insert(0.0) += 1.0;
         if dog { if let Some(o) = self.folk.all.iter_mut().find(|p| p.id == id) { o.wait(5.0); o.face = Some(here); } let l = &crate::voices::DOGS; let n = (hash(id as i32, 76) * l.len() as f32) as usize % l.len(); self.speak(id, crate::lang::of(&l[n])); }
-        let e = self.cam.pos; self.ears.stand([e.x, e.y, e.z]); let (_, q) = self.ears.from(p.x, p.z, 2.5, 25.0); if let Some(s) = &mut self.sound { s.shot(if dog { "pant" } else { "purr" }, crate::sound::Put { gain: q.gain * if dog { 0.35 } else { 0.55 }, ..q }, 0.2, crate::sound::Bus::Town); } if self.counts.get("pat").is_some_and(|n| *n >= 5.0) { self.done("pat"); }
+        let e = self.cam.pos; self.ears.stand([e.x, e.y, e.z]); let (_, q) = self.ears.at(Vec3::new(p.x, p.y + 0.4, p.z), 2.5, 25.0); if let Some(s) = &mut self.sound { s.shot(if dog { "pant" } else { "purr" }, crate::sound::Put { gain: q.gain * if dog { 0.35 } else { 0.55 }, ..q }, 0.2, crate::sound::Bus::Town); } if self.counts.get("pat").is_some_and(|n| *n >= 5.0) { self.done("pat"); }
     }
 }
 /// What dog goes with whom.

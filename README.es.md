@@ -159,6 +159,7 @@ La ciudad cambia con la fecha: cada especie de árbol brota, florece, amarillea 
 - **Proezas:** saltos en paracaídas, penaltis en el Camp Nou, el golpe al banco y repartir comida en moto.
 - **Detalles que dan vida:** animales, balcones, palmeras que se mecen con el viento, paraguas, hojas, luna y oficios que aún se anuncian por la calle.
 - **Sonido nuevo:** voces con entonación, pasos según el suelo, radio y una música que sigue lo que haces.
+- **Sonido en 3D:** cada cosa se oye desde donde está, también arriba y detrás, y las casas tapan y devuelven el sonido ([Steam Audio](https://valvesoftware.github.io/steam-audio/)). La música, la radio y tu bici quedan como siempre. Mejor con auriculares.
 - **Tres idiomas:** catalán, castellano e inglés, con `I`.
 
 ## Instálalo y juega
@@ -194,6 +195,7 @@ El tercer paso descarga el juego original: algunos interiores y edificios salen 
 | `V`, ratón | cambiar de vista, mirar alrededor |
 | `T` `,` `.` `G` `U` | mover la hora, pasar de día, volver a la hora real |
 | `K`, `L` | tiempo (lluvia, tormenta, nieve en invierno, seco), calidad de la luz |
+| `O`, `F4` | volumen, sonido para auriculares o altavoces |
 | `9` | la estación siguiente |
 | `M`, `J` | mapa, diario con actividades y misiones |
 | `F`, `P` | seguir a alguien, cámara de fotos |

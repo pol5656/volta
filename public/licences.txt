@@ -295,3 +295,12 @@ https://creativecommons.org/publicdomain/zero/1.0/
 The excerpts, cut and looped, come from the package tiny-orchestra 0.2.0, also
 CC0 1.0, and were encoded again as Ogg Vorbis.
 https://www.npmjs.com/package/tiny-orchestra
+
+----- Steam Audio (fetched by volta-rs/bake/steam.mjs, not kept here)
+
+Steam Audio 4.8.1, copyright 2017-2023 Valve Corporation. Apache License 2.0.
+https://github.com/ValveSoftware/steam-audio
+https://www.apache.org/licenses/LICENSE-2.0
+
+The library is Valve's own build, unchanged. What it contains of others is
+listed in THIRDPARTY.md of its package.

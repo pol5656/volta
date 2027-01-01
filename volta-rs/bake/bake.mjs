@@ -1,6 +1,6 @@
 // Runs the browser game's own model code once, in Node, and writes what it draws as plain numbers for the Rust game.
 //   node volta-rs/bake/bake.mjs            everything, in parallel
-//   node volta-rs/bake/bake.mjs small      only one part: small, rigs, walls, icons, marks, city, trains, boats, bird, talks, sounds, data, rooms
+//   node volta-rs/bake/bake.mjs small      only one part: small, rigs, walls, icons, marks, city, trains, boats, bird, talks, sounds, steam, data, rooms
 // A mesh file: u32 length, JSON head { meshes: [{ name, vo, vn, io, in, r, h, leaf }] }, padding to 4, vertices, indices (u32).
 // Vertex, 24 bytes: position f32x3, normal i8x3 + material u8, colour u8x4 (square root of linear light; a = sky or gloss), uv u16x2.
 import { root, base, own, decode } from './shim.mjs';
@@ -9,9 +9,10 @@ const HERE = pathToFileURL(own).href, OUT = own + 'volta-rs/assets/', job = proc
 if (!job) {
   fs.mkdirSync(OUT + 'marks', { recursive: true }); const t = Date.now();
   const run = (...a) => new Promise((ok, no) => spawn(process.execPath, [import.meta.filename, ...a], { stdio: 'inherit' }).on('exit', c => c ? no(new Error(a.join(' ') + ' failed')) : ok()));
-  await Promise.all([...[0, 1, 2, 3, 4, 5].map(i => run('small', i + '/6')), run('rigs'), run('walls'), run('icons'), run('city'), run('trains'), run('bird'), run('talks'), run('sounds'), run('data'), ...[0, 1, 2].map(i => run('rooms', i + '/3')), ...[0, 1, 2, 3].map(i => run('boats', i + '/4')), ...[0, 1, 2, 3, 4, 5].map(i => run('marks', i + '/6'))]);
+  await Promise.all([...[0, 1, 2, 3, 4, 5].map(i => run('small', i + '/6')), run('rigs'), run('walls'), run('icons'), run('city'), run('trains'), run('bird'), run('talks'), run('sounds'), run('steam'), run('data'), ...[0, 1, 2].map(i => run('rooms', i + '/3')), ...[0, 1, 2, 3].map(i => run('boats', i + '/4')), ...[0, 1, 2, 3, 4, 5].map(i => run('marks', i + '/6'))]);
   console.log('baked in', ((Date.now() - t) / 1000).toFixed(1), 's'); process.exit(0);
 }
+if (job === 'steam') { const { steam } = await import('./steam.mjs'); try { console.log('[steam]', await steam(OUT + 'steam/')); } catch (e) { console.log('[steam] sounds will only come from left and right, for now:', e.message, e.cause?.code ?? ''); } process.exit(0); }
 fs.mkdirSync(OUT + 'marks', { recursive: true });
 const THREE = await import(base + 'node_modules/three/build/three.module.js'), K = await import(base + 'src/kit.js'), { CAT } = await import(base + 'src/models/index.js');
 

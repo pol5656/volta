@@ -159,6 +159,7 @@ La ciutat canvia amb la data: cada espècie d’arbre brota, floreix, es torna r
 - **Proeses:** salts en paracaigudes, penals al Camp Nou, el cop al banc i repartir menjar amb moto.
 - **Detalls que donen vida:** animals, balcons, palmeres que es gronxen amb el vent, paraigües, fulles, lluna i oficis que encara criden pel carrer.
 - **So nou:** veus amb entonació, passes segons el terra, ràdio i una música que segueix el que fas.
+- **So en 3D:** cada cosa se sent des d’on és, també a dalt i al darrere, i les cases tapen i retornen el so ([Steam Audio](https://valvesoftware.github.io/steam-audio/)). La música, la ràdio i la teva bici queden com sempre. Millor amb auriculars.
 - **Tres llengües:** català, castellà i anglès, amb `I`.
 
 ## Instal·la’l i juga
@@ -194,6 +195,7 @@ El tercer pas baixa el joc original: alguns interiors i edificis surten del seu 
 | `V`, ratolí | canviar de vista, mirar al voltant |
 | `T` `,` `.` `G` `U` | moure l’hora, passar de dia, tornar a l’hora real |
 | `K`, `L` | temps (pluja, tempesta, neu a l’hivern, sec), qualitat de la llum |
+| `O`, `F4` | volum, so per a auriculars o altaveus |
 | `9` | l’estació següent |
 | `M`, `J` | mapa, diari amb activitats i missions |
 | `F`, `P` | seguir algú, càmera de fotos |

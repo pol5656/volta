@@ -159,6 +159,7 @@ The city changes with the date: every kind of tree buds, flowers, turns and shed
 - **Feats:** parachute jumps, penalties at the Camp Nou, the bank job, and delivering food by motorbike.
 - **Details that bring it to life:** animals, balconies, palms that sway in the wind, umbrellas, leaves, the moon, and trades that still announce themselves in the street.
 - **New sound:** voices with intonation, footsteps that depend on the ground, radio, and music that follows what you do.
+- **3D sound:** everything is heard from where it is, above and behind you too, and the houses block the sound and send it back ([Steam Audio](https://valvesoftware.github.io/steam-audio/)). The music, the radio and your own bike stay as they were. Best with headphones.
 - **Three languages:** Catalan, Spanish and English, with `I`.
 
 ## Install and play
@@ -194,6 +195,7 @@ The third step downloads the original game: some interiors and buildings come fr
 | `V`, mouse | change view, look around |
 | `T` `,` `.` `G` `U` | move the clock, next day, back to real time |
 | `K`, `L` | weather (rain, thunderstorm, snow in winter, dry), light quality |
+| `O`, `F4` | volume, sound for headphones or speakers |
 | `9` | the next season |
 | `M`, `J` | map, journal with activities and missions |
 | `F`, `P` | follow somebody, photo camera |
