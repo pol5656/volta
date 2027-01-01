@@ -7,6 +7,7 @@ mod cell;
 mod chart;
 mod clock;
 mod cloud;
+mod feathers;
 mod folk;
 mod gait;
 mod game;
