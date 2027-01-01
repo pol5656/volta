@@ -11,6 +11,7 @@ globalThis.Image=class{width=1;height=1;async decode(){}addEventListener(){}set 
 // newer versions of the browser game unpack people's pictures in a worker: that one runs here, the others stay silent
 globalThis.Worker=class{constructor(u){if(/pixels-worker\.js$/.test(String(u)))this.job=new Function('postMessage',fs.readFileSync(fileURLToPath(u),'utf8').replace(/^onmessage = /m,'return ')+'\n')(data=>this.onmessage?.({data}))}postMessage(data){this.job?.({data})}addEventListener(){}terminate(){}};
 globalThis.requestAnimationFrame=f=>setTimeout(f,0);
+globalThis.webFetch=globalThis.fetch; // the real one, for steam.mjs
 globalThis.fetch=async u=>{u=String(u?.url??u);const p=root+'public/'+u.replace(/^http:\/\/x\//,'').replace(/^\.?\//,'');if(/^https?:/.test(p.slice(root.length+7)))throw Error('offline');try{return new Response(fs.readFileSync(p))}catch{return new Response('',{status:404})}};
 import {createRequire} from 'node:module';const sharp=createRequire(root+'package.json')('sharp');
 export async function decode(buf){const {data,info}=await sharp(buf).ensureAlpha().raw().toBuffer({resolveWithObject:true});return{width:info.width,height:info.height,pixels:data,close(){}}}

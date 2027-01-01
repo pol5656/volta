@@ -158,6 +158,8 @@ if errorlevel 1 set "STEP=node volta-rs\bake\bake.mjs"& goto failed
 >"volta-rs\assets\.volta-made" echo %WANT% ok
 
 :build
+rem the library for sound from all sides: asked for again if the last download failed
+if not exist "volta-rs\assets\steam\phonon.dll" node volta-rs\bake\bake.mjs steam
 echo.
 echo === 5/5  Compilo el joc (la primera vegada triga uns minuts)
 cargo build --release --manifest-path volta-rs\Cargo.toml

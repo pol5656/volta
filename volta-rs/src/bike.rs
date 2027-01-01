@@ -21,7 +21,7 @@ pub fn angle_to(a: f32, b: f32) -> f32 {
 #[derive(Default, Clone, Copy)]
 pub struct Input {
     pub go: bool, pub brake: bool, pub left: bool, pub right: bool,
-    pub sprint: bool, pub skid: bool, pub back: bool, pub hop: bool,
+    pub sprint: bool, pub skid: bool, pub back: bool, pub hop: bool, /** the key of the hop, for as long as it is held */ pub lift: bool,
 }
 
 pub struct Bike {

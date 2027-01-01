@@ -32,6 +32,8 @@ El juego sabe qué día y qué hora es en Barcelona, y la ciudad cambia con ello
 
 También hay correfoc, gigantes, los Tres Tombs, las castañeras, la feria de Santa Llúcia, las uvas de Nochevieja, petanca, swing, bodas y Canaletes cuando gana el Barça.
 
+Del 22 de noviembre a la noche de Reyes se encienden las **luces de Navidad**: cada barrio tiene las suyas, en el paseo de Gràcia hay arcos con estrellas y mariposas, en la plaza de Cataluña un árbol de luz en el que se puede entrar, y en los balcones cada cual pone lo que quiere. Del 10 al 23 de junio hay **casetas de petardos** donde el distrito las suele autorizar, y la noche de Sant Joan todo el mundo los tira: con `E` los compras y los enciendes.
+
 ## Una hora libre
 
 <table>
@@ -142,12 +144,16 @@ La ciudad cambia con la fecha: cada especie de árbol brota, florece, amarillea 
 - **Luz de cine:** sol cálido, sombras azuladas que se suavizan con la distancia, nubes con volumen y rayos entre las hojas de los plátanos. Si la tarjeta gráfica no llega, baja de nivel sola.
 - **Cielo vivo:** nubes con volumen que la paloma puede atravesar, y un chaparrón de vez en cuando. Los rayos y los truenos solo llegan con algunas tormentas, y el trueno tarda más cuanto más lejos cae el rayo.
 - **Agua de puerto y de mar:** olas de muchos tamaños que se calman con la distancia, reflejos, y círculos cuando llueve.
-- **Aves de cada época:** bandadas de estorninos al atardecer de invierno, cormoranes en V, cigüeñas y halcones que planean, y gorriones, mirlos, urracas y tórtolas en los árboles y las cornisas.
+- **Aves de cada época:** una treintena de especies que llegan y se van cuando toca. De marzo a octubre hay golondrinas y vencejos; en invierno, petirrojos, colirrojos, lavanderas, estorninos y cormoranes; y, de paso, cigüeñas, abejeros y abejarucos. Cada una tiene su voz, y la oyes desde donde está el ave.
+- **Palomas de barrio:** en el centro no se asustan, se apartan. Cuando una despega, las demás se dan cuenta y la siguen con vueltas que no se repiten; después vuelven, bajan a otra plaza o se van. Si eres una paloma y despegas a su lado, te siguen a ti.
+- **La señora de las palomas:** cada día que no llueve, de 12 a 13 h, en la plaza de Catalunya, con más de doscientas palomas a sus pies y gente que se para a mirarlo.
+- **Cotorras:** bandadas que gritan entre las palmeras, y los nidos de ramitas donde viven.
 - **Música propia que sigue la hora:** jazz tranquilo de noche, con piano eléctrico, contrabajo y escobillas, y melodías alegres de ocarina durante el día. Cuando la paloma sube por encima de los tejados, flautas, oboe y trompa llevan a una canción propia para volar: mayor de día y menor de noche.
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.
 - **Gente con vida propia:** cada persona tiene nombre, edad, trabajo y un plan para el día. Síguelas con `F`, incluso dentro del metro.
 - **Gente que sabe adónde va:** camina por la acera, dobla las esquinas sin rozar las paredes, mira el teléfono o llama, y en el metro sube y baja por las puertas.
+- **Paloma con carácter:** elige el rumbo con el ratón, pliega las alas para caer en picado a 165 km/h y remonta a ras de suelo. La gente se agacha, te espanta con la mano y se queja si pasas rozándola, y te esquiva cuando andas entre sus pies.
 - **Modales de calle:** la gente se hace sitio al cruzarse y gira los hombros, saluda a sus conocidos, sube y baja las escaleras peldaño a peldaño y abre el paraguas cuando llueve. Si chocas con alguien, os tambaleáis los dos y alguien pide perdón.
 - **Conductores distintos** en cada bici y moto, y tu personaje cuando subes tú. Las motos se inclinan en las curvas y, si chocas, sales disparado.
 - **Autobuses con cabeza:** paran en los semáforos, hacen cola y no atraviesan a nadie, y aun así llegan a su hora.
@@ -157,6 +163,7 @@ La ciudad cambia con la fecha: cada especie de árbol brota, florece, amarillea 
 - **Proezas:** saltos en paracaídas, penaltis en el Camp Nou, el golpe al banco y repartir comida en moto.
 - **Detalles que dan vida:** animales, balcones, palmeras que se mecen con el viento, paraguas, hojas, luna y oficios que aún se anuncian por la calle.
 - **Sonido nuevo:** voces con entonación, pasos según el suelo, radio y una música que sigue lo que haces.
+- **Sonido en 3D:** cada cosa se oye desde donde está, también arriba y detrás, y las casas tapan y devuelven el sonido ([Steam Audio](https://valvesoftware.github.io/steam-audio/)). La música, la radio y tu bici quedan como siempre. Mejor con auriculares.
 - **Tres idiomas:** catalán, castellano e inglés, con `I`.
 
 ## Instálalo y juega
@@ -189,9 +196,11 @@ El tercer paso descarga el juego original: algunos interiores y edificios salen 
 | `E` | lo que diga la línea de abajo: subir, entrar, hablar, comprar |
 | `Shift`, `Espacio` | correr, saltar (freno de mano en el coche) |
 | `Z`, `Tab` | bajar de la bici, volar como paloma |
+| Como paloma | ratón o `A` `D` giran, `W` aletea, `Espacio` sube, `Shift` cae en picado, `S` frena y aterriza, `E` o clic suelta un regalo |
 | `V`, ratón | cambiar de vista, mirar alrededor |
 | `T` `,` `.` `G` `U` | mover la hora, pasar de día, volver a la hora real |
 | `K`, `L` | tiempo (lluvia, tormenta, nieve en invierno, seco), calidad de la luz |
+| `O`, `F4` | volumen, sonido para auriculares o altavoces |
 | `9` | la estación siguiente |
 | `M`, `J` | mapa, diario con actividades y misiones |
 | `F`, `P` | seguir a alguien, cámara de fotos |

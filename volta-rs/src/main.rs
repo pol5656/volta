@@ -8,6 +8,7 @@ mod chart;
 mod clock;
 mod cloud;
 mod flora;
+mod feathers;
 mod folk;
 mod gait;
 mod game;
@@ -24,6 +25,7 @@ mod rays;
 mod riders;
 mod render;
 mod sound;
+mod steam;
 mod station;
 mod band;
 mod score;
@@ -58,7 +60,7 @@ const HELP: &str = "volta-enhanced [options]
   --time T          HH:MM, or morning, noon, golden or night (default: the hour it is in Barcelona)
   --day D           monday to sunday, or YYYY-MM-DD    --rain  --storm  --dry  --snow  the weather
   --season S        spring, summer, autumn or winter: the day on which it is most itself
-  --view 0|1        own eyes or from behind            --mute  no sound   --fresh  without the saved progress
+  --view 0|1        own eyes or from behind            --mute  no sound   --speakers  sound for speakers, not for headphones   --fresh  without the saved progress
   --lang ca|es|en   the language (default: Catalan, or what was chosen last; I changes it in the game)
   --light L         off, low, high or cinema: how much is done for the light (default: what suits the graphics card)
   --norays          look for light in the picture alone, without casting rays
@@ -144,9 +146,9 @@ fn run() -> Result<(), String> {
     if has("--rain") || has("--storm") || has("--dry") || has("--snow") { game.sky = Some(!has("--dry")); game.thunder = has("--storm"); game.flake = Some(has("--snow")); let t = game.clock.t; game.set_time(t); }
     if let Some(v) = val("--view") { game.bike.view = (v != "0") as u8; }
     if let Some(l) = val("--light") { game.level = Some(["off", "low", "high", "cinema"].iter().position(|n| *n == l).ok_or(format!("no such light: {l}"))? as u8); } game.rays = if has("--norays") { rays::How::Not } else if has("--ownrays") { rays::How::Own } else { rays::How::Card }; game.inspect = has("--inspect");
-    let checking = ["--sim", "--bench", "--shot", "--demo"].iter().any(|k| has(k)); let placed = has("--at") || has("--start"); if !checking { if !has("--fresh") { let at = (game.bike.x, game.bike.z, game.bike.yaw); game.restore(); if placed { game.go_to(at.0, at.1, at.2); } } if has("--mute") { game.volume = 0.0; } match sound::Sound::open(&dir, &format!("{root}/assets"), game.volume) { Ok(s) => game.sound = Some(s), Err(e) => eprintln!("no sound: {e}") } }
+    let checking = ["--sim", "--bench", "--shot", "--demo"].iter().any(|k| has(k)); let placed = has("--at") || has("--start"); if !checking { if !has("--fresh") { let at = (game.bike.x, game.bike.z, game.bike.yaw); game.restore(); if placed { game.go_to(at.0, at.1, at.2); } } if has("--speakers") { game.phones = false; } if has("--mute") { game.volume = 0.0; } match sound::Sound::open(&dir, &format!("{root}/assets"), game.volume) { Ok(s) => game.sound = Some(s), Err(e) => eprintln!("no sound: {e}") } }
     let secs = |k: &str| val(k).map(|s| s.parse::<f32>().map_err(|_| format!("{k} wants a number of seconds"))).transpose();
-    let tape = val("--tape"); if tape.is_some() && checking { game.sound = Some(sound::Sound::record(&dir, &format!("{root}/assets"))?); } let keep = |g: &Game| match (&tape, &g.sound) { (Some(f), Some(s)) => s.write(f), _ => Ok(()) };
+    if has("--speakers") { game.phones = false; } let tape = val("--tape"); if tape.is_some() && checking { game.sound = Some(sound::Sound::record(&dir, &format!("{root}/assets"))?); } let keep = |g: &Game| match (&tape, &g.sound) { (Some(f), Some(s)) => s.write(f), _ => Ok(()) };
     if let Some(s) = secs("--sim")? { game.simulate(s)?; return keep(&game); }
     let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor { backends: wgpu::Backends::PRIMARY, ..Default::default() });
     let bench = secs("--bench")?;

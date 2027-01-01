@@ -32,6 +32,8 @@ El joc sap quin dia i quina hora és a Barcelona, i la ciutat canvia amb ells. P
 
 També hi ha correfoc, gegants, els Tres Tombs, les castanyeres, la fira de Santa Llúcia, el raïm de Cap d’Any, petanca, swing, casaments i Canaletes quan guanya el Barça.
 
+Del 22 de novembre a la nit de Reis s’encenen els **llums de Nadal**: cada barri té els seus, a passeig de Gràcia hi ha arcs amb estrelles i papallones, a la plaça de Catalunya un arbre de llum on es pot entrar, i als balcons cadascú hi posa el que vol. Del 10 al 23 de juny hi ha **casetes de petards** on el districte les sol autoritzar, i la nit de Sant Joan tothom en tira: amb `E` en compres i els encens.
+
 ## Una hora lliure
 
 <table>
@@ -142,12 +144,16 @@ La ciutat canvia amb la data: cada espècie d’arbre brota, floreix, es torna r
 - **Llum de cine:** sol càlid, ombres blavoses que s’estoven amb la distància, núvols amb volum i raigs entre les fulles dels plàtans. Si la targeta gràfica no hi arriba, baixa de nivell sola.
 - **Cel viu:** núvols amb volum que el colom pot travessar, i un xàfec de tant en tant. Els llamps i els trons només venen amb algunes tempestes, i el tro arriba més tard com més lluny cau el llamp.
 - **Aigua de port i de mar:** onades de moltes mides que es calmen amb la distància, reflexos, i cercles quan plou.
-- **Ocells de cada època:** estols d’estornells als vespres d’hivern, corbs marins en V, cigonyes i falcons que planegen, i pardals, merles, garses i tórtores als arbres i a les cornises.
+- **Ocells de cada època:** una trentena d’espècies que arriben i marxen quan toca. De març a octubre hi ha orenetes i falciots; a l’hivern, pit-roigs, cotxes fumades, cueretes, estornells i corbs marins; i, de pas, cigonyes, aligots vespers i abellerols. Cadascuna té la seva veu, i la sents des d’on és l’ocell.
+- **Coloms de barri:** al centre no s’espanten, s’aparten. Quan un s’enlaira, els altres se n’adonen i el segueixen amb voltes que no es repeteixen; després tornen, baixen a una altra plaça o marxen. Si ets un colom i t’enlaires al seu costat, et segueixen a tu.
+- **La senyora dels coloms:** cada dia que no plou, de 12 a 13 h, a la plaça de Catalunya, amb més de dos-cents coloms als peus i gent que s’atura a mirar-ho.
+- **Cotorres:** estols que criden entre les palmeres, i nius de branquetes on viuen.
 - **Música pròpia que segueix l’hora:** jazz tranquil a la nit, amb piano elèctric, contrabaix i escombretes, i tonades alegres d’ocarina durant el dia. Quan el colom puja per sobre dels terrats, flautes, oboè i trompa porten a una cançó pròpia per volar: major de dia i menor de nit.
 - **Rondes i túnels:** 37 km de vies sota terra, i carrers sense bonys.
 - **Més ciutat:** 3 865 cases i 110 esglésies que faltaven, la Carretera de les Aigües i les línies de tram T1 a T6.
 - **Gent amb vida pròpia:** cadascú té nom, edat, feina i un pla per al dia. Segueix-los amb `F`, fins i tot dins del metro.
 - **Gent que sap on va:** camina per la vorera, gira les cantonades sense fregar les parets, mira el telèfon o truca, i al metro puja i baixa per les portes.
+- **Colom amb caràcter:** tria el rumb amb el ratolí, plega les ales per caure en picat a 165 km/h i remunta arran de terra. La gent s’ajup, t’espanta amb la mà i es queixa si li passes fregant, i t’esquiva quan camines entre els seus peus.
 - **Maneres de carrer:** la gent es fa lloc en creuar-se i gira les espatlles, saluda els coneguts, puja i baixa les escales graó a graó i obre el paraigua quan plou. Si hi xoques, trontolleu tots dos i algú demana perdó.
 - **Conductors diferents** a cada bici i moto, i el teu personatge quan hi puges tu. Les motos s’inclinen als revolts i, si xoques, surts disparat.
 - **Busos amb seny:** paren als semàfors, fan cua i no travessen ningú, i igualment arriben a l’hora.
@@ -157,6 +163,7 @@ La ciutat canvia amb la data: cada espècie d’arbre brota, floreix, es torna r
 - **Proeses:** salts en paracaigudes, penals al Camp Nou, el cop al banc i repartir menjar amb moto.
 - **Detalls que donen vida:** animals, balcons, palmeres que es gronxen amb el vent, paraigües, fulles, lluna i oficis que encara criden pel carrer.
 - **So nou:** veus amb entonació, passes segons el terra, ràdio i una música que segueix el que fas.
+- **So en 3D:** cada cosa se sent des d’on és, també a dalt i al darrere, i les cases tapen i retornen el so ([Steam Audio](https://valvesoftware.github.io/steam-audio/)). La música, la ràdio i la teva bici queden com sempre. Millor amb auriculars.
 - **Tres llengües:** català, castellà i anglès, amb `I`.
 
 ## Instal·la’l i juga
@@ -189,9 +196,11 @@ El tercer pas baixa el joc original: alguns interiors i edificis surten del seu 
 | `E` | el que digui la línia de sota: pujar, entrar, parlar, comprar |
 | `Shift`, `Espai` | córrer, saltar (fre de mà al cotxe) |
 | `Z`, `Tab` | baixar de la bici, volar fet un colom |
+| Fet un colom | ratolí o `A` `D` giren, `W` aleteja, `Espai` puja, `Shift` cau en picat, `S` frena i aterra, `E` o clic deixa un regal |
 | `V`, ratolí | canviar de vista, mirar al voltant |
 | `T` `,` `.` `G` `U` | moure l’hora, passar de dia, tornar a l’hora real |
 | `K`, `L` | temps (pluja, tempesta, neu a l’hivern, sec), qualitat de la llum |
+| `O`, `F4` | volum, so per a auriculars o altaveus |
 | `9` | l’estació següent |
 | `M`, `J` | mapa, diari amb activitats i missions |
 | `F`, `P` | seguir algú, càmera de fotos |
