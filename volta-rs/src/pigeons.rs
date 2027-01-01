@@ -79,6 +79,8 @@ impl Game {
         // what they get out of the way of: where, how fast, and whether it means harm
         let v = match self.mode { Mode::Foot => self.me.v.abs(), Mode::Ride => self.bike.v.abs(), Mode::Drive => self.car.v.abs(), _ => 0.0 }; let mut who: Vec<([f32; 2], f32, bool)> = Vec::new(); if !fly && self.film.is_none() && self.mode != Mode::Sail { who.push((at, v, false)); } who.extend(self.folk.all.iter().filter(|p| p.on == On::Street && p.v > 0.3 && (p.x - at[0]).abs() < 62.0 && (p.z - at[1]).abs() < 62.0).map(|p| ([p.x, p.z], p.v, false))); who.extend(self.act.blocks.iter().map(|b| ([b.x, b.z], 7.0, false))); who.extend(self.act.bodies.values().filter(|b| b.lies()).map(|b| ([b.at.x, b.at.z], 9.0, true)));
         let mut all = std::mem::take(&mut self.pigeons.all); let mut panic: Vec<(u32, Vec3)> = Vec::new(); let mut hops = 0;
+        // a firecracker near by sends the whole covey up
+        for (c, r) in self.bangs() { for b in all.iter().filter(|b| !b.up && (b.p.x - c[0]).hypot(b.p.z - c[1]) < r) { if panic.iter().all(|p| p.0 != b.den) { panic.push((b.den, Vec3::new(c[0], b.p.y, c[1]))); } } }
         let feast: Option<u32> = self.pigeons.dens.iter().find(|d| d.feast).map(|d| d.id); let homes: HashMap<u32, ([f32; 2], f32, bool)> = self.pigeons.dens.iter().map(|d| (d.id, (d.c, d.r, d.high))).collect(); let grain = self.pigeons.grain.clone(); let crowd = all.iter().filter(|b| Some(b.den) == feast && !b.up).count() as f32;
         // none stands in another
         let mut taken: HashMap<(i32, i32), [f32; 2]> = HashMap::with_capacity(all.len()); let key = |p: Vec3| ((p.x / 0.27).floor() as i32, (p.z / 0.27).floor() as i32); for b in all.iter().filter(|b| !b.up) { taken.entry(key(b.p)).or_insert([b.p.x, b.p.z]); }

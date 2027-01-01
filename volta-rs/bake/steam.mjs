@@ -12,7 +12,7 @@ const sum = b => createHash('sha256').update(b).digest('hex');
 /** Bytes from `a` up to, and without, `b`. Three tries: a download may break off. */
 async function part(a, b) {
   for (let i = 0; ; i++) try {
-    const r = await fetch(URL, { headers: { Range: `bytes=${a}-${b - 1}` }, signal: AbortSignal.timeout(240000) }); if (r.status !== 206) throw new Error('the server answered ' + r.status);
+    const r = await (globalThis.webFetch ?? fetch)(URL, { headers: { Range: `bytes=${a}-${b - 1}` }, signal: AbortSignal.timeout(240000) }); if (r.status !== 206) throw new Error('the server answered ' + r.status);
     const d = Buffer.from(await r.arrayBuffer()); if (d.length !== b - a) throw new Error('the download broke off'); return d;
   } catch (e) { if (i > 1) throw e; }
 }

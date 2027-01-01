@@ -32,6 +32,8 @@ The game knows the day and the hour in Barcelona, and the city changes with them
 
 There are also fire runs, giants, the horses of the Tres Tombs, chestnut sellers, the Santa Llúcia fair, New Year’s Eve grapes, petanca, swing, weddings, and Canaletes when Barça wins.
 
+From 22 November to the night of the Three Kings the **Christmas lights** are on: each part of town has its own, Passeig de Gràcia has arches with stars and butterflies, Plaça de Catalunya a tree of light that you can walk into, and on the balconies everybody hangs what they like. From 10 to 23 June there are **firecracker stalls** where the districts usually allow them, and on the night of Sant Joan the whole town sets them off: `E` buys them and lights them.
+
 ## A free hour
 
 <table>
@@ -150,6 +152,7 @@ The city changes with the date: every kind of tree buds, flowers, turns and shed
 - **More city:** 3,865 houses and 110 churches that were missing, the Carretera de les Aigües, and tram lines T1 to T6.
 - **People with lives:** each has a name, an age, a job and a plan for the day. Follow them with `F`, even into the metro.
 - **People who know where they are going:** they keep to the pavement, turn corners without brushing the walls, look at their phones or make a call, and use the doors to get on and off the metro.
+- **A pigeon with character:** steer with the mouse, fold your wings to dive at 165 km/h and pull out just above the ground. People duck, wave you off and complain when you skim past, and walk round you when you strut about at their feet.
 - **Street manners:** people make room as they pass and turn their shoulders, greet those they know, take the stairs step by step and open umbrellas in the rain. Bump into somebody and you both stagger, and one of you says sorry.
 - **Different riders** on every bike and motorbike, and your own character when you ride. Motorbikes lean into the bends, and a crash throws you off.
 - **Buses with sense:** they stop at the lights, queue and go through nobody, and still keep the timetable.
@@ -192,6 +195,7 @@ The third step downloads the original game: some interiors and buildings come fr
 | `E` | whatever the line at the bottom says: board, go in, talk, buy |
 | `Shift`, `Space` | sprint, jump (handbrake in a car) |
 | `Z`, `Tab` | off the bike, fly as a pigeon |
+| As a pigeon | mouse or `A` `D` steer, `W` flaps, `Space` climbs, `Shift` dives, `S` brakes and lands, `E` or click drops a gift |
 | `V`, mouse | change view, look around |
 | `T` `,` `.` `G` `U` | move the clock, next day, back to real time |
 | `K`, `L` | weather (rain, thunderstorm, snow in winter, dry), light quality |

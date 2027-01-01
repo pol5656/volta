@@ -32,6 +32,8 @@ El joc sap quin dia i quina hora és a Barcelona, i la ciutat canvia amb ells. P
 
 També hi ha correfoc, gegants, els Tres Tombs, les castanyeres, la fira de Santa Llúcia, el raïm de Cap d’Any, petanca, swing, casaments i Canaletes quan guanya el Barça.
 
+Del 22 de novembre a la nit de Reis s’encenen els **llums de Nadal**: cada barri té els seus, a passeig de Gràcia hi ha arcs amb estrelles i papallones, a la plaça de Catalunya un arbre de llum on es pot entrar, i als balcons cadascú hi posa el que vol. Del 10 al 23 de juny hi ha **casetes de petards** on el districte les sol autoritzar, i la nit de Sant Joan tothom en tira: amb `E` en compres i els encens.
+
 ## Una hora lliure
 
 <table>
@@ -150,6 +152,7 @@ La ciutat canvia amb la data: cada espècie d’arbre brota, floreix, es torna r
 - **Més ciutat:** 3 865 cases i 110 esglésies que faltaven, la Carretera de les Aigües i les línies de tram T1 a T6.
 - **Gent amb vida pròpia:** cadascú té nom, edat, feina i un pla per al dia. Segueix-los amb `F`, fins i tot dins del metro.
 - **Gent que sap on va:** camina per la vorera, gira les cantonades sense fregar les parets, mira el telèfon o truca, i al metro puja i baixa per les portes.
+- **Colom amb caràcter:** tria el rumb amb el ratolí, plega les ales per caure en picat a 165 km/h i remunta arran de terra. La gent s’ajup, t’espanta amb la mà i es queixa si li passes fregant, i t’esquiva quan camines entre els seus peus.
 - **Maneres de carrer:** la gent es fa lloc en creuar-se i gira les espatlles, saluda els coneguts, puja i baixa les escales graó a graó i obre el paraigua quan plou. Si hi xoques, trontolleu tots dos i algú demana perdó.
 - **Conductors diferents** a cada bici i moto, i el teu personatge quan hi puges tu. Les motos s’inclinen als revolts i, si xoques, surts disparat.
 - **Busos amb seny:** paren als semàfors, fan cua i no travessen ningú, i igualment arriben a l’hora.
@@ -192,6 +195,7 @@ El tercer pas baixa el joc original: alguns interiors i edificis surten del seu 
 | `E` | el que digui la línia de sota: pujar, entrar, parlar, comprar |
 | `Shift`, `Espai` | córrer, saltar (fre de mà al cotxe) |
 | `Z`, `Tab` | baixar de la bici, volar fet un colom |
+| Fet un colom | ratolí o `A` `D` giren, `W` aleteja, `Espai` puja, `Shift` cau en picat, `S` frena i aterra, `E` o clic deixa un regal |
 | `V`, ratolí | canviar de vista, mirar al voltant |
 | `T` `,` `.` `G` `U` | moure l’hora, passar de dia, tornar a l’hora real |
 | `K`, `L` | temps (pluja, tempesta, neu a l’hivern, sec), qualitat de la llum |

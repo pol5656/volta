@@ -52,6 +52,8 @@ pub fn habit(p: &mut Pose, g: &str, k: f32, t: f32) {
         "huddle" => { p.bend(CHEST, -0.18 * k, 0.0, 0.0); p.bend(6, 0.0, 0.0, -0.10 * k); p.bend(10, 0.0, 0.0, 0.10 * k); p.bend(NECK, -0.10 * k, 0.0, 0.0); p.bend(HEAD, -0.12 * k, 0.0, 0.0); }
         "wipe" => p.bend(HEAD, -0.10 * k, 0.12 * (t * 2.2).sin() * k, 0.0),
         "fan" => p.bend(HEAD, 0.10 * k, 0.0, 0.0),
+        "duck" => { p.bend(1, -0.34 * k, 0.0, 0.0); p.bend(CHEST, -0.26 * k, 0.10 * k, 0.0); p.bend(NECK, -0.20 * k, 0.0, 0.0); p.bend(HEAD, -0.15 * k, 0.15 * k, 0.0); p.hip.y -= 0.10 * k; }
+        "shoo" => { let s = (t * 11.0).sin(); p.bend(1, 0.08 * k, 0.0, 0.05 * s * k); p.bend(CHEST, 0.06 * k, 0.10 * s * k, 0.0); p.bend(HEAD, -0.10 * k, -0.22 * k, 0.10 * k); }
         "thanks" => { let n = (t * 5.0).sin().max(0.0) * k; p.bend(NECK, -0.14 * n, 0.0, 0.0); p.bend(HEAD, -0.20 * n, 0.0, 0.0); }
         "winded" => { p.squat(0.24 * k, 0.8); p.bend(1, -0.42 * k, 0.0, 0.0); p.bend(CHEST, -0.18 * k, 0.0, 0.0); p.bend(HEAD, 0.30 * k, 0.0, 0.0); }
         _ => {}
@@ -65,6 +67,8 @@ pub fn hands(rigs: &Rigs, who: usize, g: &str, k: f32, t: f32, yaw: f32, j: &mut
         "cover" => for s in [-1.0f32, 1.0] { to(s, head + w(0.10 * s, 0.22, -0.13)); }, "huddle" => for s in [-1.0f32, 1.0] { to(s, chest + w(-0.03 * s, -0.10 - 0.04 * s, -0.25)); },
         "wipe" => to(1.0, head + w(0.08 * (t * 2.2).sin(), 0.13, -0.15)), "fan" => to(1.0, head + w(0.13 + 0.05 * (t * 13.0).sin(), -0.06, -0.25)),
         "thanks" => to(1.0, chest + w(0.24, 0.20, -0.28)), "hi" => to(1.0, head + w(0.26 + 0.05 * (t * 10.0).sin(), 0.06, -0.20)),
+        "duck" => { to(1.0, head + w(0.10, 0.10, 0.05)); to(-1.0, head + w(-0.08, 0.12, -0.03)); }
+        "shoo" => { to(1.0, head + w(0.20 * (t * 11.0).sin() + 0.12, 0.34, -0.26)); to(-1.0, head + w(-0.06, 0.02, -0.24)); }
         "strap" => to(1.0, head + w(0.16, 0.36, -0.12)),
         "winded" => { to(-1.0, knee[0] + w(-0.02, 0.10, -0.05)); to(1.0, knee[1] + w(0.02, 0.10, -0.05)); }
         _ => {}
