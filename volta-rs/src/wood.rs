@@ -61,7 +61,7 @@ impl Woods {
 #[derive(Default)]
 pub struct Wild { pub trees: Vec<Vec<u16>>, pub scrub: Vec<u16>, pub low: Vec<u16>, pub grass: Vec<u16>, pub rare: Vec<u16>, pub stones: Vec<u16> }
 impl Wild {
-    pub fn new(n: &crate::cell::Names) -> Wild { let f = |l: &[&str]| -> Vec<u16> { l.iter().filter_map(|k| n.of(k)).collect() }; Wild { trees: MODELS.iter().map(|l| f(l)).collect(), scrub: f(&["scrub/0", "scrub/1", "scrub/2", "arbutus/0"]), low: f(&["garrigue/0", "garrigue/1", "garrigue/2", "garrigue/3"]), grass: f(&["wild_grass/0", "wild_grass/1", "wild_grass/2", "wild_grass/3"]), rare: f(&["agave/0", "prickly_pear/0"]), stones: f(&["hill_stones/0", "hill_stones/1", "hill_stones/2"]) } }
+    pub fn new(n: &crate::cell::Names) -> Wild { let f = |l: &[&str]| -> Vec<u16> { l.iter().filter_map(|k| n.of(k)).collect() }; Wild { trees: MODELS.iter().map(|l| f(l)).collect(), scrub: f(&["scrub/0", "scrub/1", "scrub/2", "arbutus/0", "broom/0", "rosemary/0", "cistus/0"]), low: f(&["garrigue/0", "garrigue/1", "garrigue/2", "garrigue/3", "cistus/1", "rosemary/0", "cistus/0", "lavender/0"]), grass: f(&["wild_grass/0", "wild_grass/1", "wild_grass/2", "wild_grass/3", "wildflowers/2", "wildflowers/0", "wildflowers/1"]), rare: f(&["agave/0", "prickly_pear/0", "small_palm/0", "agave/0"]), stones: f(&["hill_stones/0", "hill_stones/1", "hill_stones/2"]) } }
     /// Which shape a tree takes: the young ones have their own.
     pub fn shape(&self, t: &Tree) -> Option<u16> { let l = self.trees.get(t.kind)?; if l.is_empty() { return None; } Some(l[if t.h < 6.2 { 2 } else { (t.c * 7.31 % 1.0 * 2.0) as usize } % l.len()]) }
     /// What grows low on the ground round x, z: model, place, size.

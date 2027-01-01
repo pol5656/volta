@@ -3,7 +3,11 @@
 import { hash, clamp, lerp } from '../data.js';
 import { noise } from './grow.js';
 // what each kind measures at scale 1: height, and how far the crown reaches towards the houses (street planes lean the other way)
-export const SIZE = { 'plane_tree/0': [20, 8], 'plane_tree/1': [16.5, 4.4], 'plane_tree/2': [15.5, 4], 'plane_tree/3': [7.5, 2.4], 'nettle_tree/0': [10, 4.3], 'tipuana/0': [10.5, 6.2], 'pagoda_tree/0': [9.5, 4.1], 'lime_tree/0': [11.5, 4.1], 'palm/0': [11.7, 3.5], 'palm/1': [15.5, 1.8], 'stone_pine/0': [11, 5.6], 'cypress/0': [11, 1.1], 'jacaranda/0': [8.5, 4], 'orange_tree/0': [3.9, 1.5], 'poplar/0': [15, 3.6], 'holm_oak/0': [8.5, 4.2], 'palm/2': [9.9, 2.3] };
+export const SIZE = { 'plane_tree/0': [20, 8], 'plane_tree/1': [16.5, 4.4], 'plane_tree/2': [15.5, 4], 'plane_tree/3': [7.5, 2.4], 'nettle_tree/0': [10, 4.3], 'tipuana/0': [10.5, 6.2], 'pagoda_tree/0': [9.5, 4.1], 'lime_tree/0': [11.5, 4.1], 'palm/0': [11.7, 3.5], 'palm/1': [15.5, 1.8], 'stone_pine/0': [11, 5.6], 'cypress/0': [11, 1.1], 'jacaranda/0': [8.5, 4], 'orange_tree/0': [3.9, 1.5], 'poplar/0': [15, 3.6], 'holm_oak/0': [8.5, 4.2], 'palm/2': [9.9, 2.3],
+  // from here on the species that volta-rs/src/flora.rs hands out
+  'wood_oak/0': [8.7, 3.5], 'arbutus/0': [5.4, 2.5], 'small_palm/1': [1.6, 1.1], 'small_palm/2': [2.3, .9], 'mulberry/0': [7.4, 3.4], 'carob/0': [6.2, 3.5], 'laurel/0': [6.4, 2.1], 'casuarina/0': [13, 2.9], 'ombu/0': [9.6, 4.4], 'cedar/0': [14, 3.6], 'maple/0': [8, 2.9], 'ash/0': [10, 3.1], 'honey_locust/0': [9.4, 3.7], 'horse_chestnut/0': [9.4, 3.6], 'sweetgum/0': [9.6, 2.6], 'coral_tree/0': [7, 3.5], 'fig_tree/0': [4.6, 2.7], 'loquat/0': [4.8, 2.2], 'pomegranate/0': [3.8, 1.8], 'lagunaria/0': [7.6, 1.9], 'catalpa/0': [7.2, 3.4], 'weeping_willow/0': [8.4, 3.9],
+  'robinia/0': [10, 3.6], 'koelreuteria/0': [7.6, 3.5], 'melia/0': [8, 3.6], 'elm/0': [11, 4.3], 'privet_tree/0': [6.4, 2.4], 'bottle_tree/0': [8, 2.6], 'judas_tree/0': [5.9, 2.9], 'cherry_plum/0': [5.4, 2.2], 'almond/0': [5, 2.6], 'pear_tree/0': [8.2, 2.5], 'crape_myrtle/0': [4.9, 1.9], 'ginkgo/0': [10, 2.5], 'magnolia/0': [9.5, 3.4], 'mimosa/0': [7, 3.2], 'silk_floss/0': [10.4, 4.1], 'rubber_tree/0': [12.8, 5.5],
+  'eucalyptus/0': [16, 4.6], 'pepper_tree/0': [7, 3.5], 'box_elder/0': [8.6, 3.7], 'tamarisk/0': [5, 2.9], 'grevillea/0': [11.6, 2.7], 'albizia/0': [6.8, 3.2], 'canary_palm/0': [10.6, 4.4], 'canary_palm/1': [3.6, 2.8], 'aleppo_pine/0': [12.2, 4.6], 'olive_tree/0': [5.4, 2.5] };
 /** The species groups of the map, in order: shapes, heights when small, middle and large, and the range of green (0 cool and dark, 1 warm and light). A point of kind tree has v = group * 10 + size. */
 export const GROUPS = [
   null, // 0: other, chosen by street or by grove
@@ -31,7 +35,7 @@ export function trees(list, S, ponds) {
 // ---------- hedges, shrubs, beds, pots, ivy
 const RETIRED = null;
 /** Baked cells store the position in this list, so an entry may be retired but never removed. */
-export const PLANTS = ['hedge/0', 'hedge/1', 'hedge/2', 'shrub/0', 'shrub/1', 'shrub/2', 'shrub/3', 'flower_bed/0', 'flower_bed/1', 'flower_bed/2', RETIRED, RETIRED, RETIRED, RETIRED, RETIRED, RETIRED, RETIRED, RETIRED, 'ivy_wall/0', 'ivy_wall/1', 'oleander/0', 'oleander/1', 'pittosporum/0'];
+export const PLANTS = ['hedge/0', 'hedge/1', 'hedge/2', 'shrub/0', 'shrub/1', 'shrub/2', 'shrub/3', 'flower_bed/0', 'flower_bed/1', 'flower_bed/2', RETIRED, RETIRED, RETIRED, RETIRED, RETIRED, RETIRED, RETIRED, RETIRED, 'ivy_wall/0', 'ivy_wall/1', 'oleander/0', 'oleander/1', 'pittosporum/0', 'bedding/0', 'rose_bush/0', 'lavender/0', 'rosemary/0', 'hibiscus/0', 'lantana/0', 'plumbago/0', 'cistus/0', 'broom/0', 'photinia/0', 'strelitzia/0', 'agapanthus/0', 'grasses/0', 'small_palm/0', 'cactus/0', 'bougainvillea/0', 'wildflowers/0'];
 /** The outline of every lawn: runs of [x, z, nx, nz] every step metres, n pointing into the grass, with the size of the green space they belong to. */
 export function lawns(S, step = 2) {
   const { tiles, tile: T } = S.g, Q = 6, mark = new Map(), k2 = (i, j) => i * 65536 + j + 32768, runs = [], edges = [];

@@ -136,6 +136,7 @@ La ciutat canvia amb la data: cada espècie d’arbre brota, floreix, es torna r
 ## Què hi ha de nou respecte a l’original
 
 - **Quatre estacions:** arbres, llum, temps, roba, carrer i música canvien amb la data; `9` passa a la següent.
+- **Plantes de Barcelona:** 76.000 arbres de parcs i zones verdes amb la seva espècie real, rosers a Cervantes, cactus a Costa i Llobera, tamarius a la platja, buguenvíl·lees als murs i flors als escocells. Cada una floreix quan li toca i es mou amb el vent a la seva manera.
 - **Programa natiu** en Rust, amb llum traçada, reflexos i ombres dels fanals.
 - **Llum traçada amb raigs:** la llum rebota de paret a paret, i cada carrer té la seva ombra i el seu color segons l’hora.
 - **Llum de cine:** sol càlid, ombres blavoses que s’estoven amb la distància, núvols amb volum i raigs entre les fulles dels plàtans. Si la targeta gràfica no hi arriba, baixa de nivell sola.
@@ -213,6 +214,6 @@ Per portar novetats de l’original, actualitza la còpia de `../volta-original`
 
 **Volta Enhanced existeix gràcies a [Volta](https://github.com/jcllobet/volta/), de jcllobet i les persones que hi han contribuït.** D’allà vénen la idea, els models, les dades preparades de la ciutat i bona part dels continguts. Pots jugar l’original al navegador: [tourbarcelona.live](https://tourbarcelona.live/). Volta, al seu torn, va néixer com un fork de [Boris Bikes](https://github.com/terminum-labs/boris-bikes).
 
-El codi es publica amb la [llicència MIT](LICENSE) de l’original. Les dades de carrers, vies, túnels i arbres inclouen © col·laboradors d’OpenStreetMap (ODbL), en part a través d’Overture Maps. Horaris de Rodalies: Renfe Operadora ([data.renfe.com](https://data.renfe.com), CC BY 4.0), adaptats. Models, textures, música i lletres tenen les seves pròpies llicències: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) i [`docs/licences/`](docs/licences).
+El codi es publica amb la [llicència MIT](LICENSE) de l’original. Les dades de carrers, vies, túnels i arbres inclouen © col·laboradors d’OpenStreetMap (ODbL), en part a través d’Overture Maps. Horaris de Rodalies: Renfe Operadora ([data.renfe.com](https://data.renfe.com), CC BY 4.0), adaptats. Espècies dels arbres dels parcs: Ajuntament de Barcelona ([Open Data BCN](https://opendata-ajuntament.barcelona.cat), CC BY 4.0), adaptades. Models, textures, música i lletres tenen les seves pròpies llicències: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) i [`docs/licences/`](docs/licences).
 
 Els partits i les escenes del joc són inventats. El projecte no té cap vincle amb les empreses, clubs o institucions que hi surten.

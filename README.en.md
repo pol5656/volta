@@ -136,6 +136,7 @@ The city changes with the date: every kind of tree buds, flowers, turns and shed
 ## What is new compared with the original
 
 - **Four seasons:** trees, light, weather, clothes, street life and music change with the date; `9` goes to the next.
+- **Plants of Barcelona:** 76,000 trees in parks and green zones with their real species, roses in Cervantes, cacti in Costa i Llobera, tamarisks by the beach, bougainvillea on walls and flowers in the tree pits. Each flowers in its own time and moves in the wind in its own way.
 - **A native program** in Rust, with traced light, reflections and shadows from street lamps.
 - **Light traced with rays:** light bounces from wall to wall, and every street has its own shade and colour by the hour.
 - **Cinema light:** a warm sun, bluish shadows that soften with distance, clouds with volume and rays between the leaves of the plane trees. Where the graphics card cannot keep up, it steps down by itself.
@@ -213,6 +214,6 @@ To bring in new things from the original, update the copy in `../volta-original`
 
 **Volta Enhanced exists thanks to [Volta](https://github.com/jcllobet/volta/), by jcllobet and its contributors.** The idea, the models, the prepared city data and much of the content come from there. You can play the original in your browser: [tourbarcelona.live](https://tourbarcelona.live/). Volta itself began as a fork of [Boris Bikes](https://github.com/terminum-labs/boris-bikes).
 
-The code is published under the original’s [MIT licence](LICENSE). The data for streets, rails, tunnels and trees include © OpenStreetMap contributors (ODbL), in part by way of Overture Maps. Rodalies timetables: Renfe Operadora ([data.renfe.com](https://data.renfe.com), CC BY 4.0), adapted. Models, textures, music and fonts have their own licences: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) and [`docs/licences/`](docs/licences).
+The code is published under the original’s [MIT licence](LICENSE). The data for streets, rails, tunnels and trees include © OpenStreetMap contributors (ODbL), in part by way of Overture Maps. Rodalies timetables: Renfe Operadora ([data.renfe.com](https://data.renfe.com), CC BY 4.0), adapted. Species of the trees in parks: Ajuntament de Barcelona ([Open Data BCN](https://opendata-ajuntament.barcelona.cat), CC BY 4.0), adapted. Models, textures, music and fonts have their own licences: [`public/licences.txt`](public/licences.txt), [`src/credits/`](src/credits) and [`docs/licences/`](docs/licences).
 
 The matches and scenes in the game are invented. The project has no connection with the companies, clubs or institutions that appear in it.
