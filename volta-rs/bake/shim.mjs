@@ -1,6 +1,15 @@
 import fs from 'node:fs';import {fileURLToPath} from 'node:url';
 // the repository: as a path for files, and as a URL for import(), which on Windows takes no path that begins with a drive
 import {BASE as base,ROOT as root} from './origin.mjs';export {base,root};export const own=fileURLToPath(new URL('../../',import.meta.url)).replaceAll('\\','/');
+// with the original game (VOLTA_JS) the plants are still those of this repository: src/green, and the species that only src/models has here
+if(root!==own){
+  const {registerHooks}=await import('node:module'),GREEN=base+'src/green/',MODELS=base+'src/models/',ours=u=>own+decodeURIComponent(u.slice(base.length)),text=u=>fs.readFileSync(ours(u),'utf8');
+  const species=fs.readdirSync(own+'src/models').filter(f=>!fs.existsSync(root+'src/models/'+f)&&text(MODELS+f).includes("'../green/grow.js'"));
+  const mine=new Set([...fs.readdirSync(own+'src/green').map(f=>GREEN+f),...species.map(f=>MODELS+f)]),module=source=>({format:'module',source,shortCircuit:true});
+  registerHooks({
+    resolve:(s,c,next)=>{const u=/^(\.|file:)/.test(s)?new URL(s,c.parentURL).href:'';return mine.has(u)?{url:u,format:'module',shortCircuit:true}:next(s,c)},
+    load:(u,c,next)=>mine.has(u)?module(text(u)):u===MODELS+'index.js'?module(fs.readFileSync(fileURLToPath(u),'utf8')+species.map((f,i)=>`\nimport * as own${i} from './${f}';`).join('')+`\nObject.assign(CAT,{${species.map((f,i)=>`${f.slice(0,-3)}:own${i}`)}});\n`):next(u,c)});
+}
 globalThis.self=globalThis;globalThis.window=globalThis;globalThis.location={href:'http://x/',search:'',hash:'',pathname:'/',host:'x',protocol:'http:'};
 globalThis.addEventListener??=()=>{};globalThis.matchMedia=()=>({matches:false,addEventListener(){}});globalThis.localStorage={getItem:()=>null,setItem(){}};
 const any=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k==='width'?10:k==='data'?new Uint8ClampedArray(4*1024*1024):k==='then'?undefined:any(),apply:()=>any(),set:()=>true,construct:()=>any()});
