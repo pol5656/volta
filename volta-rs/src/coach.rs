@@ -65,4 +65,4 @@ impl Game {
         if let Some((v, b)) = hurt { let f = v.normalize_or_zero(); self.hear("crash", 0.5); self.tumble(v * 1.1 + Vec3::new(-f.z, 0.0, f.x) * b.signum() * 1.5 + Vec3::Y * 1.6, 1.4, (v.length() * 0.03).min(0.5)); }
     }
 }
-fn fwd(yaw: f32) -> Vec3 { Vec3::new(yaw.sin(), 0.0, -yaw.cos()) }
+pub fn fwd(yaw: f32) -> Vec3 { Vec3::new(yaw.sin(), 0.0, -yaw.cos()) }

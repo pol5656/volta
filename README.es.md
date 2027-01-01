@@ -141,7 +141,10 @@ La ciudad cambia con la fecha: cada especie de árbol brota, florece, amarillea 
 - **Luz de cine:** sol cálido, sombras azuladas que se suavizan con la distancia, nubes con volumen y rayos entre las hojas de los plátanos. Si la tarjeta gráfica no llega, baja de nivel sola.
 - **Cielo vivo:** nubes con volumen que la paloma puede atravesar, y un chaparrón de vez en cuando. Los rayos y los truenos solo llegan con algunas tormentas, y el trueno tarda más cuanto más lejos cae el rayo.
 - **Agua de puerto y de mar:** olas de muchos tamaños que se calman con la distancia, reflejos, y círculos cuando llueve.
-- **Aves de cada época:** bandadas de estorninos al atardecer de invierno, cormoranes en V, cigüeñas y halcones que planean, y gorriones, mirlos, urracas y tórtolas en los árboles y las cornisas.
+- **Aves de cada época:** una treintena de especies que llegan y se van cuando toca. De marzo a octubre hay golondrinas y vencejos; en invierno, petirrojos, colirrojos, lavanderas, estorninos y cormoranes; y, de paso, cigüeñas, abejeros y abejarucos. Cada una tiene su voz, y la oyes desde donde está el ave.
+- **Palomas de barrio:** en el centro no se asustan, se apartan. Cuando una despega, las demás se dan cuenta y la siguen con vueltas que no se repiten; después vuelven, bajan a otra plaza o se van. Si eres una paloma y despegas a su lado, te siguen a ti.
+- **La señora de las palomas:** cada día que no llueve, de 12 a 13 h, en la plaza de Catalunya, con más de doscientas palomas a sus pies y gente que se para a mirarlo.
+- **Cotorras:** bandadas que gritan entre las palmeras, y los nidos de ramitas donde viven.
 - **Música propia que sigue la hora:** jazz tranquilo de noche, con piano eléctrico, contrabajo y escobillas, y melodías alegres de ocarina durante el día. Cuando la paloma sube por encima de los tejados, flautas, oboe y trompa llevan a una canción propia para volar: mayor de día y menor de noche.
 - **Rondas y túneles:** 37 km de vías bajo tierra, y calles sin baches.
 - **Más ciudad:** 3 865 casas y 110 iglesias que faltaban, la Carretera de les Aigües y las líneas de tranvía T1 a T6.

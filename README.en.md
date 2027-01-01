@@ -141,7 +141,10 @@ The city changes with the date: every kind of tree buds, flowers, turns and shed
 - **Cinema light:** a warm sun, bluish shadows that soften with distance, clouds with volume and rays between the leaves of the plane trees. Where the graphics card cannot keep up, it steps down by itself.
 - **A living sky:** clouds with volume that the pigeon can fly through, and a shower now and then. Lightning and thunder come with only some storms, and the further the lightning, the later the thunder.
 - **Water of harbour and sea:** waves of many sizes that calm down with distance, mirrors, and rings when it rains.
-- **Birds of each season:** clouds of starlings on winter evenings, cormorants in a V, storks and falcons that glide, and sparrows, blackbirds, magpies and doves in the trees and on the cornices.
+- **Birds of each season:** some thirty kinds that come and go when they should. Swallows and swifts from March to October; robins, black redstarts, wagtails, starlings and cormorants in winter; and storks, honey buzzards and bee-eaters passing through. Each has its own voice, and you hear it from where the bird is.
+- **Pigeons that know the town:** in the centre they are not frightened, they step aside. When one takes off the others notice and follow it, on rounds that never repeat; then they come back, settle in another square or leave. If you are a pigeon and take off beside them, they follow you.
+- **The pigeon lady:** every dry day from 12 to 1 in Plaça de Catalunya, with over two hundred pigeons at her feet and people who stop to watch.
+- **Parakeets:** flocks that scream between the palms, and the nests of sticks they live in.
 - **Its own music, by the hour:** calm jazz at night, with electric piano, double bass and brushes, and cheerful tunes on ocarina by day. When the pigeon climbs above the roofs, flutes, oboe and horn lead into a song of its own for flying: major by day, minor by night.
 - **Ring roads and tunnels:** 37 km of roads below ground, and streets without humps.
 - **More city:** 3,865 houses and 110 churches that were missing, the Carretera de les Aigües, and tram lines T1 to T6.
