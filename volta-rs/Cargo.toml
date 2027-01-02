@@ -19,6 +19,10 @@ libloading = "0.8"
 rodio = { version = "0.20", default-features = false, features = ["mp3", "vorbis"] }
 
 # The game's own code builds fast and still runs optimised; the libraries are built once.
+# the calls of Direct3D 12 for the enlargers of the makers of graphics cards (src/vendor_win.rs); the same version as wgpu's
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Threading"] }
+
 [profile.dev]
 opt-level = 2
 debug = "line-tables-only"

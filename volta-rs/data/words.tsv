@@ -1615,3 +1615,79 @@ buying firecrackers	comprant petards	comprando petardos
 Light the night of Sant Joan	Encén la nit de Sant Joan	Enciende la noche de Sant Joan
 Buy firecrackers at a stall, from the 10th to the 23rd of June, and set off six on the night of the 23rd. E does both.	Compra petards en una caseta, del 10 al 23 de juny, i tira’n sis la nit del 23. Tot amb la E.	Compra petardos en una caseta, del 10 al 23 de junio, y tira seis la noche del 23. Todo con la E.
 The lights of Christmas	Els llums de Nadal	Las luces de Navidad
+Volta, for every card	Volta, per a totes les gràfiques	Volta, para todas las gráficas
+No enlarging: every dot is drawn, and its edges four times. The heaviest.	Sense ampliar: es dibuixa cada punt, i les vores quatre vegades. El més pesat.	Sin ampliar: se dibuja cada punto, y los bordes cuatro veces. Lo más pesado.
+The city is drawn at {} % of the width and height, and enlarged from several pictures.	La ciutat es dibuixa al {} % de l’ample i de l’alt, i s’amplia a partir d’unes quantes imatges.	La ciudad se dibuja al {} % del ancho y del alto, y se amplía a partir de varias imágenes.
+Pictures made up between the drawn ones. Only with DLSS, FSR or XeSS, and a card that can.	Imatges inventades entre les dibuixades. Només amb DLSS, FSR o XeSS, i una gràfica que en sàpiga.	Imágenes inventadas entre las dibujadas. Solo con DLSS, FSR o XeSS, y una gráfica que sepa hacerlo.
+Pictures made up between the drawn ones: smoother, but it answers no sooner.	Imatges inventades entre les dibuixades: va més fi, però no respon més de pressa.	Imágenes inventadas entre las dibujadas: va más fluido, pero no responde más deprisa.
+automatic ({})	automàtica ({})	automática ({})
+How much is done for the light: shadows, light from the walls, mist. Automatic looks at what the card can do.	Quanta feina es fa per a la llum: ombres, llum de les parets, boira. L’automàtica mira què pot la gràfica.	Cuánto trabajo se hace para la luz: sombras, luz de las paredes, niebla. La automática mira qué puede la gráfica.
+As many pictures as the screen shows, and no torn ones.	Tantes imatges com mostra la pantalla, i cap de tallada (V-Sync).	Tantas imágenes como muestra la pantalla, y ninguna cortada (V-Sync).
+F11 does it too.	També amb F11.	También con F11.
+Shows them in the corner.	Les ensenya a dalt de tot.	Las enseña arriba del todo.
+headphones	auriculars	auriculares
+speakers	altaveus	altavoces
+With headphones everything sounds from where it is, behind and above too.	Amb auriculars cada cosa sona des d’on és, també al darrere i a dalt.	Con auriculares cada cosa suena desde donde está, también detrás y arriba.
+the other way round	al revés	al revés
+as the mouse goes	com va el ratolí	como va el ratón
+Whether the view rises when the mouse does.	Si la vista puja quan puja el ratolí.	Si la vista sube cuando sube el ratón.
+through your own eyes	amb els teus ulls	con tus ojos
+from behind	des del darrere	desde atrás
+V changes it on the way, and the wheel goes nearer or further.	La V ho canvia pel camí, i la roda acosta o allunya.	La V lo cambia por el camino, y la rueda acerca o aleja.
+I changes it on the way.	La I ho canvia pel camí.	La I lo cambia por el camino.
+An hour earlier or later. U goes back to the real time in Barcelona.	Una hora abans o després. La U torna a l’hora real de Barcelona.	Una hora antes o después. La U vuelve a la hora real de Barcelona.
+The city is coming…	La ciutat s’acosta…	La ciudad se acerca…
+Made by the game itself, out of the pictures before. It works on every graphics card.	El fa el joc mateix, a partir de les imatges d’abans. Va amb totes les gràfiques.	Lo hace el propio juego, a partir de las imágenes anteriores. Va con todas las gráficas.
+{} only exists on Windows. The game's own works here.	{} només existeix al Windows. Aquí va el del joc.	{} solo existe en Windows. Aquí va el del juego.
+Copy these files of a game of yours into volta-rs/upscalers: {}	Copia aquests fitxers d’un joc teu a volta-rs/upscalers: {}	Copia estos ficheros de un juego tuyo en volta-rs/upscalers: {}
+It begins the next time the game is opened.	Comença la pròxima vegada que obris el joc.	Empieza la próxima vez que abras el juego.
+At work: {}	En marxa: {}	En marcha: {}
+It could not begin, so the game's own is at work: {}	No ha pogut començar, i treballa el del joc: {}	No ha podido empezar, y trabaja el del juego: {}
+the game broke off with it the last time	l’última vegada el joc es va tancar de cop	la última vez el juego se cerró de golpe
+{:.0} a second	{:.0} per segon	{:.0} por segundo
+Back	Enrere	Atrás
+Play	Jugar	Jugar
+Go on	Continuar	Continuar
+Options	Opcions	Opciones
+Keys	Tecles	Teclas
+Quit	Sortir	Salir
+Sharpness	Nitidesa	Nitidez
+Sound	So	Sonido
+Music	Música	Música
+Speed of the mouse	Velocitat del ratolí	Velocidad del ratón
+Upscaling	Escalat	Escalado
+Dots drawn	Qualitat de l’escalat	Calidad del escalado
+Frame generation	Generació d’imatges	Generación de imágenes
+Light	Llum	Luz
+Keep to the screen	Al ritme de la pantalla	Al ritmo de la pantalla
+Full screen	Pantalla completa	Pantalla completa
+Pictures a second	Imatges per segon	Imágenes por segundo
+Heard with	S’escolta amb	Se escucha con
+Up and down	Amunt i avall	Arriba y abajo
+Seen	Es veu	Se ve
+Language	Idioma	Idioma
+Hour	Hora	Hora
+Out into the street, where you left off.	Al carrer, on ho vas deixar.	A la calle, donde lo dejaste.
+Back to the street.	Torna al carrer.	Vuelve a la calle.
+Graphics, sound, controls and language.	Gràfics, so, controls i idioma.	Gráficos, sonido, controles e idioma.
+What every key does.	Què fa cada tecla.	Qué hace cada tecla.
+What you have done is kept.	Es desa tot el que has fet.	Se guarda todo lo que has hecho.
+How crisp the enlarged picture is made.	Com de nítida queda la imatge ampliada.	Cómo de nítida queda la imagen ampliada.
+Everything that is heard.	Tot el que se sent.	Todo lo que se oye.
+The music of the game, of the radio and of the squares.	La música del joc, de la ràdio i de les places.	La música del juego, de la radio y de las plazas.
+How far the view turns.	Quant gira la vista.	Cuánto gira la vista.
+Graphics	Gràfics	Gráficos
+Controls	Controls	Controles
+Game	Joc	Juego
+Off, four samples a dot	Apagat, quatre mostres per punt	Apagado, cuatro muestras por punto
+Whole size, only smoother	Mida sencera, només més fi	Tamaño entero, solo más fino
+Quality	Qualitat	Calidad
+Balanced	Equilibrat	Equilibrado
+Fast	Ràpid	Rápido
+Fastest	El més ràpid	El más rápido
+look all round	mirar al voltant	mirar alrededor
+W flaps, Space climbs, Shift dives, S lands, E gift	W aleteja, Espai puja, Maj baixa en picat, S es posa, E regalet	W aletea, Espacio sube, Mayús baja en picado, S se posa, E regalito
+held: look behind	premut: mirar enrere	pulsado: mirar atrás
+the menu, with the options	el menú, amb les opcions	el menú, con las opciones
+yes	sí	sí
+no	no	no

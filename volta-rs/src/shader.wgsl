@@ -92,6 +92,12 @@ fn place(v: IV, i: II) -> VO {
   o.col = vec4(c, v.col.a); o.uv = v.uv; o.mat = mat; return o;
 }
 @vertex fn vs_model(v: IV, i: II) -> VO { return place(v, i); }
+// For scale.wgsl: how far what moves by itself went over the picture since the last one. was: where the thing stood and how it was turned; or where this corner of the rider was.
+struct MO { @builtin(position) p: vec4<f32>, @location(0) now: vec4<f32>, @location(1) was: vec4<f32> };
+fn moved(now: vec4<f32>, was: vec3<f32>) -> MO { var o: MO; o.p = now; o.p.z *= 1.002; o.now = vec4(now.xy - vec2(g.sunc.w, g.zen.w) * now.w, now.zw); o.was = g.before * vec4(was + g.dcam.xyz, 1.); return o; }
+@vertex fn vs_moved(v: IV, i: II, @location(13) was: vec4<f32>) -> MO { let q = place(v, i); return moved(q.p, turn(q.r - (i.at - g.cam.xyz), was.w - i.yaw) + (was.xyz - g.cam.xyz)); }
+@vertex fn vs_moved_hero(v: IV, i: II, @location(14) was: vec3<f32>) -> MO { let q = place(v, i); return moved(q.p, was + (i.at - g.cam.xyz) - g.dhero.xyz); }
+@fragment fn fs_moved(i: MO) -> @location(0) vec4<f32> { return vec4((i.was.xy / i.was.w - i.now.xy / i.now.w) * vec2(.5, -.5), 0., 1.); }
 
 // ---------- light
 fn shade(r: vec3<f32>, n: vec3<f32>, at: vec4<f32>) -> f32 {
@@ -200,7 +206,7 @@ fn material(mat: u32, base: vec3<f32>, a: f32, r: vec3<f32>, n: vec3<f32>, w2: v
       s.c = c * (1. - .42 * smoothstep(.465, .49, joint) * mid * .8 - .26 * ring * near); }
     case 15u: { let big = vnoise(p * .7); let fine = vnoise(p * 6.); s.c = mix(vec3(.075, .105, .028), vec3(.14, .15, .05), big) * (.82 + .36 * fine);
       // the blades: a photograph of a lawn laid twice, turned and at two sizes, so that the eye finds no squares; far off its smaller copies are plain
-      let q = vec2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8); let e = mat2x2(.8, .6, -.6, .8); let t = textureSampleGrad(tWall, sWall, p / 1.7, 3, du / 1.7, dv / 1.7); let t2 = textureSampleGrad(tWall, sWall, q / 4.3, 3, e * du / 4.3, e * dv / 4.3);
+      let q = vec2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8); let e = mat2x2(.8, .6, -.6, .8); let t = textureSampleGrad(tWall, sWall, p / 1.7, 3, du * g.sun.w / 1.7, dv * g.sun.w / 1.7); let t2 = textureSampleGrad(tWall, sWall, q / 4.3, 3, e * du * g.sun.w / 4.3, e * dv * g.sun.w / 4.3);
       let near = fade(w2, .05); s.c *= mix(vec3(1.), t.rgb * 3., 1.15) * mix(vec3(1.), t2.rgb * 3., .6); s.c = max(s.c, vec3(.004)); s.ao = mix(1., .7 + .5 * t.a, near); s.thin = .12 * near;
       if (base.r + base.g > .02) { // the floor of a wood: needles and leaves, and dry grass where light comes in
         let speck = mix(.5, h21(floor(p * 22.)), fade(w2, .05)); let litter = mix(vec3(.115, .075, .042), vec3(.17, .115, .065), vnoise(p * 1.9)) * (.62 + .75 * speck); let dry = mix(vec3(.17, .155, .062), vec3(.085, .11, .035), smoothstep(.35, .65, vnoise(p * .23))) * (.7 + .3 * fine + .3 * speck);
@@ -259,14 +265,14 @@ fn lobby(i: VO, n: vec3<f32>, w: vec2<f32>) -> vec4<f32> {
 @fragment fn fs_model(i: VO, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   let bend = fwidth(i.n); let w = wide(i.r); du = dpdx(i.r.xz); dv = dpdy(i.r.xz); let gx = dpdx(i.uv); let gy = dpdy(i.uv); var n = normalize(i.n); if (dot(n, i.r) > 0. && i.mat != 10u) { n = -n; }
   if (i.mat == 10u) {
-    let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7, gy * .7); if (t.a < .36 && i.lf.x > .995) { discard; } let code = u32(i.kin.x); let q = fract(i.uv * vec2(4., ROWS)); let px = max(length(gx * vec2(4., ROWS)), length(gy * vec2(4., ROWS))); let on = hangs(i.uv, i.l, i.lf, i.kin, px); if (on < .5 || on < 1.5 && t.a < .36) { discard; }
+    let t = textureSampleGrad(tLeaf, sLeaf, i.uv, gx * .7 * g.sun.w, gy * .7 * g.sun.w); if (t.a < .36 && i.lf.x > .995) { discard; } let code = u32(i.kin.x); let q = fract(i.uv * vec2(4., ROWS)); let px = max(length(gx * vec2(4., ROWS)), length(gy * vec2(4., ROWS))); let on = hangs(i.uv, i.l, i.lf, i.kin, px); if (on < .5 || on < 1.5 && t.a < .36) { discard; }
     var s: S; var tx = t.rgb; let w0 = min(tx.r, min(tx.g, tx.b)); let w1 = max(tx.r, max(tx.g, tx.b)); if (code == 10u && w0 > w1 * .55 && w1 > .2 && vnoise(q * 8. + i.kin.y * 9.) > i.lf.z * 1.2 - .1) { tx = vec3(.045, .095, .02) * (.5 + w1); } // no flower today
     let petal = code > 11u && flowery(i.uv); let leafy = petal && tx.g > tx.r * 1.06 && tx.g > tx.b * 1.7; if (leafy && i.lf.x < .3) { discard; }
     var dye = i.col.rgb * 2.; if (leafy) { dye = vec3(1., 1.04, .84); } else if (petal) { let most = max(dye.r, max(dye.g, dye.b)); dye = pow(dye / most, vec3(1.35)) * min(most, .58); } s.c = tx * dye; // no petal throws back more light than falls on it
     if (code > 0u && (!petal || leafy)) { let m = mix(vnoise(q * 9. + i.kin.y * 31.), clump(i.l, .8), .55); if (on > 1.5) { s.c = twig(i.l); } else if (!(code == 6u && w0 > w1 * .4 && i.uv.y < 4. / ROWS)) { s.c = hue(s.c, code, i.lf, smoothstep(.2, .8, m)); } if (i.lf.z > .02 && (code == 3u || code == 4u || code == 5u || code == 9u) && vnoise(q * 24. + i.kin.y * 5.) < i.lf.z * .46 * smoothstep(-.5, .6, i.n.y)) { s.c = BLOOM[code].rgb * (.5 + .6 * i.col.a); } } if (i.uv.x > .25 && i.uv.x < .5 && i.uv.y > 4. / ROWS && i.uv.y < 5. / ROWS) { s.c *= vec3(.70, .84, .74); } s.n = n; s.gloss = 0.; s.metal = 0.; s.glow = vec3(0.); s.ao = .42 + .58 * i.col.a; s.thin = select(1., .1, on > 1.5); if (g.year.x > .01) { let k = smoothstep(1.05 - g.year.x * .75, 1.25 - g.year.x * .75, vnoise(i.l.xz * 2.7 + i.l.y) * .5 + .5 * n.y + .45); s.c = mix(s.c, SNOW, k); s.thin *= 1. - k; } return light(s, i.r, vec3(0.), i.p);
   }
   if (i.mat == 30u) { // somebody: their own picture, coloured by what they wear
-    let hair = i.col.a > 100.; let t = textureSampleGrad(tBody, sLeaf, i.uv, i32(i.col.a - select(0., 128., hair) + .5), gx * .6, gy * .6); if (t.a < select(.13, .4, hair)) { discard; } let k = select(clamp((t.a - .25) / .749, 0., 1.), 1., hair); // the rim of a gap in the hair is hair too
+    let hair = i.col.a > 100.; let t = textureSampleGrad(tBody, sLeaf, i.uv, i32(i.col.a - select(0., 128., hair) + .5), gx * .6 * g.sun.w, gy * .6 * g.sun.w); if (t.a < select(.13, .4, hair)) { discard; } let k = select(clamp((t.a - .25) / .749, 0., 1.), 1., hair); // the rim of a gap in the hair is hair too
     bare_ = true; return light(material(0u, t.rgb * mix(vec3(1.), i.col.rgb, k), 1., i.r, n, w), i.r, n, i.p);
   }
   if (i.mat == 33u) { return lobby(i, n, w); }
@@ -288,7 +294,7 @@ const AWN = array<vec3<f32>, 6>(vec3(.30, .03, .03), vec3(.02, .09, .05), vec3(.
 var<private> along: vec3<f32>;
 // How far the eye's ray, and the sun's, move over the front for each metre of depth; and how the front lies on the screen.
 var<private> eye_: vec2<f32>; var<private> sun_: vec2<f32>; var<private> du: vec2<f32>; var<private> dv: vec2<f32>;
-fn sheet(uv: vec2<f32>, size: vec2<f32>, k: i32) -> vec4<f32> { return textureSampleGrad(tWall, sWall, uv / size, k, du / size, dv / size); }
+fn sheet(uv: vec2<f32>, size: vec2<f32>, k: i32) -> vec4<f32> { return textureSampleGrad(tWall, sWall, uv / size, k, du * g.sun.w / size, dv * g.sun.w / size); }
 fn gap(p: vec2<f32>, h: vec2<f32>, arch: bool) -> f32 { if (arch && p.y > h.y - h.x) { return length(p - vec2(0., h.y - h.x)) - h.x; } return boxd(p, h); }
 struct Sunk { q: vec2<f32>, side: vec2<f32>, deep: f32, dim: f32 };
 /// An opening set back into the wall: what the eye meets, its pane at the depth d or the wall's own thickness at one side.
@@ -428,7 +434,7 @@ struct TO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @locati
 @vertex fn vs_text(v: TI, i: II) -> TO { var o: TO; let r = v.pos + (i.at - g.cam.xyz); o.p = g.vp * vec4(r, 1.); o.uv = v.uv; o.col = v.col; o.d = length(r); return o; }
 @group(1) @binding(0) var tWord: texture_2d<f32>;
 @group(1) @binding(1) var sWord: sampler;
-@fragment fn fs_text(i: TO) -> @location(0) vec4<f32> { let a = textureSample(tWord, sWord, i.uv).r; let c = i.col.rgb * i.col.rgb; let e = select(max(lum(open_light(vec3(0., 0., 1.))) * 1.1, .06 + .7 * g.m.y) * g.m.w, .95, g.air.x > .5); return vec4(done(c * e), smoothstep(.12, .62, a) * (1. - smoothstep(70., 105., i.d))); }
+@fragment fn fs_text(i: TO) -> @location(0) vec4<f32> { let a = textureSampleBias(tWord, sWord, i.uv, log2(g.sun.w)).r; let c = i.col.rgb * i.col.rgb; let e = select(max(lum(open_light(vec3(0., 0., 1.))) * 1.1, .06 + .7 * g.m.y) * g.m.w, .95, g.air.x > .5); return vec4(done(c * e), smoothstep(.12, .62, a) * (1. - smoothstep(70., 105., i.d))); }
 struct HO { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) col: vec4<f32>, @location(2) @interpolate(flat) q: vec4<f32> };
 // ---------- light in the air
 struct LO { @builtin(position) p: vec4<f32>, @location(0) q: vec2<f32>, @location(1) @interpolate(flat) col: vec3<f32> };

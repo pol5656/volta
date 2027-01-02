@@ -2267,6 +2267,7 @@ dependencies = [
  "rodio",
  "serde_json",
  "wgpu",
+ "windows 0.58.0",
  "winit",
 ]
 

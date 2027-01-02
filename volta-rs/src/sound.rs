@@ -36,7 +36,7 @@ impl Default for Space { fn default() -> Space { Space { t60: 0.8, wet: 0.2, dam
 /// How a tape is heard: as it is, out of the speakers of a car, or from a stage across the square.
 #[derive(Clone, Copy, PartialEq)] pub enum Ear { Plain, Car, Stage }
 
-enum Msg { /** which, for the rays; 0 if it has no place */ Shot(u64, Arc<Clip>, Put, f32, Bus), Head(Vec3, Quat), Heard(Vec<(u64, Heard)>), Answer(Answer), Phones(bool), Loop(u64, Arc<Clip>, Put, f32), Space(Space), Tape(u32, Tape, Ear), Play(u32, Put, f32), Score(f32, f32, usize), Sky(f32, f32), Year(usize), Sting(u8, f32), Level(f32), Muffle(f32), Sweep }
+enum Msg { /** which, for the rays; 0 if it has no place */ Shot(u64, Arc<Clip>, Put, f32, Bus), Head(Vec3, Quat), Heard(Vec<(u64, Heard)>), Answer(Answer), Phones(bool), Loop(u64, Arc<Clip>, Put, f32), Space(Space), Tape(u32, Tape, Ear), Play(u32, Put, f32), Score(f32, f32, usize), Sky(f32, f32), Year(usize), Sting(u8, f32), Level(f32), Music(f32), Muffle(f32), Sweep }
 
 struct Tape { it: Box<dyn Iterator<Item = f32> + Send>, ch: u16, rate: f32, k: f32, a: [f32; 2], b: [f32; 2], over: bool }
 impl Tape {
@@ -117,16 +117,16 @@ impl Echo {
 }
 
 /// The part that runs with the speaker.
-struct Desk { rx: mpsc::Receiver<Msg>, over: Arc<AtomicU64>, voices: Vec<Voice>, decks: Vec<Deck>, echo: Echo, /** the room the players of band.rs sit in, wherever the ears are */ hall: Echo, score: Score, scape: Option<Box<Scape>>, level: [f32; 2], muffle: [f32; 2], mz: [f32; 2], talk: f32, limit: f32, out: [[f32; 2]; B], at: usize }
+struct Desk { rx: mpsc::Receiver<Msg>, over: Arc<AtomicU64>, voices: Vec<Voice>, decks: Vec<Deck>, echo: Echo, /** the room the players of band.rs sit in, wherever the ears are */ hall: Echo, score: Score, scape: Option<Box<Scape>>, level: [f32; 2], /** the music alone */ loud: [f32; 2], muffle: [f32; 2], mz: [f32; 2], talk: f32, limit: f32, out: [[f32; 2]; B], at: usize }
 impl Desk {
-    fn new(rx: mpsc::Receiver<Msg>, over: Arc<AtomicU64>, level: f32, scape: Option<Box<Scape>>) -> Desk { Desk { rx, over, voices: Vec::with_capacity(96), decks: Vec::new(), echo: Echo::new(), hall: { let s = Space { t60: 2.3, wet: 0.34, damp: 4600.0, slap: [[0.03, 0.0]; 2], open: 0.0 }; Echo { now: s, to: s, ..Echo::new() } }, score: Score::new(), scape, level: [level; 2], muffle: [20000.0; 2], mz: [0.0; 2], talk: 0.0, limit: 0.0, out: [[0.0; 2]; B], at: 2 * B } }
+    fn new(rx: mpsc::Receiver<Msg>, over: Arc<AtomicU64>, level: f32, scape: Option<Box<Scape>>) -> Desk { Desk { rx, over, voices: Vec::with_capacity(96), decks: Vec::new(), echo: Echo::new(), hall: { let s = Space { t60: 2.3, wet: 0.34, damp: 4600.0, slap: [[0.03, 0.0]; 2], open: 0.0 }; Echo { now: s, to: s, ..Echo::new() } }, score: Score::new(), scape, level: [level; 2], loud: [1.0; 2], muffle: [20000.0; 2], mz: [0.0; 2], talk: 0.0, limit: 0.0, out: [[0.0; 2]; B], at: 2 * B } }
     fn read(&mut self) {
         let three = self.scape.is_some(); while let Ok(m) = self.rx.try_recv() { match m {
             Msg::Shot(id, clip, p, wait, bus) => if self.voices.iter().filter(|v| v.key == 0 && v.wait <= 0.0).count() < 56 || wait > 0.0 || bus != Bus::Town { let r = Ramp::of(&p, three); self.voices.push(Voice { key: 0, clip, pos: 0.0, now: r, to: r, tau: 0.1, wait: wait * RATE as f32, bus, fresh: true, z: [0.0; 4], spot: p.spot, at: Place::new(id, p.spot, id == 0) }); }
             Msg::Loop(key, clip, p, tau) => { let to = Ramp::of(&p, three); if let Some(v) = self.voices.iter_mut().find(|v| v.key == key && Arc::ptr_eq(&v.clip, &clip)) { v.to = to; v.tau = tau; v.fresh = true; v.spot = p.spot; } else if p.gain > 0.0005 { let pos = hash((key & 0xffff) as i32, self.voices.len() as i32) as f64 * (clip.n - 1) as f64; self.voices.push(Voice { key, clip, pos, now: Ramp { l: 0.0, r: 0.0, s: 0.0, ..to }, to, tau, wait: 0.0, bus: Bus::Town, fresh: true, z: [0.0; 4], spot: p.spot, at: Place::new(key, p.spot, true) }); } }
             Msg::Head(at, q) => if let Some(h) = &mut self.scape { h.at[1] = at; h.head[1] = q; }, Msg::Answer(a) => if let Some(h) = &mut self.scape { h.answer = Some(a); }, Msg::Phones(on) => if let Some(h) = &mut self.scape { h.phones = on; },
             Msg::Heard(l) => for (id, h) in l { for a in self.voices.iter_mut().map(|v| &mut v.at).chain(self.decks.iter_mut().map(|d| &mut d.at)).filter(|a| a.id == id) { if !a.know { a.now = h; a.know = true; } a.to = h; } },
-            Msg::Space(s) => self.echo.to = s, Msg::Level(v) => self.level[1] = v, Msg::Muffle(v) => self.muffle[1] = v,
+            Msg::Space(s) => self.echo.to = s, Msg::Level(v) => self.level[1] = v, Msg::Music(v) => self.loud[1] = v, Msg::Muffle(v) => self.muffle[1] = v,
             Msg::Tape(id, tape, ear) => self.decks.push(Deck { id, tape, ear, now: Ramp::default(), to: Put::at(0.0), tau: 0.5, fresh: true, age: 0.0, z: [[0.0; 6]; 2], at: Place::new(1 << 62 | id as u64, Spot::Head, true) }),
             Msg::Play(id, p, tau) => if let Some(d) = self.decks.iter_mut().find(|d| d.id == id) { d.to = p; d.tau = tau; d.fresh = true; }
             Msg::Score(on, heat, mood) => self.score.ask(on, heat, mood), Msg::Sky(high, lean) => self.score.sky(high, lean), Msg::Year(k) => self.score.year(k), Msg::Sting(k, v) => self.score.sting(k, v),
@@ -163,11 +163,11 @@ impl Desk {
         // out of doors most of the echo is the houses' own
         if let Some(h) = &mut self.scape { let open = if h.answer.is_some() { self.echo.now.open } else { 0.0 }; let o = turn * B; for i in 0..B { let x = send[i] + h.send[o + i]; h.shout[o + i] = x * open; send[i] = x * (1.0 - 0.8 * open); for c in 0..2 { town[i][c] += h.out[0][c][o + i]; talk[i][c] += h.out[1][c][o + i]; music[i][c] += h.out[2][c][o + i]; } } } for i in 0..B { send[i] += soft[i]; }
         let mut hall = [0.0f32; B]; self.score.block(&mut music, &mut send, &mut hall, &mut game); self.hall.block(&hall, &mut music); self.echo.block(&send, &mut town);
-        self.level[0] += (self.level[1] - self.level[0]) * 0.02; self.muffle[0] += (self.muffle[1] - self.muffle[0]) * 0.02; let ma = pole(self.muffle[0]);
+        self.level[0] += (self.level[1] - self.level[0]) * 0.02; self.loud[0] += (self.loud[1] - self.loud[0]) * 0.02; self.muffle[0] += (self.muffle[1] - self.muffle[0]) * 0.02; let ma = pole(self.muffle[0]);
         for i in 0..B {
             // music steps back while somebody speaks
             let s = talk[i][0].abs().max(talk[i][1].abs()); self.talk += (s - self.talk) * if s > self.talk { 0.004 } else { 0.00004 }; let duck = 1.0 - 0.55 * (self.talk * 9.0).min(1.0); let mut o = [0.0; 2];
-            for c in 0..2 { self.mz[c] += (town[i][c] - self.mz[c]) * ma; o[c] = (if ma > 0.999 { town[i][c] } else { self.mz[c] }) + talk[i][c] + game[i][c] + music[i][c] * duck; }
+            for c in 0..2 { self.mz[c] += (town[i][c] - self.mz[c]) * ma; o[c] = (if ma > 0.999 { town[i][c] } else { self.mz[c] }) + talk[i][c] + game[i][c] + music[i][c] * duck * self.loud[0]; }
             // nothing goes over the top: loud moments press the rest down for a tenth of a second
             let top = o[0].abs().max(o[1].abs()); self.limit = if top > self.limit { self.limit + (top - self.limit) * 0.2 } else { self.limit * 0.9998 }; let g = if self.limit > 0.7 { 0.7 / self.limit } else { 1.0 } * self.level[0]; self.out[i] = o.map(|v| { let v = v * g; if v.abs() > 0.8 { v.signum() * (0.8 + 0.2 * ((v.abs() - 0.8) * 5.0).tanh()) } else { v } });
         }
@@ -270,6 +270,7 @@ impl Sound {
     fn put(&mut self, c: Arc<Clip>, p: Put, wait: f32, bus: Bus) { self.n += 1; let mut id = 0; if let (Some(h), Spot::At(..)) = (&mut self.scout, p.spot) { id = 1 << 63 | self.n as u64; h.add(id, &p, wait + c.n as f32 / c.rate / p.rate.max(0.1)); } self.send(Msg::Shot(id, c, p, wait, bus)); }
     /// One of several alike, never the same twice running.
     fn pick(&mut self, name: &str) -> Option<Arc<Clip>> { if let Some(c) = self.bank.get(name) { return Some(c.clone()); } let n = *self.kinds.get(name)?; self.n += 1; let mut k = (hash(self.n, 4099) * n as f32) as usize % n; if self.last.get(name) == Some(&k) { k = (k + 1) % n; } self.last.insert(name.into(), k); self.bank.get(&format!("{name}{k}")).cloned() }
+    pub fn music(&mut self, v: f32) { self.send(Msg::Music(v)); }
     pub fn shot(&mut self, name: &str, p: Put, wait: f32, bus: Bus) { if p.gain < 0.0015 || self.level < 0.01 { return; } if let Some(c) = self.pick(name) { self.put(c, p, wait, bus); } else { debug_assert!(false, "no sound {name}"); } }
     /// A sound that goes on for as long as it is asked for, frame after frame. The key tells two alike apart.
     pub fn bed(&mut self, key: u64, name: &str, p: Put, tau: f32) { if let Some(c) = self.bank.get(name) { let key = (key.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ name.bytes().fold(7, |a, b| a * 31 + b as u64) | 1) & (1 << 62) - 1; if let Some(h) = self.scout.as_mut().filter(|_| p.gain > 0.0005) { h.add(key, &p, 0.1); } self.send(Msg::Loop(key, c.clone(), p, tau)); } }

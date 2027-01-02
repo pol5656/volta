@@ -20,3 +20,7 @@ __pycache__/
 /.rustup/
 /rpms/
 /rustup-init.*
+
+# files of the makers of graphics cards, which everybody copies from a game of their own; they are not ours to give
+/volta-rs/upscalers/*
+!/volta-rs/upscalers/README.md

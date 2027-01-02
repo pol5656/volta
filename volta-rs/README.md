@@ -27,7 +27,9 @@ Sound goes through ALSA on Linux: building needs its headers (`alsa-lib-devel` o
 | P | camera: wheel to zoom, click to take the picture |
 | 8 | on foot: throw crumbs to the pigeons |
 | I | language: Catalan, Spanish, English |
-| Mouse, Q | look round: click once and the mouse turns the camera, Esc frees it |
+| Mouse, Q | look round: click once and the mouse turns the camera |
+| Right click | held: look behind |
+| Esc | the menu, with the options; the game waits |
 | Wheel, V | nearer or further, own eyes |
 | T, `,` and `.`, G | later in the day, an hour back or on, the next day |
 | U | back to the real time in Barcelona |
@@ -89,7 +91,7 @@ The date decides the season, and nothing jumps: `src/year.rs` gives, for any day
 - `lights.rs` hangs the lights of Christmas, from 22 November to 6 January, from half past five to one (to two on Fridays, Saturdays and the eves of feasts). `taste` says which shapes a part of town has, `SHOW` what they do in turn; `bulb` in `shader.wgsl` makes the bulbs run, take turns, fill up, fall and twinkle. The shapes are the game's own: those of the real streets change every year. `homes` says how many balconies have lights and in which colours.
 - `petards.rs` has the firecracker stalls, 10 to 23 June from 10 to 22, at 30 addresses of the last few years (the lists of the districts of Barcelona, El Nacional, beteve and Barcelona Secreta; placed with the house numbers of Overture Maps), and how many go off, near by and far away, at each hour. `--do 'petard 0'` to `'petard 3'` lights a banger, a string, a fountain or a whirling one a few metres ahead.
 - `versions.rs` plays the written tunes of `score.rs` in each season's way. The melody stays note for note; players, speed, key, chords and beat change, and two rounds in six are the first version. `VOLTA_TAPES=folder cargo test --release every_season` keeps 80 seconds of each to listen to.
-- When something falls is up to `storm.rs`; `year.rs` says whether it is snow. Snow on Barcelona's streets is rare, so it does not fall by itself except on a few winter days; `K` asks for it.
+- When something falls is up to `storm.rs`; `year.rs` says whether it is snow. Snow on Barcelona's streets is rare, so it falls by itself on one day in about one winter out of three; `K` asks for it.
 
 ## Plants
 
@@ -193,6 +195,19 @@ Each ray is followed from wall to wall (once on `low`, twice on `high`, three ti
 
 Vulkan ray queries (`VK_KHR_ray_query`) find what a ray meets where the card has them. Elsewhere, on macOS too, and always with `--ownrays`, the shader walks boxes of its own (`bvh.rs`): one dot for 3 × 3 (`low`: 4 × 4), and a rested dot casts one frame in four. With `--norays` the same light is looked for in the picture itself: corners and contact shadows remain, but nothing outside the picture gives light or is mirrored. If the level was not chosen and the game stays under 42 frames a second, it steps down by itself.
 
+## Upscaling
+
+The city is drawn at a part of the size of the window, each time shifted by less than a dot, and `scale.rs` and `scale.wgsl` put the last pictures together at full size: each dot is looked for where it was, what does not fit its neighbours is thrown away, and the result is sharpened. It is all ordinary shaders, so it works on every card, and it also smooths the edges. The menu (*Options, Graphics*) and `--scale` choose how much is drawn; if the game stays slow it goes down by itself, before the light does, unless you chose it.
+
+| `--scale` | drawn, in width and height |
+| --- | --- |
+| `off` | everything, with four samples a dot |
+| `whole` | everything, only smoothed |
+| `quality` | 67 %; what the game starts with |
+| `balanced`, `fast`, `fastest` | 59 %, 50 %, 33 % |
+
+On Windows, DLSS, FSR and XeSS can take its place and make up pictures between the drawn ones, with files that you copy from a game of yours: see [upscalers](upscalers/README.md). `vendor.rs` finds them and says in the menu what is missing; `vendor_win.rs` calls them on Direct3D 12, as their public headers say. `--upscaler fsr --between 1` asks for one without the menu. If one fails, the game's own takes over.
+
 ## Checks
 
 ```sh
@@ -214,6 +229,8 @@ cargo test --release                                # the calendar, the timetabl
 - `town.rs` is everything beyond: a box a house, the ground, the hills. `render.rs` and `shader.wgsl` draw. `life.rs` moves the traffic.
 - `clock.rs` is the calendar, `transit.rs` the lines and where each train and bus is at a given second, `folk.rs` the people and their plans, `under.rs` stations and tunnels, `sound.rs` the mixing desk (places, echo, voices, tapes), `steam.rs` the part of Steam Audio that the game uses, `ears.rs` what is heard and which music suits it, `score.rs` the band that plays by itself and follows the game (four written tunes, two for the day and two for the night, and what it makes up on them), `wing.rs` the song of the pigeon (one melody in steps of the scale, major by day and minor by night) and how the height leads from one to the other, `band.rs` the players that are recordings (`data/band`, built into the program). The sounds are those of `src/sound/cook.js` and a few more, baked by `bake/sounds.mjs`.
 - `me.rs`, `go.rs` and `quest.rs` are parts of `game.rs`: on foot and aboard; cars and boats; missions, interviews, the film and the saved progress.
+- `front.rs` is the menu over the city, the options (kept with the progress) and what hides the city until its streets are there.
+- `boughs.rs` says where the boughs of each kind of tree are, for the birds that sit on them, the pigeon that lands there, and what bumps into them.
 - `post.rs` and `post.wgsl` are the last steps at `cinema`; `tone.wgsl` turns light into what a screen shows, at every level.
 - `bvh.rs` puts boxes round triangles, for cards without ray queries. Cells bring theirs from the thread that builds them; the library's shapes go to the card when one stands near.
 - `rays.rs` and `rays.wgsl` trace the light: a small picture of what is seen, one to three rays a dot, 48 frames gathered together (9 near the rider), four rounds of smoothing. The rays meet simplified shapes: far versions of things, one blob a tree crown, houses without balconies. `--inspect` shows what they see.

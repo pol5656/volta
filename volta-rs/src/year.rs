@@ -71,11 +71,13 @@ impl Year {
 
 /// Degrees in the shade: the averages of the Eixample, a day that is warmest at three, and a little chance.
 pub fn average(c: &Clock) -> f32 { let d = c.today(); let n = (d - days(date(d).0, 1, 1)) as f32; 18.2 - 7.4 * (TAU * (n - 24.0) / 365.25).cos() }
-pub fn degrees(c: &Clock, rain: f32) -> f32 { let d = c.today(); let n = (d - days(date(d).0, 1, 1)) as f32; let swing = hash(d as i32, 411) + hash(d as i32 - 1, 411) - 1.0; 18.2 - 7.4 * (TAU * (n - 24.0) / 365.25).cos() + 3.6 * (TAU * (c.hour() - 15.0) / 24.0).cos() + 2.6 * swing - 2.5 * rain }
+pub fn degrees(c: &Clock, rain: f32) -> f32 { let d = c.today(); let n = (d - days(date(d).0, 1, 1)) as f32; let swing = hash(d as i32, 411) + hash(d as i32 - 1, 411) - 1.0; 18.2 - 7.4 * (TAU * (n - 24.0) / 365.25).cos() + 3.6 * (TAU * (c.hour() - 15.0) / 24.0).cos() + 2.6 * swing - 2.5 * rain - if snow_day(d) { 9.0 } else { 0.0 } }
 /// The next time that a season is at its best, at the hour it is now.
 pub fn best(c: &Clock, k: usize) -> f64 { let d = c.today(); let (y, _, _) = date(d); let (m, q) = BEST[k % 4]; let to = [y, y + 1].map(|y| days(y, m, q)).into_iter().find(|t| *t >= d).unwrap_or(d); crate::clock::at(to, c.hour()) }
-/// What falls from the sky at a moment: 0 nothing, 1 rain, 2 a thunderstorm, 3 snow. storm.rs says when; on a few days of winter it is snow.
-pub fn sky(c: &Clock) -> u8 { let f = crate::game::storm::forecast(c.t); if f.rain <= 0.0 { 0 } else if Year::at(c).part[WINTER] > 0.8 && hash(c.today() as i32, 407) < 0.22 { 3 } else if f.storm > 0.0 { 2 } else { 1 } }
+/// What falls from the sky at a moment: 0 nothing, 1 rain, 2 a thunderstorm, 3 snow. storm.rs says when; on one day in a few winters it is snow.
+pub fn sky(c: &Clock) -> u8 { let f = crate::game::storm::forecast(c.t); if f.rain <= 0.0 { 0 } else if snow_day(c.today()) { 3 } else if f.storm > 0.0 { 2 } else { 1 } }
+/// Snow lies in the streets of Barcelona once in a few years, and then for a day: each winter has one day on which it might, and two winters in three let it pass.
+pub fn snow_day(day: i64) -> bool { let (y, m, _) = date(day); let y = if m > 6 { y + 1 } else { y }; hash(y as i32, 419) < 0.34 && day == days(y, 1, 1) + (hash(y as i32, 421) * 64.0) as i64 - 8 }
 
 #[cfg(test)] mod tests {
     use super::*;
@@ -88,7 +90,7 @@ pub fn sky(c: &Clock) -> u8 { let f = crate::game::storm::forecast(c.t); if f.ra
         for (k, (m, d)) in BEST.into_iter().enumerate() { assert_eq!(on(m, d).now(), k); }
     }
     #[test] fn snow_keeps_to_winter_and_storms_like_it_hot() {
-        let mut n = [[0; 4]; 4]; for d in days(2020, 1, 1)..days(2030, 1, 1) { for h in [1.0, 4.0, 7.0, 10.0, 13.0, 16.0, 19.0, 22.0] { let c = Clock { t: crate::clock::at(d, h) }; n[Year::at(&c).now()][sky(&c) as usize] += 1; } }
-        assert!(n[WINTER][3] > 0 && n[SPRING][3] + n[SUMMER][3] + n[AUTUMN][3] == 0, "{n:?}"); let share = |k: usize| n[k][2] as f32 / (n[k][1] + n[k][2]) as f32; assert!([SPRING, AUTUMN, WINTER].iter().all(|k| share(SUMMER) > share(*k)), "{n:?}"); assert!(n[AUTUMN][1] + n[AUTUMN][2] > n[SUMMER][1] + n[SUMMER][2], "{n:?}");
+        let mut n = [[0; 4]; 4]; for d in days(2020, 1, 1)..days(2050, 1, 1) { for h in [1.0, 4.0, 7.0, 10.0, 13.0, 16.0, 19.0, 22.0] { let c = Clock { t: crate::clock::at(d, h) }; n[Year::at(&c).now()][sky(&c) as usize] += 1; } }
+        let white = (days(2020, 7, 1)..days(2050, 7, 1)).filter(|d| snow_day(*d)).count(); assert!((5..16).contains(&white), "{white} days of snow in thirty years"); assert!(n[WINTER][3] > 0 && n[SPRING][3] + n[SUMMER][3] + n[AUTUMN][3] == 0, "{n:?}"); let share = |k: usize| n[k][2] as f32 / (n[k][1] + n[k][2]) as f32; assert!([SPRING, AUTUMN, WINTER].iter().all(|k| share(SUMMER) > share(*k)), "{n:?}"); assert!(n[AUTUMN][1] + n[AUTUMN][2] > n[SUMMER][1] + n[SUMMER][2], "{n:?}");
     }
 }
